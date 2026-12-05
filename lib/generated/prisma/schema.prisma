@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String                  @id
+  name              String
+  email             String                  @unique
+  emailVerified     Boolean                 @default(false)
+  hasRealEmail      Boolean                 @default(true)
+  phone             String?                 @unique
+  image             String?
+  preferredLang     String                  @default("ar")
+  preferredTheme    String                  @default("system")
+  editorAppearance  Json                    @default("{\"font\": \"default\", \"fullWidth\": false, \"smallText\": false}")
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  accounts          Account[]
+  assets            Asset[]
+  assetReferences   AssetReference[]
+  databases         Database[]
+  databaseRelations DatabaseRelationValue[]
+  pages             Page[]
+  pageDocuments     PageDocument[]
+  pageLinks         PageLink[]
+  pageVersions      PageVersion[]
+  popupDocuments    PopupDocument[]
+  sessions          Session[]
+  syncOps           SyncOpLog[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("rate_limit_bucket")
+}
+
+model Page {
+  id                String                  @id
+  ownerId           String
+  parentPageId      String?
+  databaseId        String?
+  title             String                  @default("")
+  titleDirection    String                  @default("rtl")
+  titleAlignment    String                  @default("right")
+  icon              Json?
+  cover             Json?
+  sortKey           String                  @default("000001")
+  appearance        Json                    @default("{\"font\": \"default\", \"fullWidth\": false, \"smallText\": false}")
+  propertiesJson    Json                    @default("{}")
+  uniqueSeq         Int?
+  isTemplate        Boolean                 @default(false)
+  trashGroupId      String?
+  deletedParentId   String?
+  deletedAt         DateTime?
+  serverVersion     Int                     @default(1)
+  localRevision     Int                     @default(1)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  outgoingRelations DatabaseRelationValue[] @relation("RelationSourcePage")
+  incomingRelations DatabaseRelationValue[] @relation("RelationTargetPage")
+  database          Database?               @relation("DatabaseRecords", fields: [databaseId], references: [id])
+  owner             User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentPage        Page?                   @relation("PageHierarchy", fields: [parentPageId], references: [id])
+  childPages        Page[]                  @relation("PageHierarchy")
+  document          PageDocument?
+  outgoingLinks     PageLink[]              @relation("SourcePageLinks")
+  incomingLinks     PageLink[]              @relation("TargetPageLinks")
+  versions          PageVersion[]
+
+  @@unique([databaseId, uniqueSeq])
+  @@index([ownerId, parentPageId, sortKey])
+  @@index([ownerId, databaseId])
+  @@index([ownerId, deletedAt])
+  @@index([ownerId, updatedAt])
+  @@map("page")
+}
+
+model PageDocument {
+  id            String   @id
+  pageId        String   @unique
+  ownerId       String
+  contentJson   Json
+  searchText    String   @default("")
+  schemaVersion Int      @default(1)
+  serverVersion Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  page          Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, updatedAt])
+  @@map("page_document")
+}
+
+model PopupDocument {
+  id                    String          @id
+  ownerId               String
+  sourceDocumentId      String
+  sourceBlockId         String
+  parentPopupDocumentId String?
+  title                 String          @default("")
+  contentJson           Json
+  searchText            String          @default("")
+  schemaVersion         Int             @default(1)
+  serverVersion         Int             @default(1)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  owner                 User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentPopup           PopupDocument?  @relation("PopupNesting", fields: [parentPopupDocumentId], references: [id], onDelete: Cascade)
+  childPopups           PopupDocument[] @relation("PopupNesting")
+
+  @@index([ownerId, sourceDocumentId, sourceBlockId])
+  @@index([ownerId, parentPopupDocumentId])
+  @@map("popup_document")
+}
+
+model Database {
+  id            String             @id
+  ownerId       String
+  parentPageId  String?
+  inlineBlockId String?
+  title         String             @default("")
+  description   String             @default("")
+  icon          Json?
+  nextUniqueSeq Int                @default(1)
+  trashGroupId  String?
+  deletedAt     DateTime?
+  serverVersion Int                @default(1)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  owner         User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  properties    DatabaseProperty[]
+  views         DatabaseView[]
+  records       Page[]             @relation("DatabaseRecords")
+
+  @@index([ownerId, deletedAt])
+  @@index([ownerId, parentPageId])
+  @@map("database")
+}
+
+model DatabaseProperty {
+  id         String                  @id
+  databaseId String
+  ownerId    String
+  name       String
+  type       String
+  config     Json                    @default("{}")
+  order      Int                     @default(0)
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  database   Database                @relation(fields: [databaseId], references: [id], onDelete: Cascade)
+  relations  DatabaseRelationValue[]
+
+  @@index([databaseId, order])
+  @@index([ownerId, databaseId])
+  @@map("database_property")
+}
+
+model DatabaseView {
+  id         String   @id
+  databaseId String
+  ownerId    String
+  name       String
+  type       String
+  config     Json     @default("{}")
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  database   Database @relation(fields: [databaseId], references: [id], onDelete: Cascade)
+
+  @@index([databaseId, order])
+  @@index([ownerId, databaseId])
+  @@map("database_view")
+}
+
+model DatabaseRelationValue {
+  id                 String           @id
+  ownerId            String
+  relationPropertyId String
+  sourcePageId       String
+  targetPageId       String
+  order              Int              @default(0)
+  createdAt          DateTime         @default(now())
+  owner              User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  relationProperty   DatabaseProperty @relation(fields: [relationPropertyId], references: [id], onDelete: Cascade)
+  sourcePage         Page             @relation("RelationSourcePage", fields: [sourcePageId], references: [id], onDelete: Cascade)
+  targetPage         Page             @relation("RelationTargetPage", fields: [targetPageId], references: [id], onDelete: Cascade)
+
+  @@unique([relationPropertyId, sourcePageId, targetPageId])
+  @@index([ownerId, sourcePageId])
+  @@index([ownerId, targetPageId])
+  @@map("database_relation_value")
+}
+
+model Asset {
+  id           String           @id
+  ownerId      String
+  storagePath  String           @unique
+  mimeType     String
+  originalName String
+  size         Int
+  checksum     String?
+  width        Int?
+  height       Int?
+  status       String           @default("pending")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  owner        User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  references   AssetReference[]
+
+  @@index([ownerId, status])
+  @@map("asset")
+}
+
+model AssetReference {
+  id         String   @id
+  ownerId    String
+  assetId    String
+  entityType String
+  entityId   String
+  blockId    String?
+  createdAt  DateTime @default(now())
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, entityType, entityId, blockId])
+  @@index([ownerId, assetId])
+  @@index([ownerId, entityType, entityId])
+  @@map("asset_reference")
+}
+
+model PageLink {
+  id            String   @id
+  ownerId       String
+  sourcePageId  String
+  targetPageId  String
+  sourceBlockId String
+  linkType      String
+  targetBlockId String?
+  createdAt     DateTime @default(now())
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sourcePage    Page     @relation("SourcePageLinks", fields: [sourcePageId], references: [id], onDelete: Cascade)
+  targetPage    Page     @relation("TargetPageLinks", fields: [targetPageId], references: [id], onDelete: Cascade)
+
+  @@unique([sourcePageId, sourceBlockId, targetPageId, linkType])
+  @@index([ownerId, targetPageId])
+  @@index([ownerId, sourcePageId])
+  @@map("page_link")
+}
+
+model PageVersion {
+  id             String   @id
+  ownerId        String
+  pageId         String
+  title          String
+  icon           Json?
+  cover          Json?
+  documentJson   Json
+  popupsJson     Json     @default("[]")
+  propertiesJson Json     @default("{}")
+  reason         String   @default("interval")
+  schemaVersion  Int      @default(1)
+  revisionNumber Int      @default(1)
+  createdAt      DateTime @default(now())
+  owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  page           Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, pageId, createdAt])
+  @@map("page_version")
+}
+
+model SyncOpLog {
+  id             String   @id
+  opId           String
+  ownerId        String
+  entityType     String
+  entityId       String
+  opType         String
+  resultJson     Json?
+  acknowledgedAt DateTime @default(now())
+  owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, opId])
+  @@index([ownerId, acknowledgedAt])
+  @@map("sync_op_log")
+}
