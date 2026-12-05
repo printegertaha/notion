@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, SlidersHorizontal, Trash2, User } from "lucide-react";
 import AppShell from "@/components/shell/AppShell.jsx";
 import UserAvatar from "@/components/common/UserAvatar.jsx";
+import SignOutConfirmModal from "@/components/common/SignOutConfirmModal.jsx";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import LanguageToggleButton from "@/components/auth/LanguageToggleButton.jsx";
 import {
@@ -40,6 +41,7 @@ export default function SettingsView() {
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState("");
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [photoStatus, setPhotoStatus] = useState({ type: "", text: "" });
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
 
   async function handlePhotoUpload(e) {
     const file = e.target.files?.[0];
@@ -480,10 +482,7 @@ export default function SettingsView() {
                 </p>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await signOutUser();
-                    router.replace("/login");
-                  }}
+                  onClick={() => setSignOutConfirmOpen(true)}
                   className="h-[34px] rounded-[6px] border border-[var(--danger)]/40 text-[var(--danger)] hover:bg-[var(--danger-soft)] px-3.5 text-[13px] font-medium cursor-pointer"
                 >
                   {t.settings.signOut}
@@ -493,6 +492,15 @@ export default function SettingsView() {
           )}
         </div>
       </div>
+
+      <SignOutConfirmModal
+        open={signOutConfirmOpen}
+        onClose={() => setSignOutConfirmOpen(false)}
+        onConfirm={async () => {
+          await signOutUser();
+          router.replace("/login");
+        }}
+      />
     </AppShell>
   );
 }

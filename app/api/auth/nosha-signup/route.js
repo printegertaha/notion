@@ -2,8 +2,14 @@ import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth/auth.js";
 import { getPrisma, isDatabaseConfigured } from "@/lib/db/prisma.js";
 import { resolveIdentifier, sanitizeUserForClient } from "@/lib/auth/phone.js";
+import { ensureUniqueUsername } from "@/lib/community/username.js";
 import { signupSchema } from "@/lib/auth/schemas.js";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit.js";
+import {
+  attachDeviceCookieIfMissing,
+  extractDeviceInfo,
+  recordUserDevice,
+} from "@/lib/moderation/device.js";
 
 function copySetCookies(fromHeaders, toResponse) {
   const cookies =
@@ -115,10 +121,23 @@ export async function POST(request) {
     );
   }
 
-  const dbUser = authJson?.user?.id
+  let dbUser = authJson?.user?.id
     ? await prisma.user.findUnique({ where: { id: authJson.user.id } })
     : null;
 
+  if (dbUser && !dbUser.username) {
+    try {
+      const autoUsername = await ensureUniqueUsername(prisma, dbUser.name, dbUser.id);
+      dbUser = await prisma.user.update({
+        where: { id: dbUser.id },
+        data: { username: autoUsername },
+      });
+    } catch {
+      // Non-fatal; user can still set username later in community settings
+    }
+  }
+
+  const deviceInfo = extractDeviceInfo(request);
   const response = NextResponse.json(
     {
       user: sanitizeUserForClient(dbUser || authJson.user),
@@ -126,5 +145,13 @@ export async function POST(request) {
     { status: 201 },
   );
   copySetCookies(authResponse.headers, response);
+
+  const effectiveDeviceKey = attachDeviceCookieIfMissing(response, deviceInfo);
+  if (dbUser?.id) {
+    await recordUserDevice(prisma, dbUser, request, {
+      force: true,
+      deviceInfoOverride: { ...deviceInfo, deviceKey: effectiveDeviceKey || deviceInfo.deviceKey },
+    });
+  }
   return response;
 }

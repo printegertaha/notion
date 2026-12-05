@@ -4,6 +4,12 @@ import { getPrisma, isDatabaseConfigured } from "@/lib/db/prisma.js";
 import { resolveIdentifier, sanitizeUserForClient } from "@/lib/auth/phone.js";
 import { loginSchema } from "@/lib/auth/schemas.js";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit.js";
+import {
+  attachDeviceCookieIfMissing,
+  extractDeviceInfo,
+  recordUserDevice,
+} from "@/lib/moderation/device.js";
+import { isProtectedSuperAdmin } from "@/lib/moderation/permissions.js";
 
 function copySetCookies(fromHeaders, toResponse) {
   const cookies =
@@ -87,10 +93,17 @@ export async function POST(request) {
     );
   }
 
-  const dbUser = authJson?.user?.id
+  let dbUser = authJson?.user?.id
     ? await prisma.user.findUnique({ where: { id: authJson.user.id } })
     : null;
 
+  if (dbUser && isProtectedSuperAdmin(dbUser) && dbUser.role !== "SUPER_ADMIN") {
+    dbUser = await prisma.user
+      .update({ where: { id: dbUser.id }, data: { role: "SUPER_ADMIN" } })
+      .catch(() => dbUser);
+  }
+
+  const deviceInfo = extractDeviceInfo(request);
   const response = NextResponse.json(
     {
       user: sanitizeUserForClient(dbUser || authJson.user),
@@ -98,6 +111,14 @@ export async function POST(request) {
     { status: 200 },
   );
   copySetCookies(authResponse.headers, response);
+
+  const effectiveDeviceKey = attachDeviceCookieIfMissing(response, deviceInfo);
+  if (dbUser?.id) {
+    await recordUserDevice(prisma, dbUser, request, {
+      force: true,
+      deviceInfoOverride: { ...deviceInfo, deviceKey: effectiveDeviceKey || deviceInfo.deviceKey },
+    });
+  }
 
   if (dbUser?.preferredLang) {
     response.cookies.set("nosha_lang", dbUser.preferredLang === "en" ? "en" : "ar", {

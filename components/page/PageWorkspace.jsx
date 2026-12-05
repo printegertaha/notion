@@ -18,6 +18,7 @@ import {
   ImagePlus,
   LayoutTemplate,
   MoreHorizontal,
+  Share2,
   Smile,
   Trash2,
   UploadCloud,
@@ -48,6 +49,7 @@ import PageIcon from "@/components/common/PageIcon.jsx";
 import NoshaEditor from "@/components/editor/NoshaEditor.jsx";
 import BacklinksPanel from "@/components/page/BacklinksPanel.jsx";
 import VersionHistoryDrawer from "@/components/editor/VersionHistoryDrawer.jsx";
+import SharePublishModal from "@/components/share/SharePublishModal.jsx";
 
 const QUICK_EMOJIS = [
   "📄",
@@ -85,6 +87,26 @@ export default function PageWorkspace({ pageId }) {
   const [emojiMenuOpen, setEmojiMenuOpen] = useState(false);
   const [titleDirMenuOpen, setTitleDirMenuOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shareModal, setShareModal] = useState({
+    open: false,
+    targetType: "PAGE",
+    blockId: null,
+  });
+
+  useEffect(() => {
+    const onOpenShareBlock = (ev) => {
+      const detail = ev?.detail;
+      if (!detail || detail.pageId !== pageId || !detail.blockId) return;
+      setShareModal({
+        open: true,
+        targetType: "BLOCK",
+        blockId: detail.blockId,
+      });
+    };
+    window.addEventListener("nosha:open-share-block", onOpenShareBlock);
+    return () =>
+      window.removeEventListener("nosha:open-share-block", onOpenShareBlock);
+  }, [pageId]);
   const [dragCoverPos, setDragCoverPos] = useState(null);
   const [headerHovered, setHeaderHovered] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
@@ -351,7 +373,19 @@ export default function PageWorkspace({ pageId }) {
   );
 
   const topbarExtra = page ? (
-    <div className="flex items-center gap-0.5">
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() =>
+          setShareModal({ open: true, targetType: "PAGE", blockId: null })
+        }
+        title="مشاركة"
+        className="h-7 inline-flex items-center gap-1 rounded-[5px] px-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
+      >
+        <Share2 className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">مشاركة</span>
+      </button>
+
       <button
         type="button"
         onClick={() => setHistoryOpen(true)}
@@ -1188,6 +1222,19 @@ export default function PageWorkspace({ pageId }) {
         currentDoc={doc}
         onRestored={() => loadPage()}
       />
+
+      {page && (
+        <SharePublishModal
+          open={shareModal.open}
+          onClose={() =>
+            setShareModal((prev) => ({ ...prev, open: false }))
+          }
+          pageId={page.id}
+          pageTitle={page.title || t.page.untitled}
+          targetType={shareModal.targetType}
+          blockId={shareModal.blockId}
+        />
+      )}
     </AppShell>
   );
 }

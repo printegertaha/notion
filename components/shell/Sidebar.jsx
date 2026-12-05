@@ -6,15 +6,22 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import PageIcon from "@/components/common/PageIcon.jsx";
 import UserAvatar from "@/components/common/UserAvatar.jsx";
+import WorkspaceInboxBell from "@/components/community/WorkspaceInboxBell.jsx";
 import {
+  Archive,
+  Bug,
   Check,
   CheckSquare,
   ChevronDown,
   ChevronRight,
   Copy,
+  CopyPlus,
   Database,
+  Download,
   FileText,
   FileUp,
+  FolderDown,
+  Globe,
   Home,
   Link2,
   LogOut,
@@ -25,6 +32,7 @@ import {
   Plus,
   Search,
   Settings,
+  Shield,
   SquarePen,
   Trash2,
   X,
@@ -48,6 +56,11 @@ import {
 } from "@/lib/pages/tree.js";
 import { clampMenuPosition } from "@/lib/contextMenu/helpers.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import {
+  buildSelectedPagesExportFiles,
+  buildSelectedPagesZip,
+  sanitizeExportFilename,
+} from "@/lib/importExport/exporters.js";
 
 const INITIAL_VISIBLE_ROOT_PAGES = 10;
 
@@ -344,6 +357,23 @@ export default function Sidebar({ onCloseMobile }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPageIds, setSelectedPageIds] = useState([]);
   const [lastSelectedPageId, setLastSelectedPageId] = useState(null);
+  const [bulkMenuPos, setBulkMenuPos] = useState(null);
+  const [folderDialogOpen, setFolderDialogOpen] = useState(false);
+  const [folderNameDraft, setFolderNameDraft] = useState("");
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
+  const [bulkToast, setBulkToast] = useState(null);
+  const bulkToastTimerRef = useRef(null);
+
+  const showBulkToast = useCallback((msg) => {
+    setBulkToast(msg);
+    if (bulkToastTimerRef.current) {
+      clearTimeout(bulkToastTimerRef.current);
+    }
+    bulkToastTimerRef.current = setTimeout(() => {
+      setBulkToast(null);
+      bulkToastTimerRef.current = null;
+    }, 2200);
+  }, []);
 
   const closeWorkspaceMenu = useCallback(() => {
     setWorkspaceMenuOpen(false);
@@ -378,6 +408,9 @@ export default function Sidebar({ onCloseMobile }) {
     return () => {
       if (workspaceCloseTimerRef.current) {
         clearTimeout(workspaceCloseTimerRef.current);
+      }
+      if (bulkToastTimerRef.current) {
+        clearTimeout(bulkToastTimerRef.current);
       }
     };
   }, []);
@@ -420,14 +453,20 @@ export default function Sidebar({ onCloseMobile }) {
   }, [loadTree]);
 
   useEffect(() => {
-    if (!pageMenu && !workspaceMenuOpen) return;
+    if (!pageMenu && !workspaceMenuOpen && !bulkMenuPos && !folderDialogOpen && !bulkDeleteConfirmOpen) {
+      return;
+    }
     const onDown = () => {
       setPageMenu(null);
+      setBulkMenuPos(null);
       if (workspaceMenuOpen) closeWorkspaceMenu();
     };
     const onKey = (e) => {
       if (e.key === "Escape") {
         setPageMenu(null);
+        setBulkMenuPos(null);
+        setFolderDialogOpen(false);
+        setBulkDeleteConfirmOpen(false);
         if (workspaceMenuOpen) closeWorkspaceMenu();
       }
     };
@@ -437,7 +476,7 @@ export default function Sidebar({ onCloseMobile }) {
       window.removeEventListener("click", onDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [closeWorkspaceMenu, pageMenu, workspaceMenuOpen]);
+  }, [bulkDeleteConfirmOpen, bulkMenuPos, closeWorkspaceMenu, folderDialogOpen, pageMenu, workspaceMenuOpen]);
 
   const tree = useMemo(
     () => buildSidebarTree(pages, pageLinks),
@@ -497,11 +536,15 @@ export default function Sidebar({ onCloseMobile }) {
   );
 
   const showCheckboxes = selectionMode || activeSelectedIds.length > 0;
+  const allVisibleSelected =
+    visibleOrderedPageIds.length > 0 &&
+    visibleOrderedPageIds.every((id) => activeSelectedSet.has(id));
 
   const clearPageSelection = useCallback(() => {
     setSelectedPageIds([]);
     setLastSelectedPageId(null);
     setSelectionMode(false);
+    setBulkMenuPos(null);
   }, []);
 
   const togglePageSelection = useCallback(
@@ -554,12 +597,13 @@ export default function Sidebar({ onCloseMobile }) {
     if (!showCheckboxes) return;
     const onKey = (e) => {
       if (e.key === "Escape") {
+        if (bulkMenuPos || folderDialogOpen || bulkDeleteConfirmOpen) return;
         clearPageSelection();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [clearPageSelection, showCheckboxes]);
+  }, [bulkDeleteConfirmOpen, bulkMenuPos, clearPageSelection, folderDialogOpen, showCheckboxes]);
 
   useEffect(() => {
     const onF2 = (e) => {
@@ -705,6 +749,207 @@ export default function Sidebar({ onCloseMobile }) {
     }
   }
 
+  function triggerBlobDownload(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function loadSelectedPagesExportData() {
+    const db = getLocalDb();
+    if (!db || !user?.id) return { docs: [], popups: [] };
+    const [docs, popups] = await Promise.all([
+      db.pageDocuments.where("userId").equals(user.id).toArray(),
+      db.popupDocuments.where("userId").equals(user.id).toArray(),
+    ]);
+    return { docs, popups };
+  }
+
+  async function handleBulkCopyPages() {
+    if (!activeSelectedPages.length || !user?.id) return;
+    setBulkMenuPos(null);
+    const { docs, popups } = await loadSelectedPagesExportData();
+    const files = buildSelectedPagesExportFiles({
+      pages: activeSelectedPages,
+      docs,
+      popups,
+      allPages: pages,
+      allDocs: docs,
+    });
+    if (!files.length) return;
+    const combinedHtml = files.map((f) => f.html).join("\n<hr />\n");
+    const combinedMd = files.map((f) => f.markdown).join("\n\n---\n\n");
+    try {
+      if (
+        typeof ClipboardItem !== "undefined" &&
+        navigator.clipboard?.write
+      ) {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([combinedHtml], { type: "text/html" }),
+            "text/plain": new Blob([combinedMd], { type: "text/plain" }),
+          }),
+        ]);
+      } else {
+        await navigator.clipboard?.writeText(combinedMd);
+      }
+      showBulkToast(t.common.copied);
+    } catch {
+      try {
+        await navigator.clipboard?.writeText(combinedMd);
+        showBulkToast(t.common.copied);
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+  }
+
+  async function handleBulkDuplicatePages() {
+    if (!activeSelectedPages.length || !user?.id) return;
+    setBulkMenuPos(null);
+    for (const p of activeSelectedPages) {
+      await duplicateLocalPage(user.id, p.id);
+    }
+    await loadTree();
+    clearPageSelection();
+    showBulkToast(t.contextMenu.toastDuplicated);
+  }
+
+  async function handleConfirmBulkDelete() {
+    if (!activeSelectedPages.length || !user?.id) return;
+    const targets = [...activeSelectedPages];
+    setBulkDeleteConfirmOpen(false);
+    setBulkMenuPos(null);
+    const allDeletedIds = [];
+    for (const p of targets) {
+      const deletedIds = await softDeleteLocalPage(user.id, p.id);
+      if (Array.isArray(deletedIds)) {
+        allDeletedIds.push(...deletedIds);
+      }
+    }
+    clearPageSelection();
+    await loadTree();
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : pathname;
+    if (isRouteAffectedByDeletedPages(currentPath, allDeletedIds)) {
+      closeAllPopups();
+      onCloseMobile?.();
+      const nextRoute = await resolvePostDeleteRoute(user.id, allDeletedIds);
+      router.replace(nextRoute);
+    }
+    showBulkToast(t.contextMenu.toastTrashed);
+  }
+
+  async function handleBulkDownloadNormal() {
+    if (!activeSelectedPages.length || !user?.id) return;
+    setBulkMenuPos(null);
+    const { docs, popups } = await loadSelectedPagesExportData();
+    const files = buildSelectedPagesExportFiles({
+      pages: activeSelectedPages,
+      docs,
+      popups,
+      allPages: pages,
+      allDocs: docs,
+    });
+    files.forEach((f, idx) => {
+      setTimeout(() => {
+        triggerBlobDownload(
+          new Blob([f.html], { type: "text/html;charset=utf-8" }),
+          f.fileName,
+        );
+      }, idx * 120);
+    });
+    showBulkToast(t.contextMenu.toastDownloaded);
+  }
+
+  async function handleBulkDownloadZip() {
+    if (!activeSelectedPages.length || !user?.id) return;
+    setBulkMenuPos(null);
+    const { docs, popups } = await loadSelectedPagesExportData();
+    const zipBytes = await buildSelectedPagesZip({
+      pages: activeSelectedPages,
+      docs,
+      popups,
+      allPages: pages,
+      allDocs: docs,
+    });
+    const zipBaseName =
+      activeSelectedPages.length === 1
+        ? sanitizeExportFilename(activeSelectedPages[0].title, "page")
+        : sanitizeExportFilename(t.contextMenu.folderNameDefault, "noshah-pages");
+    triggerBlobDownload(
+      new Blob([zipBytes], { type: "application/zip" }),
+      `${zipBaseName}.zip`,
+    );
+    showBulkToast(t.contextMenu.toastDownloaded);
+  }
+
+  async function handleConfirmFolderDownload(e) {
+    e?.preventDefault?.();
+    if (!activeSelectedPages.length || !user?.id) return;
+    const safeFolderName = sanitizeExportFilename(
+      folderNameDraft,
+      t.contextMenu.folderNameDefault || "pages",
+    );
+    const { docs, popups } = await loadSelectedPagesExportData();
+    const files = buildSelectedPagesExportFiles({
+      pages: activeSelectedPages,
+      docs,
+      popups,
+      allPages: pages,
+      allDocs: docs,
+    });
+
+    if (
+      typeof window !== "undefined" &&
+      typeof window.showDirectoryPicker === "function"
+    ) {
+      try {
+        const parentDir = await window.showDirectoryPicker({
+          mode: "readwrite",
+        });
+        const targetDir = await parentDir.getDirectoryHandle(safeFolderName, {
+          create: true,
+        });
+        for (const f of files) {
+          const fh = await targetDir.getFileHandle(f.fileName, {
+            create: true,
+          });
+          const writable = await fh.createWritable();
+          await writable.write(
+            new Blob([f.html], { type: "text/html;charset=utf-8" }),
+          );
+          await writable.close();
+        }
+        setFolderDialogOpen(false);
+        showBulkToast(t.contextMenu.toastFolderSaved);
+        return;
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    const zipBytes = await buildSelectedPagesZip({
+      pages: activeSelectedPages,
+      docs,
+      popups,
+      allPages: pages,
+      allDocs: docs,
+      folderName: safeFolderName,
+    });
+    triggerBlobDownload(
+      new Blob([zipBytes], { type: "application/zip" }),
+      `${safeFolderName}.zip`,
+    );
+    setFolderDialogOpen(false);
+    showBulkToast(t.contextMenu.toastFolderSaved);
+  }
+
   function handlePageContextMenu(e, pageNode) {
     setPageMenu(null);
     const inSelection = activeSelectedSet.has(pageNode.id);
@@ -795,6 +1040,7 @@ export default function Sidebar({ onCloseMobile }) {
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0">
+          <WorkspaceInboxBell />
           <button
             type="button"
             onClick={() => handleNewPage(null)}
@@ -906,31 +1152,74 @@ export default function Sidebar({ onCloseMobile }) {
           </div>
 
           {showCheckboxes && (
-            <div className="mx-1 mb-1.5 flex items-center justify-between gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] text-[var(--text-muted)]">
-              <span className="truncate font-medium text-[var(--text)]">
-                {activeSelectedIds.length > 0
-                  ? t.contextMenu.selectedCountLabel.replace(
-                      "{count}",
-                      String(activeSelectedIds.length),
-                    )
-                  : t.contextMenu.selectMode}
-              </span>
-              <div className="flex items-center gap-1 shrink-0">
+            <div className="mx-1 mb-1.5 flex items-center justify-between gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-1.5 py-1 text-[11px] text-[var(--text-muted)]">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={selectAllVisiblePages}
-                  className="rounded-[4px] px-1.5 py-0.5 text-[10px] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                  onClick={() => {
+                    if (allVisibleSelected) {
+                      setSelectedPageIds([]);
+                      setLastSelectedPageId(null);
+                    } else {
+                      selectAllVisiblePages();
+                    }
+                  }}
+                  aria-label={
+                    allVisibleSelected
+                      ? t.contextMenu.deselectAll
+                      : t.contextMenu.selectAll
+                  }
+                  title={
+                    allVisibleSelected
+                      ? t.contextMenu.deselectAll
+                      : t.contextMenu.selectAll
+                  }
+                  className={`inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 transition-colors cursor-pointer ${
+                    allVisibleSelected || activeSelectedIds.length > 0
+                      ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                      : "hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                  }`}
                 >
-                  {t.contextMenu.selectAll}
+                  <CheckSquare className="h-3.5 w-3.5 shrink-0" />
+                  {activeSelectedIds.length > 0 && (
+                    <span className="tabular-nums text-[10px]">
+                      {activeSelectedIds.length}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={clearPageSelection}
-                  className="rounded-[4px] px-1.5 py-0.5 text-[10px] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                  className="rounded-[4px] px-1.5 py-0.5 text-[11px] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
                 >
                   {t.contextMenu.clearSelection}
                 </button>
               </div>
+              <button
+                type="button"
+                disabled={activeSelectedPages.length === 0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (bulkMenuPos) {
+                    setBulkMenuPos(null);
+                    return;
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setPageMenu(null);
+                  setBulkMenuPos({ x: rect.left, y: rect.bottom + 4 });
+                }}
+                aria-label={t.contextMenu.bulkActions}
+                title={t.contextMenu.bulkActions}
+                className={`h-6 w-6 flex items-center justify-center rounded-[4px] transition-colors ${
+                  activeSelectedPages.length === 0
+                    ? "opacity-40 cursor-not-allowed"
+                    : bulkMenuPos
+                      ? "bg-[var(--surface-active)] text-[var(--text)] cursor-pointer"
+                      : "hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                }`}
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
 
@@ -1376,7 +1665,10 @@ export default function Sidebar({ onCloseMobile }) {
               <div className="inline-flex rounded-[5px] border border-[var(--border)] p-0.5">
                 <button
                   type="button"
-                  onClick={() => setLang("ar")}
+                  onClick={() => {
+                    setLang("ar");
+                    closeWorkspaceMenu();
+                  }}
                   className={`px-2 py-0.5 rounded-[4px] text-[11px] transition-colors cursor-pointer ${
                     lang === "ar"
                       ? "bg-[var(--accent)] text-white"
@@ -1387,7 +1679,10 @@ export default function Sidebar({ onCloseMobile }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLang("en")}
+                  onClick={() => {
+                    setLang("en");
+                    closeWorkspaceMenu();
+                  }}
                   className={`px-2 py-0.5 rounded-[4px] text-[11px] transition-colors cursor-pointer ${
                     lang === "en"
                       ? "bg-[var(--accent)] text-white"
@@ -1400,6 +1695,41 @@ export default function Sidebar({ onCloseMobile }) {
             </div>
 
             <div className="border-t border-[var(--border)] pt-1.5 space-y-0.5">
+              <Link
+                href="/community/issues"
+                onClick={() => {
+                  closeWorkspaceMenu();
+                  onCloseMobile?.();
+                }}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
+              >
+                <Bug className="h-3.5 w-3.5 text-amber-500" />
+                <span>المشاكل</span>
+              </Link>
+              <Link
+                href="/community"
+                onClick={() => {
+                  closeWorkspaceMenu();
+                  onCloseMobile?.();
+                }}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
+              >
+                <Globe className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>المجتمع</span>
+              </Link>
+              {user?.canModerate && (
+                <Link
+                  href="/community/admin"
+                  onClick={() => {
+                    closeWorkspaceMenu();
+                    onCloseMobile?.();
+                  }}
+                  className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
+                >
+                  <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>{user?.isSuperAdmin ? "لوحة الإدارة" : "لوحة الإشراف"}</span>
+                </Link>
+              )}
               <Link
                 href="/settings"
                 onClick={() => {
@@ -1424,6 +1754,211 @@ export default function Sidebar({ onCloseMobile }) {
                 <span>{t.settings.signOut}</span>
               </button>
             </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Bulk Selected Pages Actions Popover (•••) */}
+      {bulkMenuPos &&
+        activeSelectedPages.length > 0 &&
+        typeof document !== "undefined" &&
+        (() => {
+          const pos = clampMenuPosition({
+            x: bulkMenuPos.x,
+            y: bulkMenuPos.y,
+            menuWidth: 224,
+            menuHeight: 260,
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+            padding: 10,
+          });
+          return createPortal(
+            <div
+              role="menu"
+              onClick={(e) => e.stopPropagation()}
+              style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+              className="fixed z-[145] w-[224px] rounded-[8px] bg-[var(--surface)] border border-[var(--border)] p-1 text-[13px] text-[var(--text)] shadow-[var(--shadow-popover)] space-y-0.5"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleBulkCopyPages()}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start hover:bg-[var(--surface-hover)] cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span>{t.contextMenu.copyPages}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleBulkDuplicatePages()}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start hover:bg-[var(--surface-hover)] cursor-pointer"
+              >
+                <CopyPlus className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span>{t.common.duplicate}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setBulkMenuPos(null);
+                  setBulkDeleteConfirmOpen(true);
+                }}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{t.common.delete}</span>
+              </button>
+              <div className="my-1 border-t border-[var(--border)]" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleBulkDownloadNormal()}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start hover:bg-[var(--surface-hover)] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span>{t.contextMenu.downloadNormal}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setBulkMenuPos(null);
+                  setFolderNameDraft(t.contextMenu.folderNameDefault);
+                  setFolderDialogOpen(true);
+                }}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start hover:bg-[var(--surface-hover)] cursor-pointer"
+              >
+                <FolderDown className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span>{t.contextMenu.downloadFolder}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleBulkDownloadZip()}
+                className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-start hover:bg-[var(--surface-hover)] cursor-pointer"
+              >
+                <Archive className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span>{t.contextMenu.downloadZip}</span>
+              </button>
+            </div>,
+            document.body,
+          );
+        })()}
+
+      {/* Choose Folder Name Modal for Bulk Download */}
+      {folderDialogOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setFolderDialogOpen(false)}
+            className="fixed inset-0 z-[160] flex items-center justify-center bg-black/45 p-4"
+          >
+            <form
+              onSubmit={handleConfirmFolderDownload}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[360px] rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--text)] shadow-[var(--shadow-popover)] space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  {t.contextMenu.folderNameModalTitle}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFolderDialogOpen(false)}
+                  aria-label={t.common.close}
+                  className="h-6 w-6 flex items-center justify-center rounded-[4px] text-[var(--text-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                autoFocus
+                value={folderNameDraft}
+                onChange={(e) => setFolderNameDraft(e.target.value)}
+                placeholder={t.contextMenu.folderNamePlaceholder}
+                className="w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
+              />
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setFolderDialogOpen(false)}
+                  className="rounded-[6px] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-[6px] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 cursor-pointer"
+                >
+                  {t.common.download}
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
+
+      {/* Bulk Move to Trash Confirmation Modal */}
+      {bulkDeleteConfirmOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setBulkDeleteConfirmOpen(false)}
+            className="fixed inset-0 z-[160] flex items-center justify-center bg-black/45 p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[380px] rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--text)] shadow-[var(--shadow-popover)] space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  {t.contextMenu.confirmTrashMultiTitle}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setBulkDeleteConfirmOpen(false)}
+                  aria-label={t.common.close}
+                  className="h-6 w-6 flex items-center justify-center rounded-[4px] text-[var(--text-subtle)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                {activeSelectedPages.length} — {t.contextMenu.confirmTrashMultiBody}
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setBulkDeleteConfirmOpen(false)}
+                  className="rounded-[6px] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmBulkDelete()}
+                  className="rounded-[6px] bg-[var(--danger)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 cursor-pointer"
+                >
+                  {t.common.delete}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Subtle Bulk Feedback Toast */}
+      {bulkToast &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed bottom-5 start-1/2 -translate-x-1/2 z-[185] rounded-[6px] bg-[var(--text)] text-[var(--bg)] px-3 py-1.5 text-xs font-medium shadow-md pointer-events-none">
+            {bulkToast}
           </div>,
           document.body,
         )}

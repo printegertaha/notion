@@ -4,14 +4,26 @@ import { getPrisma } from "@/lib/db/prisma.js";
 import { sanitizeUserForClient } from "@/lib/auth/phone.js";
 import { userPreferencesSchema } from "@/lib/auth/schemas.js";
 import { isValidUuid } from "@/lib/storage/validation.js";
+import {
+  attachDeviceCookieIfMissing,
+  extractDeviceInfo,
+  recordUserDevice,
+} from "@/lib/moderation/device.js";
 
-export async function GET() {
+export async function GET(request) {
   const { user, errorResponse } = await requireAuth();
   if (errorResponse) return errorResponse;
-  return NextResponse.json(
+  const prisma = getPrisma();
+  const deviceInfo = extractDeviceInfo(request);
+  const res = NextResponse.json(
     { user },
     { headers: { "Cache-Control": "private, no-store" } },
   );
+  const effectiveDeviceKey = attachDeviceCookieIfMissing(res, deviceInfo);
+  void recordUserDevice(prisma, user, request, {
+    deviceInfoOverride: { ...deviceInfo, deviceKey: effectiveDeviceKey || deviceInfo.deviceKey },
+  });
+  return res;
 }
 
 export async function PATCH(request) {
@@ -43,11 +55,12 @@ export async function PATCH(request) {
       }
       const existingAsset = await prisma.asset.findUnique({
         where: { id: assetId },
-        select: { ownerId: true, kind: true },
+        select: { ownerId: true, mimeType: true },
       });
       if (
         existingAsset &&
-        (existingAsset.ownerId !== user.id || existingAsset.kind !== "image")
+        (existingAsset.ownerId !== user.id ||
+          !String(existingAsset.mimeType || "").toLowerCase().startsWith("image/"))
       ) {
         return NextResponse.json(
           { error: "FORBIDDEN" },

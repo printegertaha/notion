@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 import {
   buildNoshaFullExportZip,
+  buildSelectedPagesExportFiles,
+  buildSelectedPagesZip,
   exportPageToMarkdown,
+  sanitizeExportFilename,
 } from "../lib/importExport/exporters.js";
 import {
   importZipBuffer,
@@ -90,4 +93,105 @@ test("Nosha Full Export -> Import remaps all IDs cleanly without collisions", as
   assert.notEqual(newPageId, "old-p1");
   assert.equal(newPop.sourceDocumentId, newPageId);
   assert.equal(newPop.sourceBlockId, imported.bundle.pageDocuments[0].contentJson.content[0].attrs.id);
+});
+
+test("sanitizeExportFilename removes invalid characters and trims whitespace", () => {
+  assert.equal(sanitizeExportFilename('  My/Page:Name*?"<>|  '), "My_Page_Name______");
+  assert.equal(sanitizeExportFilename("   ", "fallback"), "fallback");
+});
+
+test("buildSelectedPagesExportFiles deduplicates filenames and preserves callout, taskList, and RTL/LTR HTML", () => {
+  const pages = [
+    { id: "p1", title: "Notes", titleDirection: "rtl" },
+    { id: "p2", title: "Notes", titleDirection: "ltr" },
+  ];
+  const docs = [
+    {
+      pageId: "p1",
+      contentJson: {
+        type: "doc",
+        content: [
+          {
+            type: "callout",
+            attrs: { icon: "💡", direction: "rtl", alignment: "right" },
+            content: [
+              {
+                type: "paragraph",
+                attrs: { direction: "rtl", alignment: "right" },
+                content: [
+                  {
+                    type: "text",
+                    text: "ملاحظة مهمة",
+                    marks: [
+                      { type: "textStyle", attrs: { color: "#2563eb" } },
+                      { type: "highlight", attrs: { color: "#fef08a" } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "taskList",
+            content: [
+              {
+                type: "taskItem",
+                attrs: { checked: true },
+                content: [{ type: "paragraph", content: [{ type: "text", text: "Done" }] }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      pageId: "p2",
+      contentJson: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            attrs: { direction: "ltr", alignment: "left" },
+            content: [{ type: "text", text: "English RTL test" }],
+          },
+        ],
+      },
+    },
+  ];
+
+  const files = buildSelectedPagesExportFiles({ pages, docs, popups: [] });
+  assert.equal(files.length, 2);
+  assert.equal(files[0].fileName, "Notes.html");
+  assert.equal(files[1].fileName, "Notes (2).html");
+  assert.match(files[0].html, /class="callout"/);
+  assert.match(files[0].html, /class="task-list"/);
+  assert.match(files[0].html, /checked/);
+  assert.match(files[0].html, /color:#2563eb/);
+  assert.match(files[0].html, /background-color:#fef08a/);
+  assert.match(files[1].html, /dir="ltr"/);
+});
+
+test("buildSelectedPagesZip packs pages either at ZIP root or inside a named folder", async () => {
+  const pages = [
+    { id: "p1", title: "Alpha" },
+    { id: "p2", title: "Beta" },
+  ];
+  const docs = [
+    { pageId: "p1", contentJson: { type: "doc", content: [] } },
+    { pageId: "p2", contentJson: { type: "doc", content: [] } },
+  ];
+
+  const flatBytes = await buildSelectedPagesZip({ pages, docs });
+  const flatZip = await JSZip.loadAsync(flatBytes);
+  assert.ok(flatZip.file("Alpha.html"));
+  assert.ok(flatZip.file("Beta.html"));
+
+  const folderBytes = await buildSelectedPagesZip({
+    pages,
+    docs,
+    folderName: "My/Export",
+  });
+  const folderZip = await JSZip.loadAsync(folderBytes);
+  assert.ok(folderZip.file("My_Export/Alpha.html"));
+  assert.ok(folderZip.file("My_Export/Beta.html"));
 });

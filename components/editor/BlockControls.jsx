@@ -22,6 +22,7 @@ import {
   Plus,
   Scissors,
   Search,
+  Share2,
   Trash2,
   X,
 } from "lucide-react";
@@ -2283,6 +2284,24 @@ export default function BlockControls({
                   >
                     <Link2 className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
                     <span>{t.editor.copyBlockLink}</span>
+                  </button>
+                )}
+
+                {showCopyLink && !parentPopupId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.dispatchEvent(
+                        new CustomEvent("nosha:open-share-block", {
+                          detail: { pageId: documentId, blockId: bid },
+                        }),
+                      );
+                      closeMenu();
+                    }}
+                    className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] cursor-pointer"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                    <span>مشاركة هذا الجزء كملف مستقل</span>
                   </button>
                 )}
 

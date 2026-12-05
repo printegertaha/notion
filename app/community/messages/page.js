@@ -1,0 +1,788 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  Copy,
+  ExternalLink,
+  FileText,
+  Layers,
+  Paperclip,
+  Search,
+  Send,
+  SquarePen,
+  X,
+} from "lucide-react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
+import { communityQueryKeys } from "@/lib/community/queryKeys.js";
+import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
+import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
+import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
+import NativeDialog from "@/components/common/NativeDialog.jsx";
+import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
+
+export default function CommunityMessagesPage() {
+  const router = useRouter();
+  const { user, authReady } = useApp();
+  const { status: mediaStatus } = useMediaStatus();
+  const queryClient = useQueryClient();
+
+  const [activeConvId, setActiveConvId] = useState(null);
+  const [composePeer, setComposePeer] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [activePeer, setActivePeer] = useState(null);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  // Sidebar filters
+  const [convTab, setConvTab] = useState("inbox"); // inbox | unread
+  const [convSearch, setConvSearch] = useState("");
+
+  // Attach a Nosha page as an embedded ShareLink card
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [myPages, setMyPages] = useState([]);
+  const [attachedPage, setAttachedPage] = useState(null);
+
+  // New conversation modal
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [userSearch, setUserSearch] = useState("");
+  const [userMatches, setUserMatches] = useState([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+
+  const [duplicatingToken, setDuplicatingToken] = useState(null);
+  const bottomRef = useRef(null);
+  const lastTimestampRef = useRef(null);
+
+  const canMessage = mediaStatus ? mediaStatus.canMessage !== false : true;
+
+  // Read optional ?c=<convId> or ?to=<userId>&name=<name>
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const tid = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const c = params.get("c");
+      const to = params.get("to");
+      const name = params.get("name");
+      if (c) setActiveConvId(c);
+      else if (to) setComposePeer({ id: to, name: name || "مستخدم" });
+    }, 0);
+    return () => clearTimeout(tid);
+  }, []);
+
+  const { data: convData, refetch: refetchConvs } = useQuery({
+    queryKey: communityQueryKeys.conversations(),
+    enabled: Boolean(user?.id),
+    refetchInterval: 25_000,
+    refetchIntervalInBackground: false,
+    queryFn: async () => {
+      const res = await fetch("/api/community/messages", { cache: "no-store" });
+      if (!res.ok) throw new Error("FAILED");
+      return res.json();
+    },
+  });
+
+  const conversations = useMemo(
+    () => convData?.conversations || [],
+    [convData?.conversations],
+  );
+
+  const unreadTotalCount = useMemo(
+    () => conversations.filter((c) => (c.unreadCount || 0) > 0).length,
+    [conversations],
+  );
+
+  const filteredConversations = useMemo(() => {
+    const q = convSearch.trim().toLowerCase().replace(/^@+/, "");
+    return conversations.filter((c) => {
+      if (convTab === "unread" && !(c.unreadCount > 0)) return false;
+      if (!q) return true;
+      const name = String(c.peer?.name || "").toLowerCase();
+      const uname = String(c.peer?.username || "").toLowerCase();
+      const last = String(c.lastMessage?.body || "").toLowerCase();
+      return name.includes(q) || uname.includes(q) || last.includes(q);
+    });
+  }, [convSearch, convTab, conversations]);
+
+  const loadThread = useCallback(
+    async (convId, { delta = false } = {}) => {
+      if (!convId) return;
+      const qs =
+        delta && lastTimestampRef.current
+          ? `?after=${encodeURIComponent(lastTimestampRef.current)}`
+          : "";
+      const res = await fetch(
+        `/api/community/messages/${encodeURIComponent(convId)}${qs}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.peer) setActivePeer(json.peer);
+      const incoming = json.messages || [];
+      if (delta) {
+        if (incoming.length > 0) {
+          setMessages((prev) => {
+            const seen = new Set(prev.map((m) => m.id));
+            const merged = [...prev];
+            for (const m of incoming) {
+              if (!seen.has(m.id)) merged.push(m);
+            }
+            return merged;
+          });
+          lastTimestampRef.current = incoming[incoming.length - 1].createdAt;
+          queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() });
+        }
+      } else {
+        setMessages(incoming);
+        lastTimestampRef.current =
+          incoming.length > 0 ? incoming[incoming.length - 1].createdAt : null;
+        queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() });
+      }
+    },
+    [queryClient],
+  );
+
+  useEffect(() => {
+    if (!activeConvId || !user?.id) return undefined;
+    lastTimestampRef.current = null;
+    void loadThread(activeConvId, { delta: false });
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadThread(activeConvId, { delta: true });
+      }
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, [activeConvId, loadThread, user?.id]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length]);
+
+  useEffect(() => {
+    if (!newChatOpen || !userSearch.trim()) {
+      return undefined;
+    }
+    const ctrl = new AbortController();
+    const tid = setTimeout(async () => {
+      setSearchingUsers(true);
+      try {
+        const res = await fetch(
+          `/api/community/search?q=${encodeURIComponent(userSearch.trim())}`,
+          { signal: ctrl.signal },
+        );
+        if (res.ok) {
+          const json = await res.json();
+          setUserMatches(json.users || []);
+        }
+      } catch {
+        // aborted
+      } finally {
+        setSearchingUsers(false);
+      }
+    }, 260);
+    return () => {
+      clearTimeout(tid);
+      ctrl.abort();
+    };
+  }, [newChatOpen, userSearch]);
+
+  async function openPagePicker() {
+    setPickerOpen((v) => !v);
+    if (myPages.length === 0) {
+      const res = await fetch("/api/community/pages", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        setMyPages(json.pages || []);
+      }
+    }
+  }
+
+  async function handleSend(e) {
+    e.preventDefault();
+    if ((!body.trim() && !attachedPage) || sending || !canMessage) return;
+    if (!activeConvId && !composePeer?.id) return;
+
+    setSending(true);
+    setErrorMsg("");
+    try {
+      let shareLinkId = null;
+      if (attachedPage) {
+        const shareRes = await fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pageId: attachedPage.id,
+            targetType: "PAGE",
+            privacy: "UNLISTED_LINK",
+            allowDuplicate: true,
+            publishToCommunity: false,
+          }),
+        });
+        const shareJson = await shareRes.json().catch(() => ({}));
+        if (!shareRes.ok || !shareJson.shareLink?.id) {
+          setErrorMsg("تعذّر إنشاء رابط للملف المرفق.");
+          return;
+        }
+        shareLinkId = shareJson.shareLink.id;
+      }
+
+      const res = await fetch("/api/community/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(activeConvId
+            ? { conversationId: activeConvId }
+            : { recipientId: composePeer.id }),
+          body: body.trim(),
+          shareLinkId,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(
+          json.error === "FOLLOW_REQUIRED"
+            ? "هذا المستخدم حسابه خاص — يجب متابعته أولاً قبل مراسلته."
+            : json.error === "MEDIA_READ_ONLY"
+              ? "حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل."
+              : "تعذّر إرسال الرسالة.",
+        );
+        return;
+      }
+
+      if (!activeConvId && json.conversationId) {
+        setActiveConvId(json.conversationId);
+        setComposePeer(null);
+      }
+      if (json.message) {
+        setMessages((prev) => [...prev, json.message]);
+        lastTimestampRef.current = json.message.createdAt;
+      }
+      setBody("");
+      setAttachedPage(null);
+      setPickerOpen(false);
+      await refetchConvs();
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleDuplicateFromCard(token) {
+    if (!token || !user?.id || duplicatingToken) return;
+    setDuplicatingToken(token);
+    try {
+      const res = await fetch(`/api/share/${encodeURIComponent(token)}/duplicate`, {
+        method: "POST",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.clonedRootPageId) {
+        await importDuplicatedBundleToDexie(user.id, json);
+        router.push(`/page/${json.clonedRootPageId}`);
+      }
+    } finally {
+      setDuplicatingToken(null);
+    }
+  }
+
+  function handleSelectPeerFromSearch(u) {
+    const existing = conversations.find((c) => c.peer?.id === u.id);
+    if (existing) {
+      setActiveConvId(existing.id);
+      setComposePeer(null);
+    } else {
+      setActiveConvId(null);
+      setMessages([]);
+      setActivePeer(null);
+      setComposePeer(u);
+    }
+    setNewChatOpen(false);
+    setUserSearch("");
+    setUserMatches([]);
+  }
+
+  if (authReady && !user) {
+    return (
+      <div className="min-h-[75dvh] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center space-y-4">
+          <div className="h-14 w-14 mx-auto rounded-full bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-muted)]">
+            <Send className="h-6 w-6" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-base font-bold">الرسائل الخاصة</h1>
+            <p className="text-xs text-[var(--text-muted)]">
+              سجّل دخولك لبدء محادثات ومشاركة ملفات نوشه مع أصدقائك.
+            </p>
+          </div>
+          <Link
+            href="/login?next=/community/messages"
+            className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-5 py-2.5 text-xs font-bold hover:opacity-90 transition"
+          >
+            تسجيل الدخول
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const currentPeerHeader = activePeer || composePeer;
+
+  return (
+    <>
+      <div className="h-[calc(100dvh-7rem)] md:h-[100dvh] flex bg-[var(--bg)] border-t md:border-t-0 border-[var(--border)]">
+        {/* Start/Right Sidebar — Threads.com Messages Rail */}
+        <aside
+          className={`w-full md:w-[340px] lg:w-[370px] shrink-0 border-e border-[var(--border)] bg-[var(--bg)] flex flex-col ${
+            activeConvId || composePeer ? "hidden md:flex" : "flex"
+          }`}
+        >
+          {/* Sidebar Header */}
+          <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-2">
+            <h1 className="text-lg font-bold tracking-tight">الرسائل</h1>
+            {canMessage && (
+              <button
+                type="button"
+                onClick={() => setNewChatOpen(true)}
+                title="رسالة جديدة"
+                aria-label="رسالة جديدة"
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+              >
+                <SquarePen className="h-[19px] w-[19px]" />
+              </button>
+            )}
+          </div>
+
+          {/* Search Input */}
+          <div className="px-4 pb-3">
+            <div className="relative">
+              <Search className="h-4 w-4 text-[var(--text-subtle)] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+              <input
+                type="search"
+                value={convSearch}
+                onChange={(e) => setConvSearch(e.target.value)}
+                placeholder="بحث"
+                className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] ps-10 pe-4 py-2 text-xs outline-none focus:border-[var(--border-strong)] placeholder:text-[var(--text-subtle)] transition"
+              />
+            </div>
+          </div>
+
+          {/* Filter Pills (Inbox / Unread) */}
+          <div className="px-4 pb-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConvTab("inbox")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                convTab === "inbox"
+                  ? "bg-[var(--surface-active)] text-[var(--text)]"
+                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+              }`}
+            >
+              الوارد
+            </button>
+            <button
+              type="button"
+              onClick={() => setConvTab("unread")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                convTab === "unread"
+                  ? "bg-[var(--surface-active)] text-[var(--text)]"
+                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+              }`}
+            >
+              <span>غير مقروءة</span>
+              {unreadTotalCount > 0 && (
+                <span className="h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] inline-flex items-center justify-center tabular-nums">
+                  {unreadTotalCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Conversations List */}
+          <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
+            {filteredConversations.length === 0 ? (
+              <div className="px-6 py-14 text-center space-y-1.5">
+                <p className="text-xs font-semibold text-[var(--text-muted)]">
+                  {convSearch.trim()
+                    ? "لا توجد محادثات مطابقة للبحث"
+                    : convTab === "unread"
+                      ? "لا توجد رسائل غير مقروءة"
+                      : "لا توجد محادثات بعد"}
+                </p>
+                {!convSearch.trim() && convTab === "inbox" && (
+                  <p className="text-[11px] text-[var(--text-subtle)]">
+                    اضغط على «رسالة جديدة» لبدء أول محادثة.
+                  </p>
+                )}
+              </div>
+            ) : (
+              filteredConversations.map((c) => {
+                const selected = activeConvId === c.id;
+                const preview = c.lastMessage?.shareCard
+                  ? `ملف: ${c.lastMessage.shareCard.title}`
+                  : c.lastMessage?.body || "محادثة جديدة";
+
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setComposePeer(null);
+                      setActiveConvId(c.id);
+                    }}
+                    className={`w-full text-start px-3 py-2.5 rounded-2xl flex items-center gap-3 transition cursor-pointer ${
+                      selected
+                        ? "bg-[var(--surface-active)]"
+                        : "hover:bg-[var(--surface-hover)]"
+                    }`}
+                  >
+                    <CommunityAvatar user={c.peer} size={44} />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold truncate text-[var(--text)]">
+                          {c.peer?.username || c.peer?.name || "مستخدم"}
+                        </span>
+                        {c.unreadCount > 0 && (
+                          <span className="h-2 w-2 rounded-full bg-[var(--accent)] shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                        <span
+                          className={`truncate ${
+                            c.unreadCount > 0 ? "font-semibold text-[var(--text)]" : ""
+                          }`}
+                        >
+                          {preview}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
+                          · {formatRelativeTimeAr(c.lastMessageAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* End/Left Main Chat Canvas */}
+        <section
+          className={`flex-1 min-w-0 flex flex-col bg-[var(--bg)] ${
+            activeConvId || composePeer ? "flex" : "hidden md:flex"
+          }`}
+        >
+          {!currentPeerHeader ? (
+            /* Threads-style Spacious Centered Empty State */
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <div className="max-w-xs space-y-4">
+                <div className="h-14 w-14 mx-auto rounded-full border border-[var(--border)] bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-muted)]">
+                  <Send className="h-6 w-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-[16px] font-bold text-[var(--text)]">
+                    رسائلك المباشرة في نوشه
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    ابدأ محادثة جانبية وشارك ملفاتك وملخصاتك بسهولة مع أصدقائك.
+                  </p>
+                </div>
+                {canMessage && (
+                  <button
+                    type="button"
+                    onClick={() => setNewChatOpen(true)}
+                    className="inline-flex items-center justify-center rounded-xl bg-[var(--text)] text-[var(--bg)] px-5 py-2.5 text-xs font-bold hover:opacity-90 transition cursor-pointer"
+                  >
+                    رسالة جديدة
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Active Thread Header */}
+              <div className="px-4 sm:px-6 h-16 shrink-0 border-b border-[var(--border)] bg-[var(--bg)] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveConvId(null);
+                      setComposePeer(null);
+                    }}
+                    aria-label="العودة للمحادثات"
+                    className="md:hidden h-8 w-8 rounded-full flex items-center justify-center hover:bg-[var(--surface-hover)] cursor-pointer"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <CommunityAvatar user={currentPeerHeader} size={38} />
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate">
+                      {currentPeerHeader.name}
+                    </div>
+                    {currentPeerHeader.username && (
+                      <Link
+                        href={`/community/u/${encodeURIComponent(currentPeerHeader.username)}`}
+                        dir="ltr"
+                        className="inline-block text-xs text-[var(--text-subtle)] hover:underline"
+                      >
+                        @{currentPeerHeader.username}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Messages Stream (Full Available Height) */}
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3">
+                {messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2 text-xs text-[var(--text-subtle)]">
+                    <CommunityAvatar user={currentPeerHeader} size={56} />
+                    <p className="font-semibold text-[var(--text)] pt-1">
+                      {currentPeerHeader.name}
+                    </p>
+                    <p>ابدأ المحادثة بكتابة رسالة أو إرفاق ملف من مساحتك.</p>
+                  </div>
+                ) : (
+                  messages.map((m) => {
+                    const mine = m.senderId === user?.id;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex flex-col ${mine ? "items-start" : "items-end"}`}
+                      >
+                        <div
+                          className={`max-w-[82%] sm:max-w-[68%] rounded-2xl px-4 py-2.5 text-[13px] space-y-2 ${
+                            mine
+                              ? "bg-[var(--accent)] text-white"
+                              : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text)]"
+                          }`}
+                        >
+                          {m.body && (
+                            <p className="leading-relaxed whitespace-pre-line break-words">
+                              {m.body}
+                            </p>
+                          )}
+
+                          {m.shareCard && (
+                            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] p-3 space-y-2">
+                              <div className="flex items-center gap-1.5 text-[10px] font-medium text-[var(--accent)]">
+                                {m.shareCard.targetType === "BLOCK" ? (
+                                  <>
+                                    <Layers className="h-3 w-3" />
+                                    <span>مقطع مستقل من نوشه</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <FileText className="h-3 w-3" />
+                                    <span>ملف من نوشه</span>
+                                  </>
+                                )}
+                              </div>
+                              <div className="text-xs font-bold">{m.shareCard.title}</div>
+                              {m.shareCard.isActive ? (
+                                <div className="flex items-center gap-1.5 pt-1">
+                                  <Link
+                                    href={`/s/${m.shareCard.token}`}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--surface-hover)]"
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                    <span>معاينة</span>
+                                  </Link>
+                                  {m.shareCard.allowDuplicate && (
+                                    <button
+                                      type="button"
+                                      disabled={duplicatingToken === m.shareCard.token}
+                                      onClick={() =>
+                                        handleDuplicateFromCard(m.shareCard.token)
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-2.5 py-1 text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                                    >
+                                      <Copy className="h-3 w-3" />
+                                      <span>
+                                        {duplicatingToken === m.shareCard.token
+                                          ? "جاري النسخ…"
+                                          : "نسخ لمساحتي"}
+                                      </span>
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-[var(--text-subtle)]">
+                                  تم تعطيل هذا الرابط
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-[var(--text-subtle)] mt-1 px-1">
+                          {formatRelativeTimeAr(m.createdAt)}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={bottomRef} />
+              </div>
+
+              {/* Attached File Pill */}
+              {attachedPage && (
+                <div className="mx-4 sm:mx-6 mb-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 px-3 py-1.5 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-1.5 truncate">
+                    <FileText className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    <span className="truncate font-medium">
+                      مرفق: {attachedPage.title || "بدون عنوان"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedPage(null)}
+                    className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* File Picker Drawer */}
+              {pickerOpen && (
+                <div className="mx-4 sm:mx-6 mb-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 max-h-44 overflow-y-auto space-y-1 shadow-sm">
+                  <div className="text-[11px] font-semibold text-[var(--text-muted)] px-1 pb-1">
+                    اختر ملفاً من نوشه لإرساله:
+                  </div>
+                  {myPages.length === 0 ? (
+                    <div className="text-[11px] text-[var(--text-subtle)] px-1 py-2">
+                      لا توجد صفحات مزامنة متاحة حالياً.
+                    </div>
+                  ) : (
+                    myPages.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setAttachedPage(p);
+                          setPickerOpen(false);
+                        }}
+                        className="w-full text-start rounded-xl px-2.5 py-2 text-xs hover:bg-[var(--surface-hover)] truncate cursor-pointer flex items-center gap-2"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                        <span className="truncate">{p.title || "بدون عنوان"}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {errorMsg && (
+                <div className="mx-4 sm:mx-6 mb-2 text-xs text-red-500">{errorMsg}</div>
+              )}
+
+              {/* Composer Bar */}
+              {canMessage ? (
+                <form
+                  onSubmit={handleSend}
+                  className="px-4 sm:px-6 py-3.5 border-t border-[var(--border)] bg-[var(--bg)]"
+                >
+                  <div className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 focus-within:border-[var(--border-strong)] transition">
+                    <button
+                      type="button"
+                      onClick={openPagePicker}
+                      title="إرسال ملف من نوشه"
+                      aria-label="إرسال ملف من نوشه"
+                      className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0 transition"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                    </button>
+                    <input
+                      type="text"
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      placeholder="اكتب رسالة…"
+                      className="flex-1 bg-transparent px-1 py-1.5 text-[13px] outline-none placeholder:text-[var(--text-subtle)]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={sending || (!body.trim() && !attachedPage)}
+                      aria-label="إرسال"
+                      className="h-8 px-3.5 rounded-xl bg-[var(--text)] text-[var(--bg)] inline-flex items-center gap-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-35 cursor-pointer shrink-0 transition"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>إرسال</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="px-5 py-3 border-t border-[var(--border)] text-center text-xs text-amber-600 dark:text-amber-400">
+                  حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل.
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* New Message Modal */}
+      <NativeDialog
+        open={newChatOpen}
+        onClose={() => setNewChatOpen(false)}
+        title="رسالة جديدة"
+        subtitle="ابحث عن صديق بالاسم أو @username لبدء المحادثة"
+        maxWidthClass="max-w-md"
+      >
+        <div className="p-4 space-y-3">
+          <div className="relative">
+            <Search className="h-4 w-4 text-[var(--text-subtle)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="search"
+              autoFocus
+              value={userSearch}
+              onChange={(e) => {
+                const val = e.target.value;
+                setUserSearch(val);
+                if (!val.trim()) setUserMatches([]);
+              }}
+              placeholder="ابحث بالاسم أو @username…"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div className="max-h-64 overflow-y-auto space-y-1">
+            {!userSearch.trim() ? (
+              <p className="py-8 text-center text-xs text-[var(--text-subtle)]">
+                اكتب اسم المستخدم للبحث عنه.
+              </p>
+            ) : searchingUsers ? (
+              <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                جاري البحث…
+              </p>
+            ) : userMatches.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                لم يتم العثور على مستخدمين مطابقين.
+              </p>
+            ) : (
+              userMatches.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => handleSelectPeerFromSearch(u)}
+                  className="w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-[var(--surface-hover)] text-start cursor-pointer transition"
+                >
+                  <CommunityAvatar user={u} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold truncate">{u.name}</div>
+                    {u.username && (
+                      <div dir="ltr" className="text-[11px] text-[var(--text-subtle)]">
+                        @{u.username}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      </NativeDialog>
+    </>
+  );
+}

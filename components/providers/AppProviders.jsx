@@ -19,6 +19,8 @@ import {
 } from "@/lib/local/vault.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
 import { clearAssetUrlCaches } from "@/lib/storage/uploader.js";
+import { clearCommunityCache } from "@/lib/local/communityCache.js";
+import QueryProvider from "@/components/providers/QueryProvider.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import { performRedo, performUndo } from "@/lib/local/undoManager.js";
 import ContextMenuProvider from "@/components/contextMenu/ContextMenuProvider.jsx";
@@ -59,6 +61,23 @@ export default function AppProviders({
   const [popupStack, setPopupStack] = useState([]);
   const popupZCounterRef = useRef(1);
   const popupOriginRef = useRef(null);
+  const userRef = useRef(user);
+  const langRef = useRef(lang);
+  const themeRef = useRef(theme);
+  const bootedKeyRef = useRef(null);
+  const refreshInFlightRef = useRef(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   const t = useMemo(() => getDictionary(lang), [lang]);
 
@@ -80,45 +99,45 @@ export default function AppProviders({
     }
   }, []);
 
-  const setLang = useCallback(
-    (nextLang) => {
-      const normalized = nextLang === "en" ? "en" : "ar";
-      setLangState(normalized);
-      if (typeof document !== "undefined") {
-        document.documentElement.lang = normalized;
-        document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
-        writeCookie("nosha_lang", normalized);
-        try {
-          window.localStorage.setItem("nosha_lang_pref", normalized);
-        } catch {
-          // ignore
-        }
+  const setLang = useCallback((nextLang) => {
+    const normalized = nextLang === "en" ? "en" : "ar";
+    langRef.current = normalized;
+    setLangState(normalized);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = normalized;
+      document.documentElement.dir = normalized === "ar" ? "rtl" : "ltr";
+      writeCookie("nosha_lang", normalized);
+      try {
+        window.localStorage.setItem("nosha_lang_pref", normalized);
+      } catch {
+        // ignore
       }
-      if (user) {
-        apiUpdatePreferences({ preferredLang: normalized }).catch(() => {});
-      }
-    },
-    [user],
-  );
+    }
+    if (userRef.current) {
+      apiUpdatePreferences({ preferredLang: normalized }).catch(() => {});
+    }
+  }, []);
 
   const setTheme = useCallback(
     (nextTheme) => {
       const normalized = ["light", "dark", "system"].includes(nextTheme)
         ? nextTheme
         : "system";
+      themeRef.current = normalized;
       setThemeState(normalized);
       applyThemeToDom(normalized);
       writeCookie("nosha_theme", normalized);
-      if (user) {
+      if (userRef.current) {
         apiUpdatePreferences({ preferredTheme: normalized }).catch(() => {});
       }
     },
-    [applyThemeToDom, user],
+    [applyThemeToDom],
   );
 
   const refreshUser = useCallback(
     async (knownUser = null) => {
       if (knownUser) {
+        userRef.current = knownUser;
         setUser(knownUser);
         setAuthReady(true);
         await saveVaultSession(knownUser);
@@ -126,42 +145,57 @@ export default function AppProviders({
         return knownUser;
       }
 
-      const serverUser = await apiGetMe().catch(() => null);
-      if (serverUser) {
-        setUser(serverUser);
-        setAuthReady(true);
-        await saveVaultSession(serverUser);
-        if (serverUser.preferredLang && serverUser.preferredLang !== lang) {
-          setLang(serverUser.preferredLang);
-        }
-        if (serverUser.preferredTheme && serverUser.preferredTheme !== theme) {
-          setTheme(serverUser.preferredTheme);
-        }
-        syncEngine.start(serverUser.id);
-        return serverUser;
+      if (refreshInFlightRef.current) {
+        return refreshInFlightRef.current;
       }
 
-      // Offline fallback: hydrate active vault user so closing/reopening tab offline works
-      const vaultUser = await getVaultSession();
-      if (vaultUser) {
-        setUser(vaultUser);
-        setAuthReady(true);
-        syncEngine.start(vaultUser.id);
-        return vaultUser;
-      }
+      const promise = (async () => {
+        const serverUser = await apiGetMe().catch(() => null);
+        if (serverUser) {
+          userRef.current = serverUser;
+          setUser(serverUser);
+          setAuthReady(true);
+          await saveVaultSession(serverUser);
+          if (serverUser.preferredLang && serverUser.preferredLang !== langRef.current) {
+            setLang(serverUser.preferredLang);
+          }
+          if (serverUser.preferredTheme && serverUser.preferredTheme !== themeRef.current) {
+            setTheme(serverUser.preferredTheme);
+          }
+          syncEngine.start(serverUser.id);
+          return serverUser;
+        }
 
-      setUser(null);
-      setAuthReady(true);
-      syncEngine.stop();
-      return null;
+        // Offline fallback: hydrate active vault user so closing/reopening tab offline works
+        const vaultUser = await getVaultSession();
+        if (vaultUser) {
+          userRef.current = vaultUser;
+          setUser(vaultUser);
+          setAuthReady(true);
+          syncEngine.start(vaultUser.id);
+          return vaultUser;
+        }
+
+        userRef.current = null;
+        setUser(null);
+        setAuthReady(true);
+        syncEngine.stop();
+        return null;
+      })().finally(() => {
+        refreshInFlightRef.current = null;
+      });
+
+      refreshInFlightRef.current = promise;
+      return promise;
     },
-    [lang, setLang, setTheme, theme],
+    [setLang, setTheme],
   );
 
   const signOutUser = useCallback(async () => {
     await apiSignOut().catch(() => {});
     await lockVaultOnLogout();
     clearAssetUrlCaches();
+    clearCommunityCache().catch(() => {});
     if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_USER_CACHE" });
     }
@@ -181,23 +215,45 @@ export default function AppProviders({
     setConflicts(list);
   }, []);
 
+  const initialUserId = initialUser?.id || null;
+
   useEffect(() => {
+    const bootKey = initialUserId || "__anon__";
+    if (bootedKeyRef.current === bootKey) return undefined;
+
     requestPersistentStorage();
     const tid = setTimeout(() => {
+      if (bootedKeyRef.current === bootKey) return;
+      bootedKeyRef.current = bootKey;
       if (initialUser) {
         saveVaultSession(initialUser);
         syncEngine.start(initialUser.id);
         void refreshConflicts(initialUser.id);
+        if (typeof navigator === "undefined" || navigator.onLine !== false) {
+          void refreshUser();
+        }
       } else {
         void refreshUser();
       }
     }, 0);
     return () => clearTimeout(tid);
-  }, [initialUser, refreshConflicts, refreshUser]);
+  }, [initialUser, initialUserId, refreshConflicts, refreshUser]);
 
   useEffect(() => {
     applyThemeToDom(theme);
   }, [applyThemeToDom, theme]);
+
+  // Ensure every browser/device has a persistent device ID cookie for device tracking & moderation
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (!document.cookie.includes("nosha_did=")) {
+      const id =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+      document.cookie = `nosha_did=${encodeURIComponent(id)}; path=/; max-age=63072000; samesite=lax`;
+    }
+  }, []);
 
   useEffect(() => {
     const updateOnline = () => {
@@ -475,8 +531,10 @@ export default function AppProviders({
   );
 
   return (
-    <AppContext.Provider value={value}>
-      <ContextMenuProvider>{children}</ContextMenuProvider>
-    </AppContext.Provider>
+    <QueryProvider>
+      <AppContext.Provider value={value}>
+        <ContextMenuProvider>{children}</ContextMenuProvider>
+      </AppContext.Provider>
+    </QueryProvider>
   );
 }

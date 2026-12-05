@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginSchema } from "@/lib/auth/schemas.js";
 import { apiLogin } from "@/lib/auth/authClient.js";
 import { useApp } from "@/components/providers/AppProviders.jsx";
+import { getSafeNextPath } from "@/lib/community/pendingIntent.js";
 import LanguageToggleButton from "@/components/auth/LanguageToggleButton.jsx";
 
 export default function LoginForm() {
@@ -18,6 +19,19 @@ export default function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [nextUrl, setNextUrl] = useState("/");
+  const [authSearchQuery, setAuthSearchQuery] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const tid = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const safe = getSafeNextPath(params.get("next"), "/");
+      setNextUrl(safe);
+      setAuthSearchQuery(window.location.search || "");
+    }, 0);
+    return () => clearTimeout(tid);
+  }, []);
 
   const identifierRef = useRef(null);
   const passwordRef = useRef(null);
@@ -57,7 +71,7 @@ export default function LoginForm() {
         return;
       }
       await refreshUser(res.data.user);
-      router.replace("/");
+      router.replace(nextUrl || "/");
       router.refresh();
     } catch {
       setFormError(translateError("INVALID_CREDENTIALS"));
@@ -209,7 +223,7 @@ export default function LoginForm() {
             {t.auth.noAccount}
           </p>
           <Link
-            href="/signup"
+            href={`/signup${authSearchQuery}`}
             className="inline-flex items-center justify-center min-w-[155px] h-[40px] rounded-[8px] border border-white bg-transparent hover:bg-white/15 px-10 text-[12px] font-semibold uppercase tracking-wider text-white transition"
           >
             {t.auth.goToSignup}

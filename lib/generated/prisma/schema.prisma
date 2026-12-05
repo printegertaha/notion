@@ -7,32 +7,129 @@ datasource db {
   provider = "postgresql"
 }
 
-model User {
-  id                String                  @id
-  name              String
-  email             String                  @unique
-  emailVerified     Boolean                 @default(false)
-  hasRealEmail      Boolean                 @default(true)
-  phone             String?                 @unique
-  image             String?
-  preferredLang     String                  @default("ar")
-  preferredTheme    String                  @default("system")
-  editorAppearance  Json                    @default("{\"font\": \"default\", \"fullWidth\": false, \"smallText\": false}")
-  createdAt         DateTime                @default(now())
-  updatedAt         DateTime                @updatedAt
-  accounts          Account[]
-  assets            Asset[]
-  assetReferences   AssetReference[]
-  databases         Database[]
-  databaseRelations DatabaseRelationValue[]
-  pages             Page[]
-  pageDocuments     PageDocument[]
-  pageLinks         PageLink[]
-  pageVersions      PageVersion[]
-  popupDocuments    PopupDocument[]
-  sessions          Session[]
-  syncOps           SyncOpLog[]
+enum AccountPrivacy {
+  SOLO
+  PRIVATE
+  PUBLIC
+}
 
+enum ContentPrivacy {
+  PRIVATE
+  UNLISTED_LINK
+  PUBLIC
+}
+
+enum ShareTargetType {
+  PAGE
+  BLOCK
+}
+
+enum FollowStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum PostType {
+  TEXT_POST
+  SHARED_PAGE
+  SHARED_BLOCK
+}
+
+enum ViewTargetType {
+  PROFILE
+  POST
+  SHARE_LINK
+}
+
+enum NotificationType {
+  NEW_POST
+  NEW_MESSAGE
+  NEW_FOLLOW
+  FOLLOW_REQUEST
+  FOLLOW_ACCEPTED
+  NEW_RATING
+  NEW_FORK
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  SUPER_ADMIN
+}
+
+enum MediaRestrictionType {
+  FULL_MEDIA_BAN
+  MEDIA_READ_ONLY
+  POST_BAN
+  ISSUE_BAN
+}
+
+enum IssueStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id                     String                  @id
+  name                   String
+  email                  String                  @unique
+  emailVerified          Boolean                 @default(false)
+  hasRealEmail           Boolean                 @default(true)
+  phone                  String?                 @unique
+  image                  String?
+  username               String?                 @unique
+  bio                    String?                 @db.VarChar(240)
+  role                   UserRole                @default(USER)
+  mediaDeletedAt         DateTime?
+  accountPrivacy         AccountPrivacy          @default(SOLO)
+  followersCount         Int                     @default(0)
+  followingCount         Int                     @default(0)
+  publicPostsCount       Int                     @default(0)
+  profileViewsCount      Int                     @default(0)
+  preferredLang          String                  @default("ar")
+  preferredTheme         String                  @default("system")
+  editorAppearance       Json                    @default("{\"font\": \"default\", \"fullWidth\": false, \"smallText\": false}")
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  accounts               Account[]
+  assets                 Asset[]
+  assetReferences        AssetReference[]
+  databases              Database[]
+  databaseRelations      DatabaseRelationValue[]
+  pages                  Page[]
+  pageDocuments          PageDocument[]
+  pageLinks              PageLink[]
+  pageVersions           PageVersion[]
+  popupDocuments         PopupDocument[]
+  sessions               Session[]
+  syncOps                SyncOpLog[]
+  shareLinks             ShareLink[]
+  communityPosts         CommunityPost[]
+  followers              Follow[]                @relation("UserFollowers")
+  following              Follow[]                @relation("UserFollowing")
+  ratings                Rating[]
+  bookmarks              Bookmark[]
+  forksMade              ForkRecord[]            @relation("ForkedByUser")
+  forksReceived          ForkRecord[]            @relation("ForkSourceOwner")
+  viewEventsGiven        ViewEvent[]             @relation("ViewEventViewer")
+  viewEventsReceived     ViewEvent[]             @relation("ViewEventOwner")
+  conversationsA         Conversation[]          @relation("ConversationUserA")
+  conversationsB         Conversation[]          @relation("ConversationUserB")
+  messagesSent           DirectMessage[]
+  notificationsReceived  Notification[]          @relation("NotificationRecipient")
+  notificationsTriggered Notification[]          @relation("NotificationActor")
+  issueReports           IssueReport[]           @relation("IssueAuthor")
+  issuesResolved         IssueReport[]           @relation("IssueResolver")
+  communityComments      CommunityComment[]
+  mediaRestrictions      MediaRestriction[]      @relation("UserMediaRestrictions")
+  restrictionsCreated    MediaRestriction[]      @relation("RestrictionCreatedBy")
+  restrictionsRevoked    MediaRestriction[]      @relation("RestrictionRevokedBy")
+  userDevices            UserDevice[]
+  deviceBansCreated      BannedDevice[]          @relation("DeviceBanCreatedBy")
+  deviceBansRevoked      BannedDevice[]          @relation("DeviceBanRevokedBy")
+
+  @@index([accountPrivacy, username])
+  @@index([role])
   @@map("user")
 }
 
@@ -116,6 +213,12 @@ model Page {
   propertiesJson    Json                    @default("{}")
   uniqueSeq         Int?
   isTemplate        Boolean                 @default(false)
+  privacy           ContentPrivacy          @default(PRIVATE)
+  allowDuplicate    Boolean                 @default(true)
+  forksCount        Int                     @default(0)
+  ratingAvg         Float                   @default(0)
+  ratingCount       Int                     @default(0)
+  viewsCount        Int                     @default(0)
   trashGroupId      String?
   deletedParentId   String?
   deletedAt         DateTime?
@@ -133,12 +236,16 @@ model Page {
   outgoingLinks     PageLink[]              @relation("SourcePageLinks")
   incomingLinks     PageLink[]              @relation("TargetPageLinks")
   versions          PageVersion[]
+  shareLinks        ShareLink[]
+  communityPosts    CommunityPost[]
+  forkRecords       ForkRecord[]            @relation("ForkSourcePage")
 
   @@unique([databaseId, uniqueSeq])
   @@index([ownerId, parentPageId, sortKey])
   @@index([ownerId, databaseId])
   @@index([ownerId, deletedAt])
   @@index([ownerId, updatedAt])
+  @@index([ownerId, privacy])
   @@map("page")
 }
 
@@ -350,4 +457,375 @@ model SyncOpLog {
   @@unique([ownerId, opId])
   @@index([ownerId, acknowledgedAt])
   @@map("sync_op_log")
+}
+
+model ShareLink {
+  id             String          @id @default(cuid())
+  token          String          @unique
+  ownerId        String
+  targetType     ShareTargetType @default(PAGE)
+  pageId         String
+  blockId        String?
+  titleOverride  String?         @db.VarChar(180)
+  privacy        ContentPrivacy  @default(UNLISTED_LINK)
+  allowDuplicate Boolean         @default(true)
+  isActive       Boolean         @default(true)
+  viewsCount     Int             @default(0)
+  forksCount     Int             @default(0)
+  ratingAvg      Float           @default(0)
+  ratingCount    Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  page           Page            @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  communityPosts CommunityPost[]
+  ratings        Rating[]
+  bookmarks      Bookmark[]
+  forkRecords    ForkRecord[]
+  messages       DirectMessage[]
+
+  @@index([ownerId, pageId, targetType])
+  @@index([pageId, blockId])
+  @@index([isActive, privacy])
+  @@map("share_link")
+}
+
+model CommunityPost {
+  id             String             @id @default(cuid())
+  authorId       String
+  type           PostType           @default(TEXT_POST)
+  title          String?            @db.VarChar(180)
+  caption        String             @default("") @db.VarChar(2000)
+  tags           String[]           @default([])
+  pageId         String?
+  shareLinkId    String?
+  summarySnippet String?            @db.VarChar(400)
+  coverAssetId   String?
+  privacy        ContentPrivacy     @default(PUBLIC)
+  allowDuplicate Boolean            @default(true)
+  ratingAvg      Float              @default(0)
+  ratingCount    Int                @default(0)
+  forksCount     Int                @default(0)
+  viewsCount     Int                @default(0)
+  bookmarksCount Int                @default(0)
+  commentsCount  Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  author         User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  page           Page?              @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  shareLink      ShareLink?         @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+  ratings        Rating[]
+  bookmarks      Bookmark[]
+  forkRecords    ForkRecord[]
+  comments       CommunityComment[]
+
+  @@index([privacy, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([privacy, ratingAvg(sort: Desc), ratingCount(sort: Desc), createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([pageId])
+  @@index([shareLinkId])
+  @@map("community_post")
+}
+
+model Follow {
+  id          String       @id @default(cuid())
+  followerId  String
+  followingId String
+  status      FollowStatus @default(ACCEPTED)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  follower    User         @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User         @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId, status, createdAt(sort: Desc)])
+  @@index([followerId, status])
+  @@map("follow")
+}
+
+model Rating {
+  id          String         @id @default(cuid())
+  raterId     String
+  postId      String?
+  shareLinkId String?
+  stars       Int
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  rater       User           @relation(fields: [raterId], references: [id], onDelete: Cascade)
+  post        CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  shareLink   ShareLink?     @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+
+  @@unique([raterId, postId])
+  @@unique([raterId, shareLinkId])
+  @@index([postId])
+  @@index([shareLinkId])
+  @@map("rating")
+}
+
+model Bookmark {
+  id          String         @id @default(cuid())
+  userId      String
+  postId      String?
+  shareLinkId String?
+  createdAt   DateTime       @default(now())
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post        CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  shareLink   ShareLink?     @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, shareLinkId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("bookmark")
+}
+
+model ForkRecord {
+  id            String          @id @default(cuid())
+  sourceOwnerId String
+  forkedById    String
+  sourcePageId  String?
+  shareLinkId   String?
+  postId        String?
+  clonedPageId  String?
+  targetType    ShareTargetType @default(PAGE)
+  sourceTitle   String          @default("") @db.VarChar(180)
+  createdAt     DateTime        @default(now())
+  sourceOwner   User            @relation("ForkSourceOwner", fields: [sourceOwnerId], references: [id], onDelete: Cascade)
+  forkedBy      User            @relation("ForkedByUser", fields: [forkedById], references: [id], onDelete: Cascade)
+  sourcePage    Page?           @relation("ForkSourcePage", fields: [sourcePageId], references: [id], onDelete: SetNull)
+  shareLink     ShareLink?      @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+  post          CommunityPost?  @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([sourceOwnerId, createdAt(sort: Desc)])
+  @@index([forkedById, createdAt(sort: Desc)])
+  @@map("fork_record")
+}
+
+model ViewEvent {
+  id         String         @id @default(cuid())
+  viewerId   String?
+  ownerId    String
+  targetType ViewTargetType
+  targetId   String
+  dayBucket  String         @db.VarChar(10)
+  createdAt  DateTime       @default(now())
+  viewer     User?          @relation("ViewEventViewer", fields: [viewerId], references: [id], onDelete: SetNull)
+  owner      User           @relation("ViewEventOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([viewerId, targetType, targetId, dayBucket])
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@map("view_event")
+}
+
+model Conversation {
+  id            String          @id @default(cuid())
+  userAId       String
+  userBId       String
+  lastMessageAt DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  userA         User            @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB         User            @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  messages      DirectMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId, lastMessageAt(sort: Desc)])
+  @@index([userBId, lastMessageAt(sort: Desc)])
+  @@map("conversation")
+}
+
+model DirectMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String       @default("") @db.VarChar(2000)
+  shareLinkId    String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  shareLink      ShareLink?   @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt(sort: Desc)])
+  @@index([conversationId, readAt])
+  @@index([senderId])
+  @@map("direct_message")
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  actorId     String?
+  type        NotificationType
+  entityType  String?          @db.VarChar(40)
+  entityId    String?          @db.VarChar(80)
+  metadata    Json             @default("{}")
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  recipient   User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt(sort: Desc)])
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@map("notification")
+}
+
+model IssueReport {
+  id             String             @id @default(cuid())
+  authorId       String
+  title          String             @db.VarChar(180)
+  description    String             @db.VarChar(5000)
+  status         IssueStatus        @default(OPEN)
+  resolutionNote String?            @db.VarChar(1000)
+  resolvedById   String?
+  resolvedAt     DateTime?
+  commentsCount  Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  author         User               @relation("IssueAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  resolvedBy     User?              @relation("IssueResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  images         IssueReportImage[]
+  comments       CommunityComment[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("issue_report")
+}
+
+model IssueReportImage {
+  id        String      @id @default(cuid())
+  issueId   String
+  assetId   String
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  issue     IssueReport @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, assetId])
+  @@index([issueId, sortOrder])
+  @@map("issue_report_image")
+}
+
+model CommunityComment {
+  id        String         @id @default(cuid())
+  authorId  String
+  postId    String?
+  issueId   String?
+  body      String         @db.VarChar(2000)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post      CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  issue     IssueReport?   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt(sort: Asc)])
+  @@index([issueId, createdAt(sort: Asc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("community_comment")
+}
+
+model MediaRestriction {
+  id             String               @id @default(cuid())
+  userId         String
+  type           MediaRestrictionType
+  reason         String?              @db.VarChar(500)
+  expiresAt      DateTime?
+  isActive       Boolean              @default(true)
+  createdById    String?
+  revokedById    String?
+  revokedAt      DateTime?
+  deviceSnapshot Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation("UserMediaRestrictions", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy      User?                @relation("RestrictionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  revokedBy      User?                @relation("RestrictionRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, isActive, type])
+  @@index([isActive, expiresAt])
+  @@map("media_restriction")
+}
+
+model UserDevice {
+  id                String    @id @default(cuid())
+  userId            String?
+  userEmailSnapshot String?   @db.VarChar(200)
+  userNameSnapshot  String?   @db.VarChar(160)
+  usernameSnapshot  String?   @db.VarChar(80)
+  deviceKey         String    @db.VarChar(120)
+  deviceType        String    @default("Desktop") @db.VarChar(40)
+  deviceModel       String    @default("Unknown") @db.VarChar(120)
+  osName            String    @default("Unknown") @db.VarChar(80)
+  browserName       String    @default("Unknown") @db.VarChar(80)
+  deviceLabel       String    @default("Unknown Device") @db.VarChar(200)
+  userAgent         String?   @db.VarChar(400)
+  lastIp            String?   @db.VarChar(80)
+  hadPriorBan       Boolean   @default(false)
+  banCount          Int       @default(0)
+  lastBannedAt      DateTime?
+  firstSeenAt       DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, deviceKey])
+  @@index([deviceKey])
+  @@index([hadPriorBan, lastSeenAt(sort: Desc)])
+  @@index([userId, lastSeenAt(sort: Desc)])
+  @@map("user_device")
+}
+
+model BannedDevice {
+  id             String    @id @default(cuid())
+  deviceKey      String    @unique @db.VarChar(120)
+  deviceLabel    String    @default("Unknown Device") @db.VarChar(200)
+  deviceType     String?   @db.VarChar(40)
+  osName         String?   @db.VarChar(80)
+  browserName    String?   @db.VarChar(80)
+  lastIp         String?   @db.VarChar(80)
+  sourceUserId   String?   @db.VarChar(120)
+  sourceName     String?   @db.VarChar(160)
+  sourceUsername String?   @db.VarChar(80)
+  reason         String?   @db.VarChar(500)
+  expiresAt      DateTime?
+  isActive       Boolean   @default(true)
+  createdById    String?
+  revokedById    String?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  createdBy      User?     @relation("DeviceBanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  revokedBy      User?     @relation("DeviceBanRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, expiresAt])
+  @@map("banned_device")
+}
+
+model AdminAuditLog {
+  id               String   @id @default(cuid())
+  actorId          String?  @db.VarChar(120)
+  actorName        String   @db.VarChar(160)
+  actorUsername    String?  @db.VarChar(80)
+  actorEmail       String?  @db.VarChar(200)
+  actorRole        UserRole
+  action           String   @db.VarChar(60)
+  targetType       String   @db.VarChar(40)
+  targetId         String?  @db.VarChar(120)
+  targetSummary    String   @db.VarChar(500)
+  targetUserId     String?  @db.VarChar(120)
+  targetUsername   String?  @db.VarChar(80)
+  detailsJson      Json     @default("{}")
+  actorDeviceKey   String?  @db.VarChar(120)
+  actorDeviceLabel String   @db.VarChar(200)
+  actorDeviceType  String?  @db.VarChar(40)
+  actorOs          String?  @db.VarChar(80)
+  actorBrowser     String?  @db.VarChar(80)
+  actorUserAgent   String?  @db.VarChar(400)
+  actorIp          String?  @db.VarChar(80)
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([targetUserId, createdAt(sort: Desc)])
+  @@map("admin_audit_log")
 }
