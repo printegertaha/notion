@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyBlockAttrsToIds,
   duplicateBlockIdsInDoc,
   extractClipboardNodesFromSelection,
+  getSelectableOrderedBlockIds,
   getSelectableParentId,
+  getSelectionDirAlignState,
   indentBlockIds,
+  normalizeFlexibleBlockSelection,
   normalizeSelectedBlockIds,
   outdentBlockIds,
   pasteNodesIntoDoc,
@@ -343,4 +347,184 @@ test("Notion Tab / Shift-Tab block tree indentBlockIds and outdentBlockIds nest 
   assert.deepEqual(reindentNestedP.movedIds, ["nested-p"]);
   assert.equal(reindentNestedP.doc.content.length, 4);
   assert.equal(reindentNestedP.doc.content[1].content[2].attrs.id, "nested-p");
+});
+
+test("Flexible selection supports single child, multiple children, cross-parent children, and mixed children + parents", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-1", isOpen: true, direction: "rtl", alignment: "right" },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Toggle 1" }] },
+          {
+            type: "bulletList",
+            attrs: { id: "ul-1", direction: "rtl", alignment: "right" },
+            content: [
+              {
+                type: "listItem",
+                attrs: { id: "li-1", direction: "rtl", alignment: "right" },
+                content: [{ type: "paragraph", attrs: { id: "li-1-p", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "A" }] }],
+              },
+              {
+                type: "listItem",
+                attrs: { id: "li-2", direction: "rtl", alignment: "right" },
+                content: [{ type: "paragraph", attrs: { id: "li-2-p", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "B" }] }],
+              },
+            ],
+          },
+          { type: "paragraph", attrs: { id: "p-in-1", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Child P1" }] },
+        ],
+      },
+      {
+        type: "toggle",
+        attrs: { id: "tg-2", isOpen: false, direction: "rtl", alignment: "right" },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Closed Toggle 2" }] },
+          { type: "paragraph", attrs: { id: "p-hidden", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Hidden" }] },
+        ],
+      },
+      {
+        type: "toggle",
+        attrs: { id: "tg-3", isOpen: true, direction: "rtl", alignment: "right" },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Toggle 3" }] },
+          { type: "paragraph", attrs: { id: "p-in-3", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Child P3" }] },
+        ],
+      },
+      { type: "paragraph", attrs: { id: "p-free", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Free" }] },
+    ],
+  };
+
+  // Single child alone
+  assert.deepEqual(normalizeFlexibleBlockSelection(doc, ["li-1-p"]), ["li-1"]);
+  // Multiple children in same parent
+  assert.deepEqual(normalizeFlexibleBlockSelection(doc, ["p-in-1", "li-2"]), ["li-2", "p-in-1"]);
+  // Children from different parents (no unwanted promotion!)
+  assert.deepEqual(normalizeFlexibleBlockSelection(doc, ["p-in-3", "li-1"]), ["li-1", "p-in-3"]);
+  // Mixed child + top-level parent / block
+  assert.deepEqual(normalizeFlexibleBlockSelection(doc, ["li-2", "tg-2", "p-free"]), ["li-2", "tg-2", "p-free"]);
+  // Parent + its own descendant still deduplicates to parent
+  assert.deepEqual(normalizeFlexibleBlockSelection(doc, ["tg-1", "li-1", "p-free"]), ["tg-1", "p-free"]);
+
+  // Visible selectable pre-order skips bulletList wrapper, inner li>p, and closed toggle children
+  assert.deepEqual(getSelectableOrderedBlockIds(doc), [
+    "tg-1",
+    "li-1",
+    "li-2",
+    "p-in-1",
+    "tg-2",
+    "tg-3",
+    "p-in-3",
+    "p-free",
+  ]);
+
+  // Removing mixed child + free paragraph deletes ONLY those two without harming tg-1 or li-1
+  const afterMixedDel = removeBlockIdsFromDoc(doc, ["li-2", "p-free"]);
+  assert.equal(afterMixedDel.content.length, 3);
+  assert.deepEqual(
+    afterMixedDel.content[0].content[1].content.map((c) => c.attrs.id),
+    ["li-1"],
+  );
+});
+
+test("applyBlockAttrsToIds and getSelectionDirAlignState update nested children, multi-selections, list wrappers, and parents accurately", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-1", isOpen: true, direction: "rtl", alignment: "right" },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Toggle 1" }] },
+          {
+            type: "bulletList",
+            attrs: { id: "ul-1", direction: "rtl", alignment: "right" },
+            content: [
+              {
+                type: "listItem",
+                attrs: { id: "li-1", direction: "rtl", alignment: "right" },
+                content: [{ type: "paragraph", attrs: { id: "li-1-p", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "First" }] }],
+              },
+              {
+                type: "listItem",
+                attrs: { id: "li-2", direction: "rtl", alignment: "right" },
+                content: [{ type: "paragraph", attrs: { id: "li-2-p", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Second" }] }],
+              },
+            ],
+          },
+          { type: "codeBlock", attrs: { id: "cb-1", direction: "ltr", alignment: "left", manualDir: false }, content: [{ type: "text", text: "const x = 1;" }] },
+        ],
+      },
+      { type: "paragraph", attrs: { id: "p-free", direction: "rtl", alignment: "right" }, content: [{ type: "text", text: "Outside" }] },
+    ],
+  };
+
+  // 1. Single nested child li-1 -> LTR + Align Left updates BOTH li-1 AND its inner li-1-p, leaving li-2 & ul-1 RTL
+  const step1 = applyBlockAttrsToIds(doc, ["li-1"], { direction: "ltr", alignment: "left" });
+  assert.equal(step1.changed, true);
+  const ulAfter1 = step1.doc.content[0].content[1];
+  assert.equal(ulAfter1.attrs.direction, "rtl"); // still mixed (li-1 ltr, li-2 rtl)
+  assert.equal(ulAfter1.content[0].attrs.direction, "ltr");
+  assert.equal(ulAfter1.content[0].attrs.alignment, "left");
+  assert.equal(ulAfter1.content[0].content[0].attrs.direction, "ltr");
+  assert.equal(ulAfter1.content[0].content[0].attrs.alignment, "left");
+  assert.equal(ulAfter1.content[1].attrs.direction, "rtl");
+  assert.equal(step1.doc.content[0].attrs.direction, "rtl"); // parent toggle untouched
+
+  // Selection state for mixed [li-1, li-2] reports "mixed"
+  assert.deepEqual(getSelectionDirAlignState(step1.doc, ["li-1", "li-2"]), {
+    direction: "mixed",
+    alignment: "mixed",
+    blockColor: null,
+    blockBg: null,
+    count: 2,
+  });
+
+  // 2. Selecting BOTH children [li-1, li-2] + free paragraph [p-free] -> LTR + Center updates all of them AND syncs ul-1!
+  const step2 = applyBlockAttrsToIds(step1.doc, ["li-1", "li-2", "p-free"], {
+    direction: "ltr",
+    alignment: "center",
+  });
+  assert.equal(step2.changed, true);
+  const ulAfter2 = step2.doc.content[0].content[1];
+  assert.equal(ulAfter2.attrs.direction, "ltr");
+  assert.equal(ulAfter2.attrs.alignment, "center");
+  assert.equal(ulAfter2.content[1].attrs.direction, "ltr");
+  assert.equal(ulAfter2.content[1].content[0].attrs.alignment, "center");
+  assert.equal(step2.doc.content[1].attrs.direction, "ltr");
+  assert.equal(step2.doc.content[1].attrs.alignment, "center");
+  assert.equal(step2.doc.content[0].attrs.direction, "rtl"); // toggle header still untouched!
+
+  // Live selection state immediately reflects uniform LTR + Center!
+  assert.deepEqual(getSelectionDirAlignState(step2.doc, ["li-1", "li-2", "p-free"]), {
+    direction: "ltr",
+    alignment: "center",
+    blockColor: null,
+    blockBg: null,
+    count: 3,
+  });
+
+  // 3. Selecting parent toggle tg-1 -> RTL + Right cascades to non-codeBlock children but preserves codeBlock LTR!
+  const step3 = applyBlockAttrsToIds(step2.doc, ["tg-1"], {
+    direction: "rtl",
+    alignment: "right",
+  });
+  assert.equal(step3.doc.content[0].attrs.direction, "rtl");
+  assert.equal(step3.doc.content[0].content[1].attrs.direction, "rtl");
+  assert.equal(step3.doc.content[0].content[1].content[0].content[0].attrs.direction, "rtl");
+  assert.equal(step3.doc.content[0].content[2].attrs.direction, "ltr"); // codeBlock stayed LTR!
+
+  // 4. Applying color/bg to li-1 + p-free sets both and avoids double blockBg on li-1's inner paragraph
+  const step4 = applyBlockAttrsToIds(step3.doc, ["li-1", "p-free"], {
+    blockColor: "blue",
+    blockBg: "blue",
+  });
+  assert.equal(step4.doc.content[0].content[1].content[0].attrs.blockColor, "blue");
+  assert.equal(step4.doc.content[0].content[1].content[0].attrs.blockBg, "blue");
+  assert.equal(step4.doc.content[0].content[1].content[0].content[0].attrs.blockColor, "blue");
+  assert.equal(step4.doc.content[0].content[1].content[0].content[0].attrs.blockBg, null);
+  assert.equal(step4.doc.content[1].attrs.blockColor, "blue");
+  assert.equal(step4.doc.content[1].attrs.blockBg, "blue");
 });

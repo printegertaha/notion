@@ -7,6 +7,7 @@ import ListItem from "@tiptap/extension-list-item";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import { liftListItem, sinkListItem } from "@tiptap/pm/schema-list";
+import { splitBlock } from "@tiptap/pm/commands";
 import {
   findHoveredBlockIndex,
   getIndexRange,
@@ -22,6 +23,7 @@ import {
 import { convertBlockNodeType } from "../lib/contextMenu/helpers.js";
 import {
   NotionBlockBehaviorExtension,
+  handleNotionEnter,
   handleNotionShiftTab,
   handleNotionTab,
 } from "../lib/editor/extensions/notionBlockBehavior.js";
@@ -40,6 +42,19 @@ const HeadlessToggle = Node.create({
   defining: true,
   addAttributes() {
     return { isOpen: { default: true } };
+  },
+});
+
+const HeadlessToggleHeading = Node.create({
+  name: "toggleHeading",
+  group: "block",
+  content: "toggleSummary block*",
+  defining: true,
+  addAttributes() {
+    return {
+      level: { default: 2 },
+      isOpen: { default: true },
+    };
   },
 });
 
@@ -510,4 +525,242 @@ test("Notion Tab and Shift-Tab nest and lift list items, separate adjacent lists
   assert.equal(outToggle.handled, true);
   assert.equal(outToggle.doc.content.length, 2);
   assert.equal(outToggle.doc.content[1].content[0].text, "Child Note");
+});
+
+test("Enter on closed toggle/toggleHeading title creates a new closed toggle underneath (chaining like Notion); Enter on open toggle goes inside", () => {
+  const schema = getSchema([
+    StarterKit.configure({ undoRedo: false }),
+    HeadlessToggleSummary,
+    HeadlessToggle,
+    HeadlessToggleHeading,
+    BlockAttributesExtension,
+    NotionBlockBehaviorExtension,
+  ]);
+
+  function runEnter(docJson, cursorPos, cursorTo = cursorPos) {
+    let state = EditorState.create({
+      schema,
+      doc: schema.nodeFromJSON(docJson),
+    });
+    state = state.apply(
+      state.tr.setSelection(TextSelection.create(state.doc, cursorPos, cursorTo)),
+    );
+    const dispatch = (tr) => {
+      state = state.apply(tr);
+    };
+    const fakeEditor = {
+      state,
+      view: { dispatch },
+    };
+    const handled = handleNotionEnter(fakeEditor);
+    if (!handled) {
+      splitBlock(state, dispatch);
+    }
+    return {
+      handled,
+      state,
+      doc: state.doc.toJSON(),
+      selection: state.selection,
+    };
+  }
+
+  // 1. Closed toggle at end of title + Enter -> keeps closed toggle & hidden children intact,
+  //    inserts a new CLOSED toggle below, cursor inside new toggle's toggleSummary ready to type & chain!
+  const closedToggleDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-1", isOpen: false, direction: "rtl", alignment: "right", popupIds: ["pop-1"] },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Topic 1" }] },
+          { type: "paragraph", attrs: { id: "p-secret" }, content: [{ type: "text", text: "Hidden" }] },
+        ],
+      },
+    ],
+  };
+  // pos: 0(doc) 1(toggle) 2..9("Topic 1") => end of summary is 9
+  const resClosedEnd = runEnter(closedToggleDoc, 9);
+  assert.equal(resClosedEnd.handled, true);
+  assert.equal(resClosedEnd.doc.content.length, 2);
+  assert.equal(resClosedEnd.doc.content[0].attrs.isOpen, false);
+  assert.equal(resClosedEnd.doc.content[0].content.length, 2);
+  assert.equal(resClosedEnd.doc.content[0].content[0].content[0].text, "Topic 1");
+  assert.equal(resClosedEnd.doc.content[0].content[1].content[0].text, "Hidden");
+
+  const newToggle = resClosedEnd.doc.content[1];
+  assert.equal(newToggle.type, "toggle");
+  assert.equal(newToggle.attrs.isOpen, false);
+  assert.equal(newToggle.attrs.direction, "rtl");
+  assert.deepEqual(newToggle.attrs.popupIds, []);
+  assert.equal(newToggle.content[0].type, "toggleSummary");
+  assert.equal(resClosedEnd.selection.$from.parent.type.name, "toggleSummary");
+  assert.equal(resClosedEnd.selection.$from.node(resClosedEnd.selection.$from.depth - 1).attrs.isOpen, false);
+  assert.equal(resClosedEnd.selection.$from.index(0), 1);
+
+  // 1b. Chaining consecutive Enters: Toggle 1 -> Toggle 2 -> Toggle 3 -> Toggle 4 (all closed, cursor in title)
+  let chainState = resClosedEnd.state;
+  const chainDispatch = (tr) => {
+    chainState = chainState.apply(tr);
+  };
+  // Type title in Toggle 2 then press Enter -> creates closed Toggle 3
+  chainDispatch(chainState.tr.insertText("Topic 2"));
+  assert.equal(handleNotionEnter({ state: chainState, view: { dispatch: chainDispatch } }), true);
+  // Type title in Toggle 3 then press Enter -> creates closed Toggle 4
+  chainDispatch(chainState.tr.insertText("Topic 3"));
+  assert.equal(handleNotionEnter({ state: chainState, view: { dispatch: chainDispatch } }), true);
+  const chainedDoc = chainState.doc.toJSON();
+  assert.equal(chainedDoc.content.length, 4);
+  assert.deepEqual(
+    chainedDoc.content.map((n) => ({
+      type: n.type,
+      isOpen: n.attrs.isOpen,
+      title: n.content[0].content?.[0]?.text || "",
+    })),
+    [
+      { type: "toggle", isOpen: false, title: "Topic 1" },
+      { type: "toggle", isOpen: false, title: "Topic 2" },
+      { type: "toggle", isOpen: false, title: "Topic 3" },
+      { type: "toggle", isOpen: false, title: "" },
+    ],
+  );
+  assert.equal(chainState.selection.$from.parent.type.name, "toggleSummary");
+  assert.equal(chainState.selection.$from.index(0), 3);
+
+  // 2. Closed toggleHeading (level 2) + Enter -> creates new CLOSED toggleHeading (level 2) below
+  const closedHeadingDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggleHeading",
+        attrs: { id: "th-1", level: 2, isOpen: false, direction: "ltr", alignment: "left", blockColor: "blue" },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Section 1" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Inside" }] },
+        ],
+      },
+    ],
+  };
+  const resClosedHeading = runEnter(closedHeadingDoc, 11);
+  assert.equal(resClosedHeading.handled, true);
+  assert.equal(resClosedHeading.doc.content.length, 2);
+  assert.equal(resClosedHeading.doc.content[0].attrs.isOpen, false);
+  assert.equal(resClosedHeading.doc.content[1].type, "toggleHeading");
+  assert.equal(resClosedHeading.doc.content[1].attrs.level, 2);
+  assert.equal(resClosedHeading.doc.content[1].attrs.isOpen, false);
+  assert.equal(resClosedHeading.doc.content[1].attrs.direction, "ltr");
+  assert.equal(resClosedHeading.doc.content[1].attrs.blockColor, null);
+  assert.equal(resClosedHeading.selection.$from.parent.type.name, "toggleSummary");
+  assert.equal(resClosedHeading.selection.$from.index(0), 1);
+
+  // 3. Closed toggle with cursor in MIDDLE of title ("Hello| World") -> splits title into new closed toggle below
+  const closedMidDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-mid", isOpen: false },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Hello World" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Hidden child" }] },
+        ],
+      },
+    ],
+  };
+  // 2 + 5 = 7 ("Hello| World")
+  const resClosedMid = runEnter(closedMidDoc, 7);
+  assert.equal(resClosedMid.handled, true);
+  assert.equal(resClosedMid.doc.content.length, 2);
+  assert.equal(resClosedMid.doc.content[0].attrs.isOpen, false);
+  assert.equal(resClosedMid.doc.content[0].content[0].content[0].text, "Hello");
+  assert.equal(resClosedMid.doc.content[0].content[1].content[0].text, "Hidden child");
+  assert.equal(resClosedMid.doc.content[1].attrs.isOpen, false);
+  assert.equal(resClosedMid.doc.content[1].content[0].content[0].text, " World");
+  assert.equal(resClosedMid.selection.$from.parent.type.name, "toggleSummary");
+  assert.equal(resClosedMid.selection.$from.parentOffset, 0);
+
+  // 4. Closed toggle with cursor at START of non-empty title ("|Topic 1") -> keeps closed title intact, inserts empty closed toggle below
+  const resClosedStart = runEnter(closedToggleDoc, 2);
+  assert.equal(resClosedStart.handled, true);
+  assert.equal(resClosedStart.doc.content.length, 2);
+  assert.equal(resClosedStart.doc.content[0].content[0].content[0].text, "Topic 1");
+  assert.equal(resClosedStart.doc.content[0].content[1].content[0].text, "Hidden");
+  assert.equal(resClosedStart.doc.content[1].attrs.isOpen, false);
+  assert.equal(resClosedStart.doc.content[1].content[0].content, undefined);
+  assert.equal(resClosedStart.selection.$from.parent.type.name, "toggleSummary");
+  assert.equal(resClosedStart.selection.$from.index(0), 1);
+
+  // 5. Nested closed toggle inside an open outer toggle + Enter -> inserts new closed sibling toggle inside outer toggle
+  const nestedDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "outer", isOpen: true },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Outer" }] },
+          {
+            type: "toggle",
+            attrs: { id: "inner", isOpen: false },
+            content: [
+              { type: "toggleSummary", content: [{ type: "text", text: "Inner" }] },
+              { type: "paragraph", content: [{ type: "text", text: "Deep" }] },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  // outer: 0..1, outer summary: 1..8 ("Outer"), inner: 8..9, inner summary: 9..16 ("Inner" => 10..15)
+  const resNested = runEnter(nestedDoc, 15);
+  assert.equal(resNested.handled, true);
+  assert.equal(resNested.doc.content.length, 1);
+  assert.equal(resNested.doc.content[0].content.length, 3);
+  assert.equal(resNested.doc.content[0].content[1].attrs.isOpen, false);
+  assert.equal(resNested.doc.content[0].content[2].type, "toggle");
+  assert.equal(resNested.doc.content[0].content[2].attrs.isOpen, false);
+  assert.equal(resNested.selection.$from.parent.type.name, "toggleSummary");
+
+  // 6. OPEN toggle with existing non-empty child + Enter -> inserts new line INSIDE toggle (does NOT create a new toggle)
+  const openWithBodyDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-open", isOpen: true },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "Open Title" }] },
+          { type: "paragraph", content: [{ type: "text", text: "Line 1" }] },
+        ],
+      },
+    ],
+  };
+  const resOpenBody = runEnter(openWithBodyDoc, 12);
+  assert.equal(resOpenBody.handled, false);
+  assert.equal(resOpenBody.doc.content.length, 1);
+  assert.equal(resOpenBody.doc.content[0].content.length, 3);
+  assert.equal(resOpenBody.doc.content[0].content[1].type, "paragraph");
+  assert.equal(resOpenBody.doc.content[0].content[2].content[0].text, "Line 1");
+  assert.equal(resOpenBody.selection.$from.parent.type.name, "paragraph");
+
+  // 7. OPEN toggle with ONLY a single empty placeholder paragraph + Enter -> moves cursor inside that empty paragraph without duplicating it
+  const openFreshDoc = {
+    type: "doc",
+    content: [
+      {
+        type: "toggle",
+        attrs: { id: "tg-fresh", isOpen: true },
+        content: [
+          { type: "toggleSummary", content: [{ type: "text", text: "New Title" }] },
+          { type: "paragraph", content: [] },
+        ],
+      },
+    ],
+  };
+  const resOpenFresh = runEnter(openFreshDoc, 11);
+  assert.equal(resOpenFresh.handled, true);
+  assert.equal(resOpenFresh.doc.content.length, 1);
+  assert.equal(resOpenFresh.doc.content[0].content.length, 2);
+  assert.equal(resOpenFresh.selection.$from.parent.type.name, "paragraph");
+  assert.equal(resOpenFresh.selection.$from.node(resOpenFresh.selection.$from.depth - 1).type.name, "toggle");
 });

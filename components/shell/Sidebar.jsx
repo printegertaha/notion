@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import PageIcon from "@/components/common/PageIcon.jsx";
+import SignOutConfirmModal from "@/components/common/SignOutConfirmModal.jsx";
 import UserAvatar from "@/components/common/UserAvatar.jsx";
 import WorkspaceInboxBell from "@/components/community/WorkspaceInboxBell.jsx";
 import {
@@ -361,6 +362,7 @@ export default function Sidebar({ onCloseMobile }) {
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [folderNameDraft, setFolderNameDraft] = useState("");
   const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [bulkToast, setBulkToast] = useState(null);
   const bulkToastTimerRef = useRef(null);
 
@@ -1745,10 +1747,9 @@ export default function Sidebar({ onCloseMobile }) {
               </Link>
               <button
                 type="button"
-                onClick={async () => {
+                onClick={() => {
                   closeWorkspaceMenu();
-                  await signOutUser();
-                  router.replace("/login");
+                  setSignOutConfirmOpen(true);
                 }}
                 className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors cursor-pointer"
               >
@@ -1964,6 +1965,17 @@ export default function Sidebar({ onCloseMobile }) {
           </div>,
           document.body,
         )}
+
+      <SignOutConfirmModal
+        open={signOutConfirmOpen}
+        onClose={() => setSignOutConfirmOpen(false)}
+        onConfirm={async () => {
+          await signOutUser();
+          setSignOutConfirmOpen(false);
+          onCloseMobile?.();
+          router.replace("/login");
+        }}
+      />
     </nav>
   );
 }

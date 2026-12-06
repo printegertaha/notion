@@ -219,6 +219,18 @@ body {
   padding: 2px 4px;
 }
 
+/* Keep individual mixed-direction list items cleanly indented inside opposite-direction lists */
+.nosha-prosemirror ul:not([data-type="taskList"])[dir="rtl"] > li[dir="ltr"],
+.nosha-prosemirror ol[dir="rtl"] > li[dir="ltr"] {
+  margin-left: 1.5rem;
+  margin-right: -1.5rem;
+}
+.nosha-prosemirror ul:not([data-type="taskList"])[dir="ltr"] > li[dir="rtl"],
+.nosha-prosemirror ol[dir="ltr"] > li[dir="rtl"] {
+  margin-right: 1.5rem;
+  margin-left: -1.5rem;
+}
+
 .nosha-prosemirror ul[data-type="taskList"] {
   list-style: none;
   padding-inline-start: 0.25rem;

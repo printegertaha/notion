@@ -140,7 +140,7 @@ export default function HomeDashboard() {
           suppressHydrationWarning
           className="text-center text-2xl sm:text-[32px] font-semibold tracking-tight text-[var(--text)]"
         >
-          {greeting}
+          {greeting} 
         </h1>
 
         <section className="mt-12 space-y-3">

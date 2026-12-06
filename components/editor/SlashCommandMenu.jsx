@@ -290,35 +290,10 @@ export default function SlashCommandMenu({
       if (id === "toggle" || id.startsWith("toggleHeading")) {
         const isHeading = id.startsWith("toggleHeading");
         const level = isHeading ? Number(id.replace("toggleHeading", "")) || 1 : 3;
-        const nodeJson = isHeading
-          ? {
-              type: "toggleHeading",
-              attrs: { id: crypto.randomUUID(), level, isOpen: true },
-              content: [
-                { type: "toggleSummary", content: [] },
-                { type: "paragraph", content: [] },
-              ],
-            }
-          : {
-              type: "toggle",
-              attrs: { id: crypto.randomUUID(), isOpen: true },
-              content: [
-                { type: "toggleSummary", content: [] },
-                { type: "paragraph", content: [] },
-              ],
-            };
-
-        if (isEmptyParagraph && $from.depth >= 1) {
-          const blockStart = $from.before(1);
-          const blockNode = state.doc.child($from.index(0));
-          const pmNode = editor.schema.nodeFromJSON(nodeJson);
-          const tr = state.tr.replaceWith(blockStart, blockStart + blockNode.nodeSize, pmNode);
-          const found = TextSelection.findFrom(tr.doc.resolve(blockStart), 1);
-          if (found) tr.setSelection(found);
-          editor.view.dispatch(tr.scrollIntoView());
-          editor.view.focus();
+        if (isHeading) {
+          editor.chain().focus().setToggleHeading(level).run();
         } else {
-          editor.chain().focus().insertContent(nodeJson).run();
+          editor.chain().focus().setToggle().run();
         }
         return;
       }

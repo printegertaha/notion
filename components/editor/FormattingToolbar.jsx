@@ -41,45 +41,156 @@ const HIGHLIGHT_COLORS = [
   { key: "rgba(244, 240, 247, 0.9)", label: "Purple" },
 ];
 
-export function updateCurrentBlockAttr(editor, patch) {
-  if (!editor) return;
-  const { state, view } = editor;
-  const { $from } = state.selection;
-  for (let depth = $from.depth; depth >= 1; depth--) {
-    const node = $from.node(depth);
-    if (
-      node.attrs &&
-      ("direction" in node.attrs ||
-        "alignment" in node.attrs ||
-        "id" in node.attrs)
-    ) {
-      const pos = $from.before(depth);
-      const tr = state.tr.setNodeMarkup(pos, undefined, {
-        ...node.attrs,
-        ...patch,
-      });
-      view.dispatch(tr);
-      return;
+const LIST_ITEM_NAMES = new Set(["listItem", "taskItem"]);
+const LIST_WRAPPER_NAMES = new Set(["bulletList", "orderedList", "taskList"]);
+
+function collectSelectionTargetPositions(state) {
+  const { doc, selection } = state;
+  const { from, to } = selection;
+  const targets = new Map(); // pos -> node
+  const listWrapperPositions = new Set();
+
+  const registerFromResolved = ($pos) => {
+    for (let depth = $pos.depth; depth >= 1; depth--) {
+      const node = $pos.node(depth);
+      const name = node.type.name;
+
+      if (name === "toggleSummary" && depth >= 2) {
+        const parentNode = $pos.node(depth - 1);
+        if (
+          parentNode.type.name === "toggle" ||
+          parentNode.type.name === "toggleHeading"
+        ) {
+          targets.set($pos.before(depth - 1), parentNode);
+          return;
+        }
+      }
+
+      if (
+        node.attrs &&
+        ("direction" in node.attrs ||
+          "alignment" in node.attrs ||
+          "id" in node.attrs)
+      ) {
+        targets.set($pos.before(depth), node);
+
+        // If this is the primary paragraph inside a listItem / taskItem, also update the enclosing item
+        // (and track its list wrapper so padding/marker direction syncs when all items agree)
+        if (
+          name === "paragraph" &&
+          depth >= 2 &&
+          LIST_ITEM_NAMES.has($pos.node(depth - 1).type.name) &&
+          $pos.index(depth - 1) === 0
+        ) {
+          const itemDepth = depth - 1;
+          targets.set($pos.before(itemDepth), $pos.node(itemDepth));
+          if (
+            itemDepth >= 2 &&
+            LIST_WRAPPER_NAMES.has($pos.node(itemDepth - 1).type.name)
+          ) {
+            listWrapperPositions.add($pos.before(itemDepth - 1));
+          }
+        }
+        return;
+      }
+    }
+  };
+
+  if (from === to) {
+    registerFromResolved(selection.$from);
+  } else {
+    doc.nodesBetween(from, to, (node, pos) => {
+      if (node.isTextblock) {
+        const insidePos = Math.min(doc.content.size, pos + 1);
+        registerFromResolved(doc.resolve(insidePos));
+        return false;
+      }
+      return undefined;
+    });
+    if (targets.size === 0) {
+      registerFromResolved(selection.$from);
     }
   }
+
+  return { targets, listWrapperPositions };
+}
+
+export function updateCurrentBlockAttr(editor, patch) {
+  if (!editor || !patch) return;
+  const { state, view } = editor;
+  const { targets, listWrapperPositions } = collectSelectionTargetPositions(state);
+  if (targets.size === 0) return;
+
+  let tr = state.tr;
+  for (const [pos, node] of targets.entries()) {
+    const nextAttrs = {
+      ...node.attrs,
+      ...patch,
+      ...(node.type.name === "codeBlock" &&
+      ("direction" in patch || "alignment" in patch || patch.manualDir)
+        ? { manualDir: true }
+        : {}),
+    };
+    tr = tr.setNodeMarkup(pos, undefined, nextAttrs);
+  }
+
+  // Sync enclosing ul/ol/taskList wrapper if all its direct items now share uniform direction/alignment
+  for (const listPos of listWrapperPositions) {
+    const listNode = tr.doc.nodeAt(listPos);
+    if (!listNode || !LIST_WRAPPER_NAMES.has(listNode.type.name)) continue;
+    const itemDirs = new Set();
+    const itemAligns = new Set();
+    listNode.forEach((child) => {
+      if (LIST_ITEM_NAMES.has(child.type.name)) {
+        itemDirs.add(child.attrs?.direction || "rtl");
+        itemAligns.add(child.attrs?.alignment || "right");
+      }
+    });
+    const wrapperPatch = {};
+    if ("direction" in patch && itemDirs.size === 1) {
+      wrapperPatch.direction = [...itemDirs][0];
+    }
+    if ("alignment" in patch && itemAligns.size === 1) {
+      wrapperPatch.alignment = [...itemAligns][0];
+    }
+    if (Object.keys(wrapperPatch).length > 0) {
+      tr = tr.setNodeMarkup(listPos, undefined, {
+        ...listNode.attrs,
+        ...wrapperPatch,
+      });
+    }
+  }
+
+  view.dispatch(tr);
 }
 
 export function getCurrentBlockAttrs(editor) {
   if (!editor) return { direction: "rtl", alignment: "right" };
-  const { $from } = editor.state.selection;
-  for (let depth = $from.depth; depth >= 1; depth--) {
-    const node = $from.node(depth);
-    if (
-      node.attrs &&
-      ("direction" in node.attrs || "alignment" in node.attrs)
-    ) {
-      return {
-        direction: node.attrs.direction || "rtl",
-        alignment: node.attrs.alignment || "right",
-      };
+  const { targets } = collectSelectionTargetPositions(editor.state);
+  if (targets.size === 0) return { direction: "rtl", alignment: "right" };
+
+  const dirs = new Set();
+  const aligns = new Set();
+  for (const node of targets.values()) {
+    if (LIST_ITEM_NAMES.has(node.type.name)) continue;
+    if (node.type.name === "codeBlock") {
+      const manual = Boolean(node.attrs?.manualDir);
+      dirs.add(manual ? node.attrs?.direction || "ltr" : "ltr");
+      aligns.add(manual ? node.attrs?.alignment || "left" : "left");
+    } else if (node.attrs && ("direction" in node.attrs || "alignment" in node.attrs)) {
+      dirs.add(node.attrs.direction || "rtl");
+      aligns.add(node.attrs.alignment || "right");
     }
   }
-  return { direction: "rtl", alignment: "right" };
+
+  if (dirs.size === 0 && aligns.size === 0) {
+    return { direction: "rtl", alignment: "right" };
+  }
+
+  return {
+    direction: dirs.size === 1 ? [...dirs][0] : "mixed",
+    alignment: aligns.size === 1 ? [...aligns][0] : "mixed",
+  };
 }
 
 export default function FormattingToolbar({ editor }) {
@@ -383,47 +494,55 @@ export default function FormattingToolbar({ editor }) {
         </button>
         {dirMenu && (
           <div className="absolute top-9 end-0 z-50 w-44 rounded-[8px] bg-[var(--surface)] p-2 shadow-[var(--shadow-popover)] space-y-2 text-xs">
-            <div className="grid grid-cols-2 gap-1">
+            <div dir="ltr" className="grid grid-cols-2 gap-1">
               <button
                 type="button"
+                title={t.editor.directionLtr}
+                aria-label={t.editor.directionLtr}
+                aria-pressed={direction === "ltr"}
+                onClick={() => updateCurrentBlockAttr(editor, { direction: "ltr" })}
+                className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer transition-colors ${
+                  direction === "ltr"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
+                    : "hover:bg-[var(--surface-hover)]"
+                }`}
+              >
+                <span>LTR</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title={t.editor.directionRtl}
+                aria-label={t.editor.directionRtl}
+                aria-pressed={direction === "rtl"}
                 onClick={() => updateCurrentBlockAttr(editor, { direction: "rtl" })}
-                className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer ${
+                className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer transition-colors ${
                   direction === "rtl"
-                    ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
                     : "hover:bg-[var(--surface-hover)]"
                 }`}
               >
                 <ArrowLeft className="h-3 w-3" />
                 <span>RTL</span>
               </button>
-              <button
-                type="button"
-                onClick={() => updateCurrentBlockAttr(editor, { direction: "ltr" })}
-                className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer ${
-                  direction === "ltr"
-                    ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
-                    : "hover:bg-[var(--surface-hover)]"
-                }`}
-              >
-                <ArrowRight className="h-3 w-3" />
-                <span>LTR</span>
-              </button>
             </div>
-            <div className="grid grid-cols-4 gap-1 border-t border-[var(--border)] pt-1.5">
+            <div dir="ltr" className="grid grid-cols-4 gap-1 border-t border-[var(--border)] pt-1.5">
               {[
-                { key: "right", Icon: AlignRight, title: t.editor.alignRight },
-                { key: "center", Icon: AlignCenter, title: t.editor.alignCenter },
                 { key: "left", Icon: AlignLeft, title: t.editor.alignLeft },
+                { key: "center", Icon: AlignCenter, title: t.editor.alignCenter },
+                { key: "right", Icon: AlignRight, title: t.editor.alignRight },
                 { key: "justify", Icon: AlignJustify, title: t.editor.alignJustify },
               ].map(({ key, Icon, title }) => (
                 <button
                   key={key}
                   type="button"
                   title={title}
+                  aria-label={title}
+                  aria-pressed={alignment === key}
                   onClick={() => updateCurrentBlockAttr(editor, { alignment: key })}
-                  className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer ${
+                  className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer transition-colors ${
                     alignment === key
-                      ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                      ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/35"
                       : "hover:bg-[var(--surface-hover)]"
                   }`}
                 >

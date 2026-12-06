@@ -43,14 +43,15 @@ import {
   resolveDropGapFromRects,
 } from "@/lib/editor/blockOperations.js";
 import {
+  applyBlockAttrsToIds,
   buildBlockTreeIndex,
   duplicateBlockIdsInDoc,
   extractClipboardNodesFromSelection,
-  getEffectiveParentId,
+  getSelectableOrderedBlockIds,
   getSelectableParentId,
+  getSelectionDirAlignState,
   indentBlockIds,
-  isListContainerType,
-  normalizeSelectedBlockIds,
+  normalizeFlexibleBlockSelection,
   outdentBlockIds,
   pasteNodesIntoDoc,
   removeBlockIdsFromDoc,
@@ -110,6 +111,7 @@ export default function BlockControls({
   // Top-layer floating Block Action Menu popup state: { blockId, idx, x, y } | null
   const [menuState, setMenuState] = useState(null);
   const [menuQuery, setMenuQuery] = useState("");
+  const [, setMenuRefreshTick] = useState(0);
   const [moveTargets, setMoveTargets] = useState([]);
   const [showMoveFor, setShowMoveFor] = useState(null);
   const [popupsMap, setPopupsMap] = useState({});
@@ -608,13 +610,31 @@ export default function BlockControls({
           return;
         }
 
+        // Callout with multiple children: if sweep stays strictly inside the callout body,
+        // allow selecting individual children inside it rather than swallowing them into the callout
+        if (
+          entry.type === "callout" &&
+          Array.isArray(entry.node?.content) &&
+          entry.node.content.length > 1
+        ) {
+          const r = el.getBoundingClientRect();
+          if (overlaps(r)) {
+            const coversWholeCallout =
+              top <= r.top + 8 || bottom >= r.bottom - 8;
+            if (coversWholeCallout) {
+              rawHits.push(bid);
+            }
+          }
+          return;
+        }
+
         const r = el.getBoundingClientRect();
         if (overlaps(r)) {
           rawHits.push(bid);
         }
       });
 
-      return normalizeSelectedBlockIds(docJson, rawHits);
+      return normalizeFlexibleBlockSelection(docJson, rawHits);
     },
     [],
   );
@@ -788,6 +808,69 @@ export default function BlockControls({
           }),
         );
       }
+
+      // While block-selection mode is active, Ctrl/Cmd+Click toggles any block (child or parent)
+      // and Shift+Click extends a range across any visible blocks (children & parents alike)
+      if (
+        selectedIdsRef.current.length > 0 &&
+        (e.ctrlKey || e.metaKey || e.shiftKey)
+      ) {
+        const targetEl = e.target instanceof Element ? e.target : null;
+        if (
+          targetEl &&
+          !targetEl.closest('button, a, input, textarea, select, [contenteditable="false"]')
+        ) {
+          const docJson = editor.getJSON();
+          const closestBlockEl = targetEl.closest("[data-block-id]");
+          const rawBid = closestBlockEl?.getAttribute("data-block-id") || null;
+          let clickedBid = rawBid ? resolveSelectableBlockId(docJson, rawBid) : null;
+          const sweepHit = collectBlocksInSweep(dom, docJson, {
+            top: e.clientY - 2,
+            bottom: e.clientY + 2,
+          });
+          if (sweepHit.length === 1 && sweepHit[0] !== clickedBid) {
+            clickedBid = sweepHit[0];
+          }
+
+          if (clickedBid) {
+            e.preventDefault();
+            editor.commands.blur();
+            closeMenu();
+            if (e.shiftKey) {
+              const visibleIds = getSelectableOrderedBlockIds(docJson);
+              const anchorId =
+                typeof selectionAnchorRef.current === "string" &&
+                visibleIds.includes(selectionAnchorRef.current)
+                  ? selectionAnchorRef.current
+                  : selectedIdsRef.current.find((id) => visibleIds.includes(id)) ||
+                    clickedBid;
+              const anchorPos = visibleIds.indexOf(anchorId);
+              const curPos = visibleIds.indexOf(clickedBid);
+              if (anchorPos !== -1 && curPos !== -1) {
+                const range = getIndexRange(anchorPos, curPos, visibleIds.length);
+                setSelectedIds(
+                  normalizeFlexibleBlockSelection(
+                    docJson,
+                    range.map((i) => visibleIds[i]),
+                  ),
+                );
+                return;
+              }
+            }
+            if (e.ctrlKey || e.metaKey) {
+              setSelectedIds((prev) => {
+                const nextRaw = prev.includes(clickedBid)
+                  ? prev.filter((x) => x !== clickedBid)
+                  : [...prev, clickedBid];
+                return normalizeFlexibleBlockSelection(docJson, nextRaw);
+              });
+              setSelectionAnchorIdx(clickedBid);
+              return;
+            }
+          }
+        }
+      }
+
       if (selectedIdsRef.current.length > 0) {
         setSelectedIds([]);
         setSelectionAnchorIdx(null);
@@ -823,7 +906,7 @@ export default function BlockControls({
 
       if (!alreadyCoveredBySelection) {
         setSelectedIds([bid]);
-        if (topIdx !== null) setSelectionAnchorIdx(topIdx);
+        setSelectionAnchorIdx(bid);
       }
       openBlockMenuAt(bid, topIdx ?? 0, e.clientX, e.clientY);
     };
@@ -975,8 +1058,7 @@ export default function BlockControls({
             e.stopPropagation();
             editor.commands.blur();
             setSelectedIds([bid]);
-            const topIdx = curBlocks.findIndex((b) => b.attrs?.id === bid);
-            setSelectionAnchorIdx(topIdx !== -1 ? topIdx : focusedIdxRef.current);
+            setSelectionAnchorIdx(bid);
           }
         }
         return;
@@ -1053,41 +1135,35 @@ export default function BlockControls({
       ) {
         e.preventDefault();
         const docJson = editor.getJSON();
-        const { byId, orderedIds } = buildBlockTreeIndex(docJson);
-        const firstEntry = byId.get(curSel[0]);
-        const targetParentId = getEffectiveParentId(byId, firstEntry);
-        const siblingIds = orderedIds.filter((id) => {
-          const entry = byId.get(id);
-          return (
-            entry &&
-            !isListContainerType(entry.type) &&
-            getEffectiveParentId(byId, entry) === targetParentId
-          );
-        });
-        if (!siblingIds.length) return;
+        const visibleIds = getSelectableOrderedBlockIds(docJson);
+        if (!visibleIds.length) return;
 
         const selectedPositions = curSel
-          .map((id) => siblingIds.indexOf(id))
+          .map((id) => visibleIds.indexOf(id))
           .filter((i) => i !== -1)
           .sort((a, b) => a - b);
         if (!selectedPositions.length) return;
 
         const anchorId =
-          selectionAnchorRef.current &&
           typeof selectionAnchorRef.current === "string" &&
-          siblingIds.includes(selectionAnchorRef.current)
+          visibleIds.includes(selectionAnchorRef.current)
             ? selectionAnchorRef.current
-            : siblingIds[selectedPositions[0]];
-        const anchorPos = siblingIds.indexOf(anchorId);
+            : visibleIds[selectedPositions[0]];
+        const anchorPos = visibleIds.indexOf(anchorId);
         const edgePos =
           e.key === "ArrowDown"
             ? Math.min(
-                siblingIds.length - 1,
+                visibleIds.length - 1,
                 selectedPositions[selectedPositions.length - 1] + 1,
               )
             : Math.max(0, selectedPositions[0] - 1);
-        const range = getIndexRange(anchorPos, edgePos, siblingIds.length);
-        setSelectedIds(range.map((i) => siblingIds[i]));
+        const range = getIndexRange(anchorPos, edgePos, visibleIds.length);
+        setSelectedIds(
+          normalizeFlexibleBlockSelection(
+            docJson,
+            range.map((i) => visibleIds[i]),
+          ),
+        );
       }
     };
 
@@ -1158,6 +1234,12 @@ export default function BlockControls({
 
     const onEditorPointerDown = (e) => {
       if (e.button !== 0 || menuStateRef.current) return;
+      if (
+        selectedIdsRef.current.length > 0 &&
+        (e.ctrlKey || e.metaKey || e.shiftKey)
+      ) {
+        return;
+      }
       const target = e.target;
       if (!(target instanceof Element)) return;
       if (
@@ -1203,11 +1285,7 @@ export default function BlockControls({
             right: left + width,
           });
           setSelectedIds(normalized);
-          const firstTopIdx =
-            normalized.length > 0
-              ? blocksRef.current.findIndex((b) => b.attrs?.id === normalized[0])
-              : -1;
-          setSelectionAnchorIdx(firstTopIdx !== -1 ? firstTopIdx : null);
+          setSelectionAnchorIdx(normalized[0] || null);
         };
 
         const onEmptyUp = () => {
@@ -1279,13 +1357,13 @@ export default function BlockControls({
         });
         if (normalized.length > 0) {
           setSelectedIds(normalized);
-          const firstTopIdx = blocksRef.current.findIndex(
-            (b) => b.attrs?.id === normalized[0],
-          );
-          setSelectionAnchorIdx(firstTopIdx !== -1 ? firstTopIdx : null);
+          setSelectionAnchorIdx(normalized[0]);
         } else {
           const fallbackId = findBlockIdAtPoint(latestDoc, ev.clientX, ev.clientY);
-          if (fallbackId) setSelectedIds([fallbackId]);
+          if (fallbackId) {
+            setSelectedIds([fallbackId]);
+            setSelectionAnchorIdx(fallbackId);
+          }
         }
 
         const popupScroller = dom.closest("[data-popup-body-id]");
@@ -1396,13 +1474,8 @@ export default function BlockControls({
           left,
           right: left + width,
         });
-        const firstTopIdx =
-          normalized.length > 0
-            ? blocksRef.current.findIndex((b) => b.attrs?.id === normalized[0])
-            : -1;
-
         setSelectedIds(normalized);
-        setSelectionAnchorIdx(firstTopIdx !== -1 ? firstTopIdx : null);
+        setSelectionAnchorIdx(normalized[0] || null);
 
         const popupScroller = dom.closest("[data-popup-body-id]");
         if (popupScroller) {
@@ -1777,15 +1850,28 @@ export default function BlockControls({
 
       // Click (not drag) on ⋮⋮ handle
       if (ev.shiftKey && selectionAnchorRef.current !== null) {
-        const resolvedAnchor =
-          typeof selectionAnchorRef.current === "number"
+        const docJson = editor.getJSON();
+        const visibleIds = getSelectableOrderedBlockIds(docJson);
+        const anchorId =
+          typeof selectionAnchorRef.current === "string" &&
+          visibleIds.includes(selectionAnchorRef.current)
             ? selectionAnchorRef.current
-            : curBlocks.findIndex((b) => b.attrs?.id === selectionAnchorRef.current);
-        const anchorIdx = resolvedAnchor !== -1 ? resolvedAnchor : idx;
-        const range = getIndexRange(anchorIdx, idx, curBlocks.length);
-        setSelectedIds(range.map((i) => curBlocks[i]?.attrs?.id).filter(Boolean));
-        closeMenu();
-        return;
+            : typeof selectionAnchorRef.current === "number"
+              ? curBlocks[selectionAnchorRef.current]?.attrs?.id || bid
+              : selectedIdsRef.current.find((id) => visibleIds.includes(id)) || bid;
+        const anchorPos = visibleIds.indexOf(anchorId);
+        const curPos = visibleIds.indexOf(bid);
+        if (anchorPos !== -1 && curPos !== -1) {
+          const range = getIndexRange(anchorPos, curPos, visibleIds.length);
+          setSelectedIds(
+            normalizeFlexibleBlockSelection(
+              docJson,
+              range.map((i) => visibleIds[i]),
+            ),
+          );
+          closeMenu();
+          return;
+        }
       }
 
       if (ev.ctrlKey || ev.metaKey) {
@@ -1794,9 +1880,9 @@ export default function BlockControls({
           const nextRaw = prev.includes(bid)
             ? prev.filter((x) => x !== bid)
             : [...prev, bid];
-          return normalizeSelectedBlockIds(docJson, nextRaw);
+          return normalizeFlexibleBlockSelection(docJson, nextRaw);
         });
-        setSelectionAnchorIdx(idx);
+        setSelectionAnchorIdx(bid);
         closeMenu();
         return;
       }
@@ -1807,9 +1893,16 @@ export default function BlockControls({
         closeMenu();
         setSelectedIds([]);
       } else {
-        if (!selectedIdsRef.current.includes(bid)) {
+        const docJson = editor.getJSON();
+        const { byId } = buildBlockTreeIndex(docJson);
+        const entry = byId.get(bid);
+        const curSelNow = selectedIdsRef.current;
+        const alreadyCovered =
+          curSelNow.includes(bid) ||
+          Boolean(entry?.ancestorIds?.some((a) => curSelNow.includes(a)));
+        if (!alreadyCovered) {
           setSelectedIds([bid]);
-          setSelectionAnchorIdx(idx);
+          setSelectionAnchorIdx(bid);
         }
         openBlockMenuAt(bid, idx, btnRect.left, btnRect.bottom + 6);
       }
@@ -1884,22 +1977,16 @@ export default function BlockControls({
     setSelectedIds([]);
   }
 
-  function updateBlockAttr(blockId, patch) {
+  function updateBlockAttrs(targetIds, patch) {
+    if (!editor) return;
+    const ids = Array.isArray(targetIds) ? targetIds : [targetIds];
+    if (!ids.length) return;
     const json = editor.getJSON();
-    const mapRecursive = (nodes) =>
-      (nodes || []).map((n) => {
-        if (!n || typeof n !== "object") return n;
-        const nextNode =
-          n.attrs?.id === blockId
-            ? { ...n, attrs: { ...(n.attrs || {}), ...patch } }
-            : n;
-        if (Array.isArray(nextNode.content)) {
-          return { ...nextNode, content: mapRecursive(nextNode.content) };
-        }
-        return nextNode;
-      });
-    const nextDoc = { type: "doc", content: mapRecursive(json.content || []) };
+    const { doc: nextDoc, changed } = applyBlockAttrsToIds(json, ids, patch);
+    if (!changed) return;
     editor.commands.setContent(nextDoc, { emitUpdate: false });
+    setBlocks(nextDoc.content || []);
+    setMenuRefreshTick((tick) => tick + 1);
     onPersistDoc?.(nextDoc);
   }
 
@@ -1966,17 +2053,6 @@ export default function BlockControls({
     const bid = block.attrs?.id;
     const attachedPopups = popupsMap[bid] || [];
     const isSelected = selectedIds.includes(bid);
-    const isCodeBlock = block.type === "codeBlock";
-    const dir = isCodeBlock
-      ? block.attrs?.manualDir
-        ? block.attrs?.direction || "ltr"
-        : "ltr"
-      : block.attrs?.direction || "rtl";
-    const align = isCodeBlock
-      ? block.attrs?.manualDir
-        ? block.attrs?.alignment || "left"
-        : "left"
-      : block.attrs?.alignment || "right";
 
     const menuBlockIds =
       selectedIds.length > 0 &&
@@ -1984,6 +2060,11 @@ export default function BlockControls({
         Boolean(treeEntry?.ancestorIds?.some((a) => selectedIds.includes(a))))
         ? selectedIds
         : [bid];
+    const {
+      direction: dir,
+      alignment: align,
+      blockColor: activeBlockColor,
+    } = getSelectionDirAlignState(docJson, menuBlockIds);
     const menuIndices =
       menuBlockIds
         .map((id) => blocks.findIndex((b) => b.attrs?.id === id))
@@ -2086,6 +2167,11 @@ export default function BlockControls({
 
           {/* Scrollable Actions List */}
           <div className="overflow-y-auto p-1 space-y-0.5">
+            {menuBlockIds.length > 1 && (
+              <div className="px-2 py-1 text-[11px] font-medium text-[var(--accent)] bg-[var(--accent-soft)]/60 rounded-[5px] mb-1">
+                {menuBlockIds.length} {t.editor.multiSelected}
+              </div>
+            )}
             {showPopupAction && (
               <button
                 type="button"
@@ -2206,12 +2292,14 @@ export default function BlockControls({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedIds((prev) =>
-                        prev.includes(bid)
+                      const latestDoc = editor.getJSON();
+                      setSelectedIds((prev) => {
+                        const nextRaw = prev.includes(bid)
                           ? prev.filter((x) => x !== bid)
-                          : [...prev, bid],
-                      );
-                      setSelectionAnchorIdx(idx);
+                          : [...prev, bid];
+                        return normalizeFlexibleBlockSelection(latestDoc, nextRaw);
+                      });
+                      setSelectionAnchorIdx(bid);
                       closeMenu();
                     }}
                     className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] cursor-pointer"
@@ -2393,47 +2481,53 @@ export default function BlockControls({
 
             {showDirAlign && (
               <div className="border-t border-[var(--border)] my-1 pt-1 px-2 py-1 space-y-1.5">
-                <div className="flex items-center gap-1">
+                <div dir="ltr" className="grid grid-cols-2 gap-1">
                   <button
                     type="button"
+                    title={t.editor.directionLtr}
+                    aria-label={t.editor.directionLtr}
+                    aria-pressed={dir === "ltr"}
                     onClick={() =>
-                      updateBlockAttr(bid, {
+                      updateBlockAttrs(menuBlockIds, {
+                        direction: "ltr",
+                        manualDir: true,
+                      })
+                    }
+                    className={`flex items-center justify-center gap-1 rounded-[4px] py-1 text-[11px] cursor-pointer transition-colors ${
+                      dir === "ltr"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
+                        : "hover:bg-[var(--surface-hover)]"
+                    }`}
+                  >
+                    <span>LTR</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    title={t.editor.directionRtl}
+                    aria-label={t.editor.directionRtl}
+                    aria-pressed={dir === "rtl"}
+                    onClick={() =>
+                      updateBlockAttrs(menuBlockIds, {
                         direction: "rtl",
                         manualDir: true,
                       })
                     }
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-[4px] py-1 text-[11px] cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 rounded-[4px] py-1 text-[11px] cursor-pointer transition-colors ${
                       dir === "rtl"
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
                         : "hover:bg-[var(--surface-hover)]"
                     }`}
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>RTL</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateBlockAttr(bid, {
-                        direction: "ltr",
-                        manualDir: true,
-                      })
-                    }
-                    className={`flex-1 flex items-center justify-center gap-1 rounded-[4px] py-1 text-[11px] cursor-pointer ${
-                      dir === "ltr"
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
-                        : "hover:bg-[var(--surface-hover)]"
-                    }`}
-                  >
-                    <ArrowRight className="h-3 w-3" />
-                    <span>LTR</span>
-                  </button>
                 </div>
-                <div className="grid grid-cols-4 gap-1">
+                <div dir="ltr" className="grid grid-cols-4 gap-1">
                   {[
-                    { key: "right", Icon: AlignRight, title: t.editor.alignRight },
-                    { key: "center", Icon: AlignCenter, title: t.editor.alignCenter },
                     { key: "left", Icon: AlignLeft, title: t.editor.alignLeft },
+                    { key: "center", Icon: AlignCenter, title: t.editor.alignCenter },
+                    { key: "right", Icon: AlignRight, title: t.editor.alignRight },
                     {
                       key: "justify",
                       Icon: AlignJustify,
@@ -2444,15 +2538,17 @@ export default function BlockControls({
                       key={key}
                       type="button"
                       title={title}
+                      aria-label={title}
+                      aria-pressed={align === key}
                       onClick={() =>
-                        updateBlockAttr(bid, {
+                        updateBlockAttrs(menuBlockIds, {
                           alignment: key,
                           manualDir: true,
                         })
                       }
-                      className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer ${
+                      className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer transition-colors ${
                         align === key
-                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/35"
                           : "hover:bg-[var(--surface-hover)]"
                       }`}
                     >
@@ -2469,23 +2565,31 @@ export default function BlockControls({
                   {t.editor.color}
                 </div>
                 <div className="flex gap-1.5">
-                  {Object.keys(BLOCK_COLOR_MAP).map((ck) => (
-                    <button
-                      key={ck}
-                      type="button"
-                      onClick={() => {
-                        updateBlockAttr(bid, {
-                          blockColor: ck === "default" ? null : ck,
-                          blockBg: ck === "default" ? null : ck,
-                        });
-                        closeMenu();
-                      }}
-                      className={`h-4 w-4 rounded-full border border-[var(--border-strong)] cursor-pointer ${
-                        BLOCK_BG_MAP[ck] || ""
-                      }`}
-                      title={ck}
-                    />
-                  ))}
+                  {Object.keys(BLOCK_COLOR_MAP).map((ck) => {
+                    const isActiveColor =
+                      (ck === "default" && activeBlockColor === null) ||
+                      activeBlockColor === ck;
+                    return (
+                      <button
+                        key={ck}
+                        type="button"
+                        aria-pressed={isActiveColor}
+                        onClick={() => {
+                          updateBlockAttrs(menuBlockIds, {
+                            blockColor: ck === "default" ? null : ck,
+                            blockBg: ck === "default" ? null : ck,
+                          });
+                          closeMenu();
+                        }}
+                        className={`h-4 w-4 rounded-full border cursor-pointer transition-transform ${
+                          isActiveColor
+                            ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/40 scale-110"
+                            : "border-[var(--border-strong)]"
+                        } ${BLOCK_BG_MAP[ck] || ""}`}
+                        title={ck}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -2622,33 +2726,31 @@ export default function BlockControls({
 
                 if (e.shiftKey) {
                   const docJson = editor.getJSON();
-                  const { byId, orderedIds } = buildBlockTreeIndex(docJson);
-                  const entry = byId.get(desktopGutterBid);
-                  const targetParentId = getEffectiveParentId(byId, entry);
-                  const siblingIds = orderedIds.filter((id) => {
-                    const ent = byId.get(id);
-                    return (
-                      ent &&
-                      !isListContainerType(ent.type) &&
-                      getEffectiveParentId(byId, ent) === targetParentId
-                    );
-                  });
+                  const visibleIds = getSelectableOrderedBlockIds(docJson);
                   const anchorId =
                     typeof selectionAnchorRef.current === "string" &&
-                    siblingIds.includes(selectionAnchorRef.current)
+                    visibleIds.includes(selectionAnchorRef.current)
                       ? selectionAnchorRef.current
-                      : selectedIdsRef.current.find((id) =>
-                          siblingIds.includes(id),
-                        ) || desktopGutterBid;
-                  const anchorPos = siblingIds.indexOf(anchorId);
-                  const curPos = siblingIds.indexOf(desktopGutterBid);
+                      : typeof selectionAnchorRef.current === "number"
+                        ? blocksRef.current[selectionAnchorRef.current]?.attrs?.id ||
+                          desktopGutterBid
+                        : selectedIdsRef.current.find((id) =>
+                            visibleIds.includes(id),
+                          ) || desktopGutterBid;
+                  const anchorPos = visibleIds.indexOf(anchorId);
+                  const curPos = visibleIds.indexOf(desktopGutterBid);
                   if (anchorPos !== -1 && curPos !== -1) {
                     const range = getIndexRange(
                       anchorPos,
                       curPos,
-                      siblingIds.length,
+                      visibleIds.length,
                     );
-                    setSelectedIds(range.map((i) => siblingIds[i]));
+                    setSelectedIds(
+                      normalizeFlexibleBlockSelection(
+                        docJson,
+                        range.map((i) => visibleIds[i]),
+                      ),
+                    );
                     closeMenu();
                     return;
                   }
@@ -2660,7 +2762,7 @@ export default function BlockControls({
                   const nextRaw = prev.includes(desktopGutterBid)
                     ? prev.filter((x) => x !== desktopGutterBid)
                     : [...prev, desktopGutterBid];
-                  setSelectedIds(normalizeSelectedBlockIds(docJson, nextRaw));
+                  setSelectedIds(normalizeFlexibleBlockSelection(docJson, nextRaw));
                   setSelectionAnchorIdx(desktopGutterBid);
                   closeMenu();
                   return;
@@ -2670,8 +2772,17 @@ export default function BlockControls({
                   closeMenu();
                   setSelectedIds([]);
                 } else {
-                  setSelectedIds([desktopGutterBid]);
-                  setSelectionAnchorIdx(desktopGutterBid);
+                  const docJson = editor.getJSON();
+                  const { byId } = buildBlockTreeIndex(docJson);
+                  const entry = byId.get(desktopGutterBid);
+                  const curSel = selectedIdsRef.current;
+                  const alreadyCovered =
+                    curSel.includes(desktopGutterBid) ||
+                    Boolean(entry?.ancestorIds?.some((a) => curSel.includes(a)));
+                  if (!alreadyCovered) {
+                    setSelectedIds([desktopGutterBid]);
+                    setSelectionAnchorIdx(desktopGutterBid);
+                  }
                   const rect = e.currentTarget.getBoundingClientRect();
                   openBlockMenuAt(
                     desktopGutterBid,
@@ -2687,8 +2798,17 @@ export default function BlockControls({
             onContextMenu={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setSelectedIds([desktopGutterBid]);
-              setSelectionAnchorIdx(desktopGutterIdx);
+              const docJson = editor.getJSON();
+              const { byId } = buildBlockTreeIndex(docJson);
+              const entry = byId.get(desktopGutterBid);
+              const curSel = selectedIdsRef.current;
+              const alreadyCovered =
+                curSel.includes(desktopGutterBid) ||
+                Boolean(entry?.ancestorIds?.some((a) => curSel.includes(a)));
+              if (!alreadyCovered) {
+                setSelectedIds([desktopGutterBid]);
+                setSelectionAnchorIdx(desktopGutterBid);
+              }
               openBlockMenuAt(
                 desktopGutterBid,
                 desktopGutterIdx,

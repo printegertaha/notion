@@ -1138,46 +1138,55 @@ export default function PageWorkspace({ pageId }) {
                   </button>
                   {titleDirMenuOpen && (
                     <div className="absolute top-8 end-0 z-40 w-44 rounded-[8px] bg-[var(--surface)] p-2 shadow-[var(--shadow-popover)] space-y-2 text-xs text-[var(--text)]">
-                      <div className="grid grid-cols-2 gap-1">
+                      <div dir="ltr" className="grid grid-cols-2 gap-1">
                         <button
                           type="button"
+                          title={t.editor.directionLtr}
+                          aria-label={t.editor.directionLtr}
+                          aria-pressed={page.titleDirection === "ltr"}
+                          onClick={() => patchPage({ titleDirection: "ltr" }, false)}
+                          className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer transition-colors ${
+                            page.titleDirection === "ltr"
+                              ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
+                              : "hover:bg-[var(--surface-hover)]"
+                          }`}
+                        >
+                          <span>LTR</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title={t.editor.directionRtl}
+                          aria-label={t.editor.directionRtl}
+                          aria-pressed={(page.titleDirection || "rtl") === "rtl"}
                           onClick={() => patchPage({ titleDirection: "rtl" }, false)}
-                          className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer ${
+                          className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer transition-colors ${
                             (page.titleDirection || "rtl") === "rtl"
-                              ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
+                              ? "bg-[var(--accent-soft)] text-[var(--accent)] font-semibold ring-1 ring-[var(--accent)]/35"
                               : "hover:bg-[var(--surface-hover)]"
                           }`}
                         >
                           <ArrowLeft className="h-3 w-3" />
                           <span>RTL</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => patchPage({ titleDirection: "ltr" }, false)}
-                          className={`flex items-center justify-center gap-1 rounded-[4px] py-1 cursor-pointer ${
-                            page.titleDirection === "ltr"
-                              ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium"
-                              : "hover:bg-[var(--surface-hover)]"
-                          }`}
-                        >
-                          <ArrowRight className="h-3 w-3" />
-                          <span>LTR</span>
-                        </button>
                       </div>
-                      <div className="grid grid-cols-4 gap-1 border-t border-[var(--border)] pt-1.5">
+                      <div dir="ltr" className="grid grid-cols-4 gap-1 border-t border-[var(--border)] pt-1.5">
                         {[
-                          { key: "right", Icon: AlignRight },
-                          { key: "center", Icon: AlignCenter },
-                          { key: "left", Icon: AlignLeft },
-                          { key: "justify", Icon: AlignJustify },
-                        ].map(({ key, Icon }) => (
+                          { key: "left", Icon: AlignLeft, title: t.editor.alignLeft },
+                          { key: "center", Icon: AlignCenter, title: t.editor.alignCenter },
+                          { key: "right", Icon: AlignRight, title: t.editor.alignRight },
+                          { key: "justify", Icon: AlignJustify, title: t.editor.alignJustify },
+                        ].map(({ key, Icon, title }) => (
                           <button
                             key={key}
                             type="button"
+                            title={title}
+                            aria-label={title}
+                            aria-pressed={(page.titleAlignment || "right") === key}
                             onClick={() => patchPage({ titleAlignment: key }, false)}
-                            className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer ${
+                            className={`flex items-center justify-center rounded-[4px] py-1 cursor-pointer transition-colors ${
                               (page.titleAlignment || "right") === key
-                                ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                                ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/35"
                                 : "hover:bg-[var(--surface-hover)]"
                             }`}
                           >
