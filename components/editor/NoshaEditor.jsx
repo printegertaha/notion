@@ -31,10 +31,20 @@ import {
 } from "@/lib/editor/clipboard.js";
 import { pasteNodesIntoDoc } from "@/lib/editor/blockTree.js";
 import { hasRemovedBlockIds } from "@/lib/editor/popupHelpers.js";
+import {
+  captureBlockRelativeSelection,
+  isSameSlashTrigger,
+  resolveRestoredSelectionRange,
+} from "@/lib/editor/stabilityHelpers.js";
+import { TextSelection } from "@tiptap/pm/state";
 import { pruneOrphanedPopupsForDocument } from "@/lib/local/popupCleanup.js";
 import { getLocalDb } from "@/lib/local/db.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
-import { extractPlainTextFromDoc } from "@/lib/sync/mergeDocuments.js";
+import {
+  extractPlainTextFromDoc,
+  mergeTiptapDocuments,
+  stableStringify,
+} from "@/lib/sync/mergeDocuments.js";
 import FormattingToolbar from "@/components/editor/FormattingToolbar.jsx";
 import SlashCommandMenu from "@/components/editor/SlashCommandMenu.jsx";
 import BlockControls from "@/components/editor/BlockControls.jsx";
@@ -66,6 +76,11 @@ export default function NoshaEditor({
   const applyingExternalRef = useRef(false);
   const lastIntervalSnapshotRef = useRef(0);
   const idleTimerRef = useRef(null);
+  const editorRef = useRef(null);
+  const isComposingRef = useRef(false);
+  const pendingExternalContentRef = useRef(null);
+  const pendingPersistAfterCompositionRef = useRef(false);
+  const compositionFlushTimerRef = useRef(null);
 
   useEffect(() => {
     lastDocRef.current = safeInitialDoc;
@@ -111,41 +126,148 @@ export default function NoshaEditor({
     [documentId, isPopup, onSavePopupDoc, user],
   );
 
-  const editor = useEditor({
-    extensions: createNoshaExtensions({ placeholderText: t.editor.placeholder }),
-    content: safeInitialDoc,
-    editable: !readOnly,
-    immediatelyRender: false,
-    editorProps: {
+  const latestRef = useRef({
+    userId: user?.id,
+    documentId,
+    persistDocument,
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      userId: user?.id,
+      documentId,
+      persistDocument,
+    };
+  }, [user?.id, documentId, persistDocument]);
+
+  const applyExternalContent = useCallback(
+    (nextContent, targetEditor = editorRef.current, { preserveSelection = true } = {}) => {
+      if (!targetEditor || targetEditor.isDestroyed || !nextContent) return;
+      if (isComposingRef.current || targetEditor.view?.composing) {
+        pendingExternalContentRef.current = nextContent;
+        return;
+      }
+      const savedSel = preserveSelection
+        ? captureBlockRelativeSelection(targetEditor)
+        : null;
+      const wasFocused = Boolean(targetEditor.isFocused);
+
+      pendingExternalContentRef.current = null;
+      pendingPersistAfterCompositionRef.current = false;
+      applyingExternalRef.current = true;
+      try {
+        lastDocRef.current = nextContent;
+        targetEditor.commands.setContent(nextContent, { emitUpdate: false });
+        if (savedSel && targetEditor.state?.doc && targetEditor.view) {
+          const range = resolveRestoredSelectionRange(targetEditor.state.doc, savedSel);
+          if (range) {
+            try {
+              const $from = targetEditor.state.doc.resolve(range.from);
+              const $to = targetEditor.state.doc.resolve(range.to);
+              const nextSel = TextSelection.between($from, $to);
+              const tr = targetEditor.state.tr
+                .setSelection(nextSel)
+                .setMeta("preventUpdate", true);
+              targetEditor.view.dispatch(tr);
+              if (wasFocused && !targetEditor.isFocused) {
+                targetEditor.view.focus();
+              }
+            } catch {
+              // fallback safely if position cannot hold a TextSelection
+            }
+          }
+        }
+      } finally {
+        applyingExternalRef.current = false;
+      }
+    },
+    [],
+  );
+
+  const extensions = useMemo(
+    () => createNoshaExtensions({ placeholderText: t.editor.placeholder }),
+    [t.editor.placeholder],
+  );
+
+  const editorProps = useMemo(
+    () => ({
       attributes: {
         class: "nosha-prosemirror",
       },
+      handleDOMEvents: {
+        compositionstart: () => {
+          isComposingRef.current = true;
+          if (compositionFlushTimerRef.current) {
+            clearTimeout(compositionFlushTimerRef.current);
+            compositionFlushTimerRef.current = null;
+          }
+          return false;
+        },
+        compositionend: (view) => {
+          isComposingRef.current = false;
+          if (compositionFlushTimerRef.current) {
+            clearTimeout(compositionFlushTimerRef.current);
+          }
+          compositionFlushTimerRef.current = setTimeout(() => {
+            compositionFlushTimerRef.current = null;
+            const ed = editorRef.current;
+            if (!ed || ed.isDestroyed || isComposingRef.current || view.composing) {
+              return;
+            }
+            if (pendingExternalContentRef.current) {
+              const pendingDoc = pendingExternalContentRef.current;
+              pendingExternalContentRef.current = null;
+              pendingPersistAfterCompositionRef.current = false;
+              applyExternalContent(pendingDoc, ed);
+              return;
+            }
+            if (pendingPersistAfterCompositionRef.current) {
+              pendingPersistAfterCompositionRef.current = false;
+              latestRef.current.persistDocument(ed.getJSON(), {
+                recordUndo: true,
+              });
+            }
+          }, 0);
+          return false;
+        },
+      },
       handleKeyDown: (view, event) => {
+        if (
+          event.isComposing ||
+          event.keyCode === 229 ||
+          isComposingRef.current ||
+          view.composing
+        ) {
+          return false;
+        }
+
         if (slashKeyHandlerRef.current && slashKeyHandlerRef.current(event)) {
           event.preventDefault();
           return true;
         }
 
+        const { userId } = latestRef.current;
+        const ed = editorRef.current;
         const action = matchEditorShortcut(event);
         if (action) {
-          if (action === "undo" && user?.id) {
+          if (action === "undo" && userId) {
             event.preventDefault();
-            performUndo(user.id);
+            performUndo(userId);
             return true;
           }
-          if (action === "redo" && user?.id) {
+          if (action === "redo" && userId) {
             event.preventDefault();
-            performRedo(user.id);
+            performRedo(userId);
             return true;
           }
           if (action === "slash_menu") {
             event.preventDefault();
-            editor?.chain().focus().insertContent("/").run();
+            ed?.chain().focus().insertContent("/").run();
             return true;
           }
           if (action === "bold") {
             event.preventDefault();
-            editor?.chain().focus().toggleBold().run();
+            ed?.chain().focus().toggleBold().run();
             return true;
           }
           if (action === "open_block_popup") {
@@ -160,13 +282,13 @@ export default function NoshaEditor({
           if (action.startsWith("heading_")) {
             event.preventDefault();
             const level = Number(action.split("_")[1]);
-            editor?.chain().focus().setHeading({ level }).run();
+            ed?.chain().focus().setHeading({ level }).run();
             return true;
           }
           if (action.startsWith("toggle_heading_")) {
             event.preventDefault();
             const level = Number(action.split("_")[2]);
-            editor?.chain().focus().setToggleHeading(level).run();
+            ed?.chain().focus().setToggleHeading(level).run();
             return true;
           }
         }
@@ -177,13 +299,20 @@ export default function NoshaEditor({
         const dt = event.clipboardData;
         if (!dt) return false;
 
+        const {
+          userId,
+          documentId: activeDocId,
+          persistDocument: persist,
+        } = latestRef.current;
+        const ed = editorRef.current;
+
         // 1. Image paste via Ctrl+V
         const files = Array.from(dt.files || []);
         const imageFile = files.find((f) => f.type?.startsWith("image/"));
-        if (imageFile && user?.id) {
+        if (imageFile && userId) {
           event.preventDefault();
-          queueAndUploadAsset(user.id, imageFile).then((uploaded) => {
-            editor
+          queueAndUploadAsset(userId, imageFile).then((uploaded) => {
+            editorRef.current
               ?.chain()
               .focus()
               .insertContent({
@@ -216,36 +345,40 @@ export default function NoshaEditor({
             }
           })();
 
-        if (internalJson && user?.id && editor) {
+        if (internalJson && userId && ed) {
           try {
             const pasted = resolveClipboardPaste({
               rawJson: internalJson,
-              targetPageId: documentId,
-              userId: user.id,
+              targetPageId: activeDocId,
+              userId,
             });
             if (pasted.nodes.length > 0) {
               event.preventDefault();
               const db = getLocalDb();
               if (db && pasted.popups.length > 0) {
-                for (const pop of pasted.popups) {
-                  const targetPop = {
-                    ...pop,
-                    sourceDocumentId: pop.parentPopupDocumentId
-                      ? pop.sourceDocumentId
-                      : documentId,
-                  };
-                  db.popupDocuments.put(targetPop);
-                  syncEngine.enqueueOp(user.id, {
-                    entityType: "popup_document",
-                    entityId: targetPop.id,
-                    opType: "upsert_popup",
-                    baseVersion: 1,
-                    payload: targetPop,
-                  });
-                }
+                void (async () => {
+                  for (const pop of pasted.popups) {
+                    const targetPop = {
+                      ...pop,
+                      sourceDocumentId: pop.parentPopupDocumentId
+                        ? pop.sourceDocumentId
+                        : activeDocId,
+                    };
+                    await db.popupDocuments.put(targetPop);
+                    await syncEngine.enqueueOp(userId, {
+                      entityType: "popup_document",
+                      entityId: targetPop.id,
+                      opType: "upsert_popup",
+                      baseVersion: 1,
+                      baseDoc: targetPop.contentJson || null,
+                      baseMeta: { title: targetPop.title || "" },
+                      payload: targetPop,
+                    });
+                  }
+                })();
               }
-              const json = editor.getJSON();
-              const { $from } = editor.state.selection;
+              const json = ed.getJSON();
+              const { $from } = ed.state.selection;
               let cursorBlockId = null;
               for (let d = $from.depth; d >= 1; d--) {
                 const candidate = $from.node(d);
@@ -258,8 +391,8 @@ export default function NoshaEditor({
                 cursorBlockId,
                 nodes: pasted.nodes,
               });
-              editor.commands.setContent(nextDoc, false);
-              void persistDocument(nextDoc, { recordUndo: true });
+              ed.commands.setContent(nextDoc, { emitUpdate: false });
+              void persist(nextDoc, { recordUndo: true });
               return true;
             }
           } catch {
@@ -274,7 +407,7 @@ export default function NoshaEditor({
           event.preventDefault();
           const imported = importHtmlToTiptap(html);
           if (imported.documentJson?.content?.length) {
-            editor?.chain().focus().insertContent(imported.documentJson.content).run();
+            ed?.chain().focus().insertContent(imported.documentJson.content).run();
             return true;
           }
         }
@@ -284,7 +417,7 @@ export default function NoshaEditor({
           event.preventDefault();
           const imported = importMarkdownToTiptap(plain);
           if (imported.documentJson?.content?.length) {
-            editor?.chain().focus().insertContent(imported.documentJson.content).run();
+            ed?.chain().focus().insertContent(imported.documentJson.content).run();
             return true;
           }
         }
@@ -293,10 +426,11 @@ export default function NoshaEditor({
       },
       handleDrop: (_view, event) => {
         const file = event.dataTransfer?.files?.[0];
-        if (file?.type?.startsWith("image/") && user?.id) {
+        const { userId } = latestRef.current;
+        if (file?.type?.startsWith("image/") && userId) {
           event.preventDefault();
-          queueAndUploadAsset(user.id, file).then((uploaded) => {
-            editor
+          queueAndUploadAsset(userId, file).then((uploaded) => {
+            editorRef.current
               ?.chain()
               .focus()
               .insertContent({
@@ -316,46 +450,141 @@ export default function NoshaEditor({
         }
         return false;
       },
-    },
+    }),
+    [applyExternalContent],
+  );
+
+  const editor = useEditor({
+    extensions,
+    content: safeInitialDoc,
+    editable: !readOnly,
+    immediatelyRender: false,
+    editorProps,
     onUpdate: ({ editor: ed }) => {
       if (applyingExternalRef.current) return;
+      if (isComposingRef.current || ed.view?.composing) {
+        pendingPersistAfterCompositionRef.current = true;
+        return;
+      }
+      pendingPersistAfterCompositionRef.current = false;
       const nextDoc = ed.getJSON();
-      persistDocument(nextDoc, { recordUndo: true });
+      latestRef.current.persistDocument(nextDoc, { recordUndo: true });
     },
   });
 
-  // Subscribe to UndoManager & Conflict resolution ONLY (never on normal same-tab Server ACK!)
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isEditable !== !readOnly) {
+      editor.setEditable(!readOnly, false);
+    }
+  }, [editor, readOnly]);
+
+  // Subscribe to UndoManager, Server MergedDoc, Cross-Tab Updates & Conflict Resolution
+  // (never resets content on normal same-tab Server ACK without mergedDoc!)
   useEffect(() => {
     const expectedKind = isPopup ? "popup_document" : "page_document";
     const unsubUndo = subscribeUndoEvents((ev) => {
       if (!editor || ev.entityId !== documentId || ev.kind !== expectedKind) return;
       const nextContent = isPopup ? ev.state?.contentJson || ev.state : ev.state;
       if (!nextContent) return;
-      applyingExternalRef.current = true;
-      lastDocRef.current = nextContent;
-      editor.commands.setContent(nextContent, false);
-      applyingExternalRef.current = false;
+      applyExternalContent(nextContent, editor, { preserveSelection: true });
     });
 
     const onResolved = (e) => {
-      if (!editor || e.detail?.pageId !== documentId || !e.detail?.doc) return;
-      applyingExternalRef.current = true;
-      lastDocRef.current = e.detail.doc;
-      editor.commands.setContent(e.detail.doc, false);
-      applyingExternalRef.current = false;
+      const targetId = e.detail?.entityId || e.detail?.pageId;
+      const targetType = e.detail?.entityType;
+      if (targetType && targetType !== expectedKind) return;
+      if (!editor || targetId !== documentId || !e.detail?.doc) return;
+      applyExternalContent(e.detail.doc, editor, { preserveSelection: true });
+    };
+
+    const onMerged = (e) => {
+      const targetId = e.detail?.entityId || e.detail?.pageId;
+      const targetType = e.detail?.entityType || "page_document";
+      if (!editor || editor.isDestroyed || targetId !== documentId || targetType !== expectedKind) {
+        return;
+      }
+      const incomingDoc = e.detail?.doc;
+      if (!incomingDoc) return;
+
+      const currentJson = editor.getJSON();
+      if (stableStringify(currentJson) === stableStringify(incomingDoc)) {
+        lastDocRef.current = incomingDoc;
+        return;
+      }
+
+      const baseClientDoc = e.detail?.baseClientDoc || lastDocRef.current || null;
+      // If local editor has unpersisted edits typed in the last tick since `baseClientDoc`,
+      // 3-way merge so we never overwrite newer local typing!
+      if (
+        baseClientDoc &&
+        stableStringify(currentJson) !== stableStringify(baseClientDoc)
+      ) {
+        const remerge = mergeTiptapDocuments({
+          baseDoc: baseClientDoc,
+          serverDoc: incomingDoc,
+          clientDoc: currentJson,
+        });
+        if (!remerge.hasConflict) {
+          applyExternalContent(remerge.mergedDoc, editor, { preserveSelection: true });
+          if (stableStringify(remerge.mergedDoc) !== stableStringify(incomingDoc)) {
+            void latestRef.current.persistDocument(remerge.mergedDoc, {
+              recordUndo: false,
+            });
+          }
+        }
+        // If conflicting with live unsaved typing, keep user's active typing intact
+        // so the next persist triggers safe conflict detection rather than silent loss.
+        return;
+      }
+
+      applyExternalContent(incomingDoc, editor, { preserveSelection: true });
     };
 
     window.addEventListener("nosha:doc-resolved", onResolved);
+    window.addEventListener("nosha:doc-merged", onMerged);
     return () => {
       unsubUndo();
       window.removeEventListener("nosha:doc-resolved", onResolved);
+      window.removeEventListener("nosha:doc-merged", onMerged);
     };
-  }, [documentId, editor, isPopup]);
+  }, [applyExternalContent, documentId, editor, isPopup]);
+
+  // Flush any deferred composition persistence when tab is hidden / closing / unmounting
+  useEffect(() => {
+    const flushPendingComposition = () => {
+      const ed = editorRef.current;
+      if (!ed || ed.isDestroyed) return;
+      if (pendingPersistAfterCompositionRef.current) {
+        pendingPersistAfterCompositionRef.current = false;
+        void latestRef.current.persistDocument(ed.getJSON(), { recordUndo: true });
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        flushPendingComposition();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flushPendingComposition);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flushPendingComposition);
+      flushPendingComposition();
+    };
+  }, []);
 
   useEffect(() => {
     if (!editor) return undefined;
     const syncTrigger = () => {
-      setSlashTrigger(getActiveSlashTrigger(editor.state));
+      if (isComposingRef.current || editor.view?.composing) return;
+      const next = getActiveSlashTrigger(editor.state);
+      setSlashTrigger((prev) => (isSameSlashTrigger(prev, next) ? prev : next));
     };
     editor.on("selectionUpdate", syncTrigger);
     editor.on("update", syncTrigger);
@@ -396,9 +625,17 @@ export default function NoshaEditor({
     editor.chain().focus().insertContent(textToInsert).run();
   }, [editor]);
 
+  const handlePersistDoc = useCallback(
+    (doc) => persistDocument(doc, { recordUndo: true }),
+    [persistDocument],
+  );
+
   useEffect(() => {
     return () => {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      if (compositionFlushTimerRef.current) {
+        clearTimeout(compositionFlushTimerRef.current);
+      }
     };
   }, []);
 
@@ -412,7 +649,7 @@ export default function NoshaEditor({
           editor={editor}
           documentId={documentId}
           parentPopupId={parentPopupId}
-          onPersistDoc={(doc) => persistDocument(doc, { recordUndo: true })}
+          onPersistDoc={handlePersistDoc}
           onOpenSlash={handleOpenSlashFromControls}
         />
       )}

@@ -37,19 +37,58 @@ import {
   REPORT_REASON_META,
   REPORT_STATUS_META,
   RESTRICTION_META,
-  ROLE_LABELS_AR,
+  getAuditActionLabel,
+  getRoleLabel,
 } from "@/lib/moderation/constants.js";
 
-function formatShortDateAr(iso) {
+function formatShortDate(iso, isAr) {
   if (!iso) return "—";
   try {
-    return new Intl.DateTimeFormat("ar-EG", {
+    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));
   } catch {
     return iso;
   }
+}
+
+function formatLogDate(iso, fallback, isAr) {
+  if (isAr && fallback) return fallback;
+  if (!iso) return fallback || "—";
+  try {
+    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
+      dateStyle: "medium",
+    }).format(new Date(iso));
+  } catch {
+    return fallback || iso;
+  }
+}
+
+function formatLogTime(iso, fallback, isAr) {
+  if (isAr && fallback) return fallback;
+  if (!iso) return fallback || "—";
+  try {
+    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
+      timeStyle: "short",
+    }).format(new Date(iso));
+  } catch {
+    return fallback || iso;
+  }
+}
+
+function formatAuditLogSentence(log, isAr, lang) {
+  if (isAr) return log.sentenceAr;
+  const actor = log.actorUsername
+    ? `${log.actorName} (@${log.actorUsername})`
+    : log.actorName || "Admin";
+  const actionLabel = getAuditActionLabel(log.action, lang);
+  const targetPart = log.targetSummary
+    ? ` — ${log.targetSummary}`
+    : log.targetUsername
+      ? ` (@${log.targetUsername})`
+      : "";
+  return `${actor} (${getRoleLabel(log.actorRole, lang)}): ${actionLabel}${targetPart}`;
 }
 
 function DeviceIcon({ type }) {
@@ -59,7 +98,16 @@ function DeviceIcon({ type }) {
 }
 
 export default function AdminDashboardClient({ initialTab = "overview" }) {
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+  const getRestrictionShortLabel = (type) =>
+    (isAr ? RESTRICTION_META[type]?.shortLabel : RESTRICTION_META[type]?.shortLabelEn) || type;
+  const getReportReasonLabel = (reason) =>
+    (isAr ? REPORT_REASON_META[reason]?.label : REPORT_REASON_META[reason]?.labelEn) || reason;
+  const getReportStatusLabel = (status) =>
+    (isAr ? REPORT_STATUS_META[status]?.label : REPORT_STATUS_META[status]?.labelEn) || status;
+
   const { status: mediaStatus, openUserModeration } = useMediaStatus();
   const queryClient = useQueryClient();
 
@@ -195,34 +243,24 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
     return (
       <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-3">
         <Lock className="h-8 w-8 mx-auto text-[var(--text-subtle)]" />
-        <h1 className="text-base font-bold">هذه الصفحة مخصصة للإدارة فقط</h1>
+        <h1 className="text-base font-bold">
+          {L("هذه الصفحة مخصصة للإدارة فقط", "This page is for administrators only")}
+        </h1>
         <p className="text-xs text-[var(--text-muted)]">
-          لا تملك صلاحيات Super Admin أو Moderator للوصول إلى لوحة الإدارة.
+          {L(
+            "لا تملك صلاحيات Super Admin أو Moderator للوصول إلى لوحة الإدارة.",
+            "You do not have Super Admin or Moderator permissions to access the admin dashboard.",
+          )}
         </p>
         <Link
           href="/community"
           className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-4 py-2 text-xs font-semibold"
         >
-          العودة للمجتمع
+          {L("العودة للمجتمع", "Back to Community")}
         </Link>
       </div>
     );
   }
-
-  const tabs = isSuperAdmin
-    ? [
-        { key: "overview", label: "نظرة عامة", Icon: ShieldCheck },
-        { key: "users", label: "المستخدمون والحظر", Icon: Users },
-        { key: "issues", label: "إدارة المشاكل", Icon: Bug },
-        { key: "reports", label: "بلاغات المحتوى", Icon: Flag, badge: kpis?.pendingReports },
-        { key: "devices", label: "الأجهزة والحظر", Icon: Smartphone },
-        { key: "logs", label: "سجل الإجراءات (Logs)", Icon: Activity },
-      ]
-    : [
-        { key: "overview", label: "نظرة عامة", Icon: Shield },
-        { key: "issues", label: "إدارة المشاكل", Icon: Bug },
-        { key: "reports", label: "بلاغات المحتوى", Icon: Flag, badge: kpis?.pendingReports },
-      ];
 
   const kpis = overviewData?.kpis || {};
   const usersList = usersData?.items || [];
@@ -231,6 +269,31 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
   const reportCounts = reportsData?.counts || {};
   const devicesList = devicesData?.items || [];
   const logsList = logsPages?.pages ? logsPages.pages.flatMap((p) => p.items || []) : [];
+
+  const tabs = isSuperAdmin
+    ? [
+        { key: "overview", label: L("نظرة عامة", "Overview"), Icon: ShieldCheck },
+        { key: "users", label: L("المستخدمون والحظر", "Users & Bans"), Icon: Users },
+        { key: "issues", label: L("إدارة المشاكل", "Issues"), Icon: Bug },
+        {
+          key: "reports",
+          label: L("بلاغات المحتوى", "Content Reports"),
+          Icon: Flag,
+          badge: kpis?.pendingReports,
+        },
+        { key: "devices", label: L("الأجهزة والحظر", "Devices & Bans"), Icon: Smartphone },
+        { key: "logs", label: L("سجل الإجراءات (Logs)", "Audit Logs"), Icon: Activity },
+      ]
+    : [
+        { key: "overview", label: L("نظرة عامة", "Overview"), Icon: Shield },
+        { key: "issues", label: L("إدارة المشاكل", "Issues"), Icon: Bug },
+        {
+          key: "reports",
+          label: L("بلاغات المحتوى", "Content Reports"),
+          Icon: Flag,
+          badge: kpis?.pendingReports,
+        },
+      ];
 
   async function handleUpdateReportStatus(reportId, nextStatus) {
     if (!reportId || reportBusyId) return;
@@ -274,7 +337,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
         body: JSON.stringify({
           reason:
             reportNotes[report.id]?.trim() ||
-            `حذف بناءً على بلاغ (${REPORT_REASON_META[report.reason]?.label || report.reason})`,
+            (isAr
+              ? `حذف بناءً على بلاغ (${getReportReasonLabel(report.reason)})`
+              : `Deleted based on report (${getReportReasonLabel(report.reason)})`),
         }),
       });
       if (res.ok) {
@@ -308,26 +373,34 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-500" />
               <h1 className="text-base sm:text-lg font-bold">
-                {isSuperAdmin ? "لوحة إدارة الميديا — Super Admin" : "لوحة الإشراف — Moderator"}
+                {isSuperAdmin
+                  ? L("لوحة إدارة الميديا — Super Admin", "Media Admin Dashboard — Super Admin")
+                  : L("لوحة الإشراف — Moderator", "Moderation Dashboard — Moderator")}
               </h1>
             </div>
             <p className="text-xs text-[var(--text-muted)]">
               {isSuperAdmin
-                ? "تحكم مركزي منظم في الحسابات، الحظر المخصّص للميديا، الأجهزة، المشاكل، وسجل إجراءات المشرفين."
-                : "إدارة مشاكل الموقع وتحديث حالتها وحذف المحتوى المخالف — جميع الإجراءات مسجلة تلقائياً."}
+                ? L(
+                    "تحكم مركزي منظم في الحسابات، الحظر المخصّص للميديا، الأجهزة، المشاكل، وسجل إجراءات المشرفين.",
+                    "Centralized control for accounts, granular Media bans, devices, issues, and moderator audit logs.",
+                  )
+                : L(
+                    "إدارة مشاكل الموقع وتحديث حالتها وحذف المحتوى المخالف — جميع الإجراءات مسجلة تلقائياً.",
+                    "Manage site issues, update their status, and remove violating content — all actions are logged automatically.",
+                  )}
             </p>
           </div>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
             <Shield className="h-3.5 w-3.5" />
-            <span>{ROLE_LABELS_AR[isSuperAdmin ? "SUPER_ADMIN" : "MODERATOR"]}</span>
+            <span>{getRoleLabel(isSuperAdmin ? "SUPER_ADMIN" : "MODERATOR", lang)}</span>
           </span>
         </div>
 
         {/* Single-Row Scrollable Accessible Tablist */}
         <div
           role="tablist"
-          aria-label="أقسام لوحة الإدارة"
+          aria-label={L("أقسام لوحة الإدارة", "Admin dashboard sections")}
           className="flex items-center border-b border-[var(--border)] overflow-x-auto px-2 sm:px-4"
         >
           {tabs.map(({ key, label, Icon, badge }) => {
@@ -376,55 +449,55 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
                       {
-                        label: "إجمالي المستخدمين",
+                        label: L("إجمالي المستخدمين", "Total users"),
                         value: kpis.totalUsers ?? 0,
                         Icon: Users,
                         targetTab: "users",
                       },
                       {
-                        label: "قيود وحظر نشط",
+                        label: L("قيود وحظر نشط", "Active restrictions & bans"),
                         value: kpis.activeRestrictionsCount ?? 0,
                         Icon: Ban,
                         targetTab: "users",
                       },
                       {
-                        label: "مشاكل قيد المراجعة",
+                        label: L("مشاكل قيد المراجعة", "Open issues"),
                         value: kpis.openIssues ?? 0,
                         Icon: Bug,
                         targetTab: "issues",
                       },
                       {
-                        label: "بلاغات قيد المراجعة",
+                        label: L("بلاغات قيد المراجعة", "Pending reports"),
                         value: kpis.pendingReports ?? 0,
                         Icon: Flag,
                         targetTab: "reports",
                       },
                       {
-                        label: "مشاكل تم حلها",
+                        label: L("مشاكل تم حلها", "Resolved issues"),
                         value: kpis.resolvedIssues ?? 0,
                         Icon: CheckCircle2,
                         targetTab: "issues",
                       },
                       {
-                        label: "المشرفون (Moderators)",
+                        label: L("المشرفون (Moderators)", "Moderators"),
                         value: kpis.moderatorsCount ?? 0,
                         Icon: Shield,
                         targetTab: "users",
                       },
                       {
-                        label: "أجهزة سبق حظر حساباتها",
+                        label: L("أجهزة سبق حظر حساباتها", "Devices with prior bans"),
                         value: kpis.devicesWithPriorBan ?? 0,
                         Icon: Smartphone,
                         targetTab: "devices",
                       },
                       {
-                        label: "أجهزة محظورة حالياً",
+                        label: L("أجهزة محظورة حالياً", "Currently banned devices"),
                         value: kpis.activeBannedDevices ?? 0,
                         Icon: ShieldAlert,
                         targetTab: "devices",
                       },
                       {
-                        label: "إجراءات آخر 24 ساعة",
+                        label: L("إجراءات آخر 24 ساعة", "Actions (last 24h)"),
                         value: kpis.recentLogs24h ?? 0,
                         Icon: Activity,
                         targetTab: "logs",
@@ -444,20 +517,25 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                   </div>
 
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/40 p-4 text-xs text-[var(--text-muted)] leading-relaxed space-y-1">
-                    <p className="font-bold text-[var(--text)]">تلميح سريع للتصفح الهادئ:</p>
+                    <p className="font-bold text-[var(--text)]">
+                      {L("تلميح سريع للتصفح الهادئ:", "Quick tip for distraction-free browsing:")}
+                    </p>
                     <p>
-                      أثناء تصفحك العادي للمجتمع أو المشاكل، لن ترى أزراراً مزعجة — فقط زر «•••» صغير على كل منشور أو مشكلة، وزر الدرع الصغير على بروفايل أي مستخدم لفتح نافذة التحكم المنظمة مباشرة.
+                      {L(
+                        "أثناء تصفحك العادي للمجتمع أو المشاكل، لن ترى أزراراً مزعجة — فقط زر «•••» صغير على كل منشور أو مشكلة، وزر الدرع الصغير على بروفايل أي مستخدم لفتح نافذة التحكم المنظمة مباشرة.",
+                        'While browsing Community or Issues normally, there are no intrusive admin buttons — just a subtle "•••" menu on each post or issue, and a shield icon on any user profile to open the moderation dialog directly.',
+                      )}
                     </p>
                   </div>
                 </>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { label: "مشاكل قيد المراجعة", value: kpis.openIssues ?? 0, Icon: Clock },
-                    { label: "بلاغات قيد المراجعة", value: kpis.pendingReports ?? 0, Icon: Flag },
-                    { label: "مشاكل تم حلها", value: kpis.resolvedIssues ?? 0, Icon: CheckCircle2 },
-                    { label: "إجمالي البوستات", value: kpis.totalPosts ?? 0, Icon: FileText },
-                    { label: "إجمالي التعليقات", value: kpis.totalComments ?? 0, Icon: Activity },
+                    { label: L("مشاكل قيد المراجعة", "Open issues"), value: kpis.openIssues ?? 0, Icon: Clock },
+                    { label: L("بلاغات قيد المراجعة", "Pending reports"), value: kpis.pendingReports ?? 0, Icon: Flag },
+                    { label: L("مشاكل تم حلها", "Resolved issues"), value: kpis.resolvedIssues ?? 0, Icon: CheckCircle2 },
+                    { label: L("إجمالي البوستات", "Total posts"), value: kpis.totalPosts ?? 0, Icon: FileText },
+                    { label: L("إجمالي التعليقات", "Total comments"), value: kpis.totalComments ?? 0, Icon: Activity },
                   ].map(({ label, value, Icon }) => (
                     <div
                       key={label}
@@ -483,17 +561,20 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                     type="search"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="ابحث بالاسم أو @username أو البريد أو رقم الهاتف…"
+                    placeholder={L(
+                      "ابحث بالاسم أو @username أو البريد أو رقم الهاتف…",
+                      "Search by name, @username, email, or phone…",
+                    )}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                   />
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {[
-                    { key: "all", label: "الكل" },
-                    { key: "restricted", label: "المحظورون والمقيّدون" },
-                    { key: "moderators", label: "المشرفون" },
-                    { key: "media_deleted", label: "محذوفون من الميديا" },
+                    { key: "all", label: L("الكل", "All") },
+                    { key: "restricted", label: L("المحظورون والمقيّدون", "Banned & Restricted") },
+                    { key: "moderators", label: L("المشرفون", "Moderators") },
+                    { key: "media_deleted", label: L("محذوفون من الميديا", "Removed from Media") },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -513,27 +594,27 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
               {usersLoading ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  جاري تحميل قائمة الحسابات…
+                  {L("جاري تحميل قائمة الحسابات…", "Loading accounts…")}
                 </div>
               ) : usersList.length === 0 ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
-                  لا توجد حسابات مطابقة للبحث.
+                  {L("لا توجد حسابات مطابقة للبحث.", "No accounts match your search.")}
                 </div>
               ) : (
                 <div
                   tabIndex={0}
                   role="region"
-                  aria-label="جدول المستخدمين والحظر"
+                  aria-label={L("جدول المستخدمين والحظر", "Users and bans table")}
                   className="overflow-x-auto rounded-2xl border border-[var(--border)]"
                 >
                   <table className="w-full text-xs border-collapse">
                     <thead>
                       <tr className="bg-[var(--bg)] border-b border-[var(--border)] text-[var(--text-muted)]">
-                        <th className="text-start py-2.5 px-3.5 font-bold">الحساب</th>
-                        <th className="text-start py-2.5 px-3 font-bold">الدور</th>
-                        <th className="text-start py-2.5 px-3 font-bold">حالة الميديا</th>
-                        <th className="text-start py-2.5 px-3 font-bold">النشاط / الأجهزة</th>
-                        <th className="text-end py-2.5 px-3.5 font-bold">التحكم</th>
+                        <th className="text-start py-2.5 px-3.5 font-bold">{L("الحساب", "Account")}</th>
+                        <th className="text-start py-2.5 px-3 font-bold">{L("الدور", "Role")}</th>
+                        <th className="text-start py-2.5 px-3 font-bold">{L("حالة الميديا", "Media status")}</th>
+                        <th className="text-start py-2.5 px-3 font-bold">{L("النشاط / الأجهزة", "Activity / Devices")}</th>
+                        <th className="text-end py-2.5 px-3.5 font-bold">{L("التحكم", "Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border)]">
@@ -568,7 +649,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                     : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
                               }`}
                             >
-                              {ROLE_LABELS_AR[u.role] || u.role}
+                              {getRoleLabel(u.role, lang)}
                             </span>
                           </td>
 
@@ -576,7 +657,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                             <div className="flex flex-wrap gap-1 max-w-[240px]">
                               {u.mediaDeletedAt && (
                                 <span className="rounded-full bg-red-500/15 text-red-600 px-2 py-0.5 text-[10px] font-bold">
-                                  محذوف من الميديا
+                                  {L("محذوف من الميديا", "Removed from Media")}
                                 </span>
                               )}
                               {u.activeRestrictions?.length > 0 ? (
@@ -585,20 +666,20 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                     key={r.id}
                                     className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold"
                                   >
-                                    {RESTRICTION_META[r.type]?.shortLabel || r.type}
+                                    {getRestrictionShortLabel(r.type)}
                                   </span>
                                 ))
                               ) : !u.mediaDeletedAt ? (
                                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-                                  سليم
+                                  {L("سليم", "Good standing")}
                                 </span>
                               ) : null}
                             </div>
                           </td>
 
                           <td className="py-3 px-3 whitespace-nowrap text-[11px] text-[var(--text-muted)] tabular-nums">
-                            {u.counts.posts} منشور · {u.counts.issues} مشكلة ·{" "}
-                            {u.counts.devices} جهاز
+                            {u.counts.posts} {L("منشور", "posts")} · {u.counts.issues}{" "}
+                            {L("مشكلة", "issues")} · {u.counts.devices} {L("جهاز", "devices")}
                           </td>
 
                           <td className="py-3 px-3.5 text-end whitespace-nowrap">
@@ -607,7 +688,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                               onClick={() => openUserModeration?.(u.id)}
                               className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--accent)] hover:text-white hover:border-[var(--accent)] px-3 py-1.5 text-xs font-semibold cursor-pointer transition"
                             >
-                              {u.isProtectedSuperAdmin ? "محمي" : "إدارة"}
+                              {u.isProtectedSuperAdmin
+                                ? L("محمي", "Protected")
+                                : L("إدارة", "Manage")}
                             </button>
                           </td>
                         </tr>
@@ -625,9 +708,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
                   {[
-                    { key: "open", label: "لم تُحل بعد" },
-                    { key: "resolved", label: "تم الحل" },
-                    { key: "all", label: "الكل" },
+                    { key: "open", label: L("لم تُحل بعد", "Open") },
+                    { key: "resolved", label: L("تم الحل", "Resolved") },
+                    { key: "all", label: L("الكل", "All") },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -647,17 +730,17 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                   href="/community/issues"
                   className="text-xs font-semibold text-[var(--accent)] hover:underline"
                 >
-                  فتح صفحة المشاكل العامة ←
+                  {L("فتح صفحة المشاكل العامة ←", "Open public Issues page →")}
                 </Link>
               </div>
 
               {issuesLoading ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  جاري تحميل المشاكل…
+                  {L("جاري تحميل المشاكل…", "Loading issues…")}
                 </div>
               ) : issuesList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
-                  لا توجد مشاكل في هذا القسم حالياً.
+                  {L("لا توجد مشاكل في هذا القسم حالياً.", "No issues in this section right now.")}
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -689,11 +772,35 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {[
-                    { key: "PENDING", label: `قيد المراجعة (${reportCounts.PENDING ?? 0})` },
-                    { key: "REVIEWED", label: `تمت المراجعة (${reportCounts.REVIEWED ?? 0})` },
-                    { key: "RESOLVED", label: `تم اتخاذ إجراء (${reportCounts.RESOLVED ?? 0})` },
-                    { key: "DISMISSED", label: `مرفوض (${reportCounts.DISMISSED ?? 0})` },
-                    { key: "all", label: "الكل" },
+                    {
+                      key: "PENDING",
+                      label: L(
+                        `قيد المراجعة (${reportCounts.PENDING ?? 0})`,
+                        `Pending (${reportCounts.PENDING ?? 0})`,
+                      ),
+                    },
+                    {
+                      key: "REVIEWED",
+                      label: L(
+                        `تمت المراجعة (${reportCounts.REVIEWED ?? 0})`,
+                        `Reviewed (${reportCounts.REVIEWED ?? 0})`,
+                      ),
+                    },
+                    {
+                      key: "RESOLVED",
+                      label: L(
+                        `تم اتخاذ إجراء (${reportCounts.RESOLVED ?? 0})`,
+                        `Action taken (${reportCounts.RESOLVED ?? 0})`,
+                      ),
+                    },
+                    {
+                      key: "DISMISSED",
+                      label: L(
+                        `مرفوض (${reportCounts.DISMISSED ?? 0})`,
+                        `Dismissed (${reportCounts.DISMISSED ?? 0})`,
+                      ),
+                    },
+                    { key: "all", label: L("الكل", "All") },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -712,9 +819,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
                 <div className="flex items-center gap-1.5">
                   {[
-                    { key: "all", label: "الكل" },
-                    { key: "COMMENT", label: "تعليقات" },
-                    { key: "POST", label: "منشورات" },
+                    { key: "all", label: L("الكل", "All") },
+                    { key: "COMMENT", label: L("تعليقات", "Comments") },
+                    { key: "POST", label: L("منشورات", "Posts") },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -734,17 +841,19 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
               {reportsLoading ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  جاري تحميل البلاغات…
+                  {L("جاري تحميل البلاغات…", "Loading reports…")}
                 </div>
               ) : reportsList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
-                  لا توجد بلاغات مطابقة للتصفية الحالية.
+                  {L(
+                    "لا توجد بلاغات مطابقة للتصفية الحالية.",
+                    "No reports match the current filter.",
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">
                   {reportsList.map((r) => {
-                    const reasonLabel =
-                      REPORT_REASON_META[r.reason]?.label || r.reason;
+                    const reasonLabel = getReportReasonLabel(r.reason);
                     const statusMeta =
                       REPORT_STATUS_META[r.status] || REPORT_STATUS_META.PENDING;
                     const isComment = r.targetType === "COMMENT";
@@ -765,7 +874,8 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap text-xs">
                                 <span className="font-bold text-[var(--text)]">
-                                  المبلّغ: {r.reporter?.name || "مستخدم"}
+                                  {L("المبلّغ:", "Reporter:")}{" "}
+                                  {r.reporter?.name || L("مستخدم", "User")}
                                 </span>
                                 {r.reporter?.username && (
                                   <span dir="ltr" className="text-[var(--text-subtle)]">
@@ -773,11 +883,15 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                   </span>
                                 )}
                                 <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold">
-                                  {isComment ? "بلاغ على تعليق" : "بلاغ على منشور"}
+                                  {isComment
+                                    ? L("بلاغ على تعليق", "Comment report")
+                                    : L("بلاغ على منشور", "Post report")}
                                 </span>
                               </div>
                               <div className="text-[11px] text-[var(--text-subtle)]">
-                                تاريخ البلاغ: {formatShortDateAr(r.createdAt)} · السبب: {reasonLabel}
+                                {L("تاريخ البلاغ:", "Reported:")}{" "}
+                                {formatShortDate(r.createdAt, isAr)} ·{" "}
+                                {L("السبب:", "Reason:")} {reasonLabel}
                               </div>
                             </div>
                           </div>
@@ -793,13 +907,15 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                     : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
                             }`}
                           >
-                            {statusMeta.label}
+                            {getReportStatusLabel(r.status)}
                           </span>
                         </div>
 
                         {r.details && (
                           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-muted)]">
-                            <span className="font-semibold text-[var(--text)]">تفاصيل البلاغ: </span>
+                            <span className="font-semibold text-[var(--text)]">
+                              {L("تفاصيل البلاغ: ", "Report details: ")}
+                            </span>
                             {r.details}
                           </div>
                         )}
@@ -807,9 +923,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-1">
                           <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-subtle)]">
                             <span>
-                              صاحب المحتوى:{" "}
+                              {L("صاحب المحتوى:", "Content author:")}{" "}
                               <strong className="text-[var(--text)]">
-                                {targetAuthor?.name || "غير متوفر"}
+                                {targetAuthor?.name || L("غير متوفر", "Unavailable")}
                               </strong>
                               {targetAuthor?.username ? ` (@${targetAuthor.username})` : ""}
                             </span>
@@ -819,12 +935,13 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
                               >
                                 <ExternalLink className="h-3 w-3" />
-                                <span>عرض</span>
+                                <span>{L("عرض", "View")}</span>
                               </Link>
                             )}
                           </div>
                           <p className="text-xs text-[var(--text)] whitespace-pre-line break-words leading-relaxed">
-                            {targetText || "المحتوى محذوف أو غير متوفر"}
+                            {targetText ||
+                              L("المحتوى محذوف أو غير متوفر", "Content deleted or unavailable")}
                           </p>
                         </div>
 
@@ -839,7 +956,10 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 [r.id]: e.target.value,
                               }))
                             }
-                            placeholder="ملاحظة المراجعة (اختياري)…"
+                            placeholder={L(
+                              "ملاحظة المراجعة (اختياري)…",
+                              "Review note (optional)…",
+                            )}
                             className="flex-1 min-w-[200px] rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs outline-none focus:border-[var(--accent)]"
                           />
 
@@ -851,7 +971,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 onClick={() => handleUpdateReportStatus(r.id, "REVIEWED")}
                                 className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer"
                               >
-                                تمت المراجعة
+                                {L("تمت المراجعة", "Mark Reviewed")}
                               </button>
                             )}
                             {r.status !== "RESOLVED" && (
@@ -861,7 +981,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 onClick={() => handleUpdateReportStatus(r.id, "RESOLVED")}
                                 className="rounded-xl bg-emerald-600 text-white px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
-                                تم الحل
+                                {L("تم الحل", "Resolve")}
                               </button>
                             )}
                             {r.status !== "DISMISSED" && (
@@ -871,7 +991,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 onClick={() => handleUpdateReportStatus(r.id, "DISMISSED")}
                                 className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer"
                               >
-                                رفض البلاغ
+                                {L("رفض البلاغ", "Dismiss")}
                               </button>
                             )}
                             {((isComment && r.comment) || (!isComment && r.post)) && (
@@ -882,7 +1002,11 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 className="inline-flex items-center gap-1 rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
                                 <Trash2 className="h-3 w-3" />
-                                <span>{isComment ? "حذف التعليق" : "حذف المنشور"}</span>
+                                <span>
+                                  {isComment
+                                    ? L("حذف التعليق", "Delete comment")
+                                    : L("حذف المنشور", "Delete post")}
+                                </span>
                               </button>
                             )}
                           </div>
@@ -890,7 +1014,8 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
                         {r.reviewedBy && (
                           <div className="text-[11px] text-[var(--text-subtle)]">
-                            آخر مراجعة بواسطة {r.reviewedBy.name} · {formatShortDateAr(r.reviewedAt)}
+                            {L("آخر مراجعة بواسطة", "Last reviewed by")} {r.reviewedBy.name} ·{" "}
+                            {formatShortDate(r.reviewedAt, isAr)}
                           </div>
                         )}
                       </div>
@@ -911,16 +1036,19 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                     type="search"
                     value={deviceSearch}
                     onChange={(e) => setDeviceSearch(e.target.value)}
-                    placeholder="ابحث بنوع الجهاز، النظام، المتصفح، اليوزر، أو IP…"
+                    placeholder={L(
+                      "ابحث بنوع الجهاز، النظام، المتصفح، اليوزر، أو IP…",
+                      "Search by device type, OS, browser, username, or IP…",
+                    )}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                   />
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {[
-                    { key: "prior_ban", label: "أجهزة لحسابات سبق حظرها" },
-                    { key: "banned", label: "الأجهزة المحظورة حالياً" },
-                    { key: "all", label: "كل الأجهزة المسجلة" },
+                    { key: "prior_ban", label: L("أجهزة لحسابات سبق حظرها", "Devices with prior bans") },
+                    { key: "banned", label: L("الأجهزة المحظورة حالياً", "Currently banned devices") },
+                    { key: "all", label: L("كل الأجهزة المسجلة", "All recorded devices") },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -940,11 +1068,14 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
               {devicesLoading ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  جاري تحميل سجل الأجهزة…
+                  {L("جاري تحميل سجل الأجهزة…", "Loading device records…")}
                 </div>
               ) : devicesList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
-                  لا توجد أجهزة مسجلة مطابقة لهذا الفلتر بعد.
+                  {L(
+                    "لا توجد أجهزة مسجلة مطابقة لهذا الفلتر بعد.",
+                    "No recorded devices match this filter yet.",
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -964,25 +1095,30 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                             </span>
                             {d.activeDeviceBan && (
                               <span className="rounded-full bg-red-500/15 text-red-600 px-2 py-0.5 text-[10px] font-bold">
-                                محظور من الميديا
+                                {L("محظور من الميديا", "Banned from Media")}
                               </span>
                             )}
                             {d.hadPriorBan && (
                               <span className="rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">
-                                سوابق حظر ({d.banCount})
+                                {L(`سوابق حظر (${d.banCount})`, `Prior bans (${d.banCount})`)}
                               </span>
                             )}
                             {d.isProtectedDevice && (
                               <span className="rounded-full bg-emerald-500/15 text-emerald-600 px-2 py-0.5 text-[10px] font-bold">
-                                جهاز سوبر أدمن محمي
+                                {L("جهاز سوبر أدمن محمي", "Protected Super Admin device")}
                               </span>
                             )}
                           </div>
 
                           <div className="text-[11px] text-[var(--text-subtle)] flex flex-wrap gap-2">
-                            <span>الموديل: {d.deviceModel}</span>
-                            <span>· IP: {d.lastIp || "—"}</span>
-                            <span>· آخر نشاط: {formatShortDateAr(d.lastSeenAt)}</span>
+                            <span>
+                              {L("الموديل:", "Model:")} {d.deviceModel}
+                            </span>
+                            <span dir="ltr">· IP: {d.lastIp || "—"}</span>
+                            <span>
+                              · {L("آخر نشاط:", "Last active:")}{" "}
+                              {formatShortDate(d.lastSeenAt, isAr)}
+                            </span>
                           </div>
 
                           {d.accounts?.length > 0 && (
@@ -1002,7 +1138,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                     </span>
                                   )}
                                   {acc.deleted && (
-                                    <span className="text-red-500 text-[10px]">(محذوف)</span>
+                                    <span className="text-red-500 text-[10px]">
+                                      {L("(محذوف)", "(deleted)")}
+                                    </span>
                                   )}
                                 </button>
                               ))}
@@ -1011,10 +1149,11 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
                           {d.activeDeviceBan?.reason && (
                             <p className="text-[11px] text-red-500">
-                              سبب الحظر: {d.activeDeviceBan.reason} (ينتهي:{" "}
+                              {L("سبب الحظر:", "Ban reason:")} {d.activeDeviceBan.reason} (
+                              {L("ينتهي:", "Expires:")}{" "}
                               {d.activeDeviceBan.expiresAt
-                                ? formatShortDateAr(d.activeDeviceBan.expiresAt)
-                                : "دائم"}
+                                ? formatShortDate(d.activeDeviceBan.expiresAt, isAr)
+                                : L("دائم", "Permanent")}
                               )
                             </p>
                           )}
@@ -1029,7 +1168,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-semibold cursor-pointer"
                           >
                             <Unlock className="h-3.5 w-3.5 text-emerald-500" />
-                            <span>فك حظر الجهاز</span>
+                            <span>{L("فك حظر الجهاز", "Unban device")}</span>
                           </button>
                         ) : (
                           <button
@@ -1038,7 +1177,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                             className="inline-flex items-center gap-1 rounded-xl bg-red-600/10 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1.5 text-xs font-semibold cursor-pointer transition"
                           >
                             <Ban className="h-3.5 w-3.5" />
-                            <span>حظر الجهاز من الميديا</span>
+                            <span>{L("حظر الجهاز من الميديا", "Ban device from Media")}</span>
                           </button>
                         )}
                       </div>
@@ -1059,7 +1198,10 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                     type="search"
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="ابحث باسم المشرف، @username، الجهاز، IP، أو المحتوى…"
+                    placeholder={L(
+                      "ابحث باسم المشرف، @username، الجهاز، IP، أو المحتوى…",
+                      "Search by moderator name, @username, device, IP, or content…",
+                    )}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                   />
                 </div>
@@ -1067,13 +1209,13 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                 <select
                   value={logActionFilter}
                   onChange={(e) => setLogActionFilter(e.target.value)}
-                  aria-label="تصفية حسب نوع الإجراء"
+                  aria-label={L("تصفية حسب نوع الإجراء", "Filter by action type")}
                   className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                 >
-                  <option value="all">جميع الإجراءات</option>
-                  {Object.entries(AUDIT_ACTION_LABELS).map(([k, label]) => (
+                  <option value="all">{L("جميع الإجراءات", "All actions")}</option>
+                  {Object.keys(AUDIT_ACTION_LABELS).map((k) => (
                     <option key={k} value={k}>
-                      {label}
+                      {getAuditActionLabel(k, lang)}
                     </option>
                   ))}
                 </select>
@@ -1081,11 +1223,14 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
 
               {logsLoading && logsList.length === 0 ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  جاري تحميل سجل الإجراءات…
+                  {L("جاري تحميل سجل الإجراءات…", "Loading audit logs…")}
                 </div>
               ) : logsList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
-                  لا توجد إجراءات مسجلة بعد. كل إجراء يقوم به أي مشرف أو سوبر أدمن سيظهر هنا تلقائياً بالتفصيل الكامل.
+                  {L(
+                    "لا توجد إجراءات مسجلة بعد. كل إجراء يقوم به أي مشرف أو سوبر أدمن سيظهر هنا تلقائياً بالتفصيل الكامل.",
+                    "No actions recorded yet. Every action performed by a Moderator or Super Admin will appear here automatically in full detail.",
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -1103,10 +1248,10 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                                 : "bg-sky-500/15 text-sky-600 dark:text-sky-400"
                             }`}
                           >
-                            {ROLE_LABELS_AR[log.actorRole] || log.actorRole}
+                            {getRoleLabel(log.actorRole, lang)}
                           </span>
                           <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
-                            {AUDIT_ACTION_LABELS[log.action] || log.action}
+                            {getAuditActionLabel(log.action, lang)}
                           </span>
                         </div>
 
@@ -1115,19 +1260,27 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                           onClick={() => setSelectedLog(log)}
                           className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition"
                         >
-                          التفاصيل الكاملة
+                          {L("التفاصيل الكاملة", "Full details")}
                         </button>
                       </div>
 
                       <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text)] font-medium">
-                        {log.sentenceAr}
+                        {formatAuditLogSentence(log, isAr, lang)}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-subtle)]">
-                        <span>الجهاز: {log.actorDeviceLabel}</span>
-                        <span>· التاريخ: {log.dateText}</span>
-                        <span>· الساعة: {log.timeText}</span>
-                        {log.actorIp && <span>· IP: {log.actorIp}</span>}
+                        <span>
+                          {L("الجهاز:", "Device:")} {log.actorDeviceLabel}
+                        </span>
+                        <span>
+                          · {L("التاريخ:", "Date:")}{" "}
+                          {formatLogDate(log.createdAt, log.dateText, isAr)}
+                        </span>
+                        <span>
+                          · {L("الساعة:", "Time:")}{" "}
+                          {formatLogTime(log.createdAt, log.timeText, isAr)}
+                        </span>
+                        {log.actorIp && <span dir="ltr">· IP: {log.actorIp}</span>}
                       </div>
                     </div>
                   ))}
@@ -1140,7 +1293,9 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                         onClick={() => void fetchMoreLogs()}
                         className="rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
                       >
-                        {logsFetchingMore ? "جاري التحميل…" : "تحميل سجلات أقدم"}
+                        {logsFetchingMore
+                          ? L("جاري التحميل…", "Loading…")
+                          : L("تحميل سجلات أقدم", "Load older logs")}
                       </button>
                     </div>
                   )}
@@ -1155,37 +1310,61 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
       <NativeDialog
         open={Boolean(selectedLog)}
         onClose={() => setSelectedLog(null)}
-        title="تفاصيل سجل الإجراء"
-        subtitle={
-          selectedLog
-            ? `${AUDIT_ACTION_LABELS[selectedLog.action] || selectedLog.action}`
-            : null
-        }
+        title={L("تفاصيل سجل الإجراء", "Audit Log Details")}
+        subtitle={selectedLog ? getAuditActionLabel(selectedLog.action, lang) : null}
         maxWidthClass="max-w-lg"
       >
         {selectedLog && (
           <div className="p-5 space-y-4 text-xs">
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-3.5 leading-relaxed font-medium text-[var(--text)]">
-              {selectedLog.sentenceAr}
+              {formatAuditLogSentence(selectedLog, isAr, lang)}
             </div>
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {[
-                { label: "المنفّذ", value: `${selectedLog.actorName}${selectedLog.actorUsername ? ` (@${selectedLog.actorUsername})` : ""}` },
-                { label: "الصلاحية", value: ROLE_LABELS_AR[selectedLog.actorRole] || selectedLog.actorRole },
-                { label: "التاريخ", value: selectedLog.dateText },
-                { label: "الساعة", value: selectedLog.timeText },
-                { label: "الجهاز", value: selectedLog.actorDeviceLabel },
-                { label: "النظام / المتصفح", value: `${selectedLog.actorOs || "—"} / ${selectedLog.actorBrowser || "—"}` },
-                { label: "عنوان IP", value: selectedLog.actorIp || "—" },
-                { label: "نوع الهدف", value: selectedLog.targetType },
-              ].map(({ label, value }) => (
+                {
+                  label: L("المنفّذ", "Actor"),
+                  value: `${selectedLog.actorName}${selectedLog.actorUsername ? ` (@${selectedLog.actorUsername})` : ""}`,
+                },
+                {
+                  label: L("الصلاحية", "Role"),
+                  value: getRoleLabel(selectedLog.actorRole, lang),
+                },
+                {
+                  label: L("التاريخ", "Date"),
+                  value: formatLogDate(selectedLog.createdAt, selectedLog.dateText, isAr),
+                },
+                {
+                  label: L("الساعة", "Time"),
+                  value: formatLogTime(selectedLog.createdAt, selectedLog.timeText, isAr),
+                },
+                {
+                  label: L("الجهاز", "Device"),
+                  value: selectedLog.actorDeviceLabel,
+                },
+                {
+                  label: L("النظام / المتصفح", "OS / Browser"),
+                  value: `${selectedLog.actorOs || "—"} / ${selectedLog.actorBrowser || "—"}`,
+                },
+                {
+                  label: L("عنوان IP", "IP address"),
+                  value: selectedLog.actorIp || "—",
+                  ltr: true,
+                },
+                {
+                  label: L("نوع الهدف", "Target type"),
+                  value: selectedLog.targetType,
+                },
+              ].map(({ label, value, ltr }) => (
                 <div
                   key={label}
                   className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/40 p-2.5"
                 >
                   <dt className="text-[10px] text-[var(--text-subtle)]">{label}</dt>
-                  <dd className="font-semibold text-[var(--text)] mt-0.5 break-words">
+                  <dd
+                    dir={ltr ? "ltr" : undefined}
+                    className="font-semibold text-[var(--text)] mt-0.5 break-words"
+                  >
                     {value}
                   </dd>
                 </div>
@@ -1195,7 +1374,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
             {selectedLog.targetSummary && (
               <div className="space-y-1">
                 <div className="text-[11px] font-bold text-[var(--text-muted)]">
-                  ملخص المحتوى / الهدف
+                  {L("ملخص المحتوى / الهدف", "Content / Target summary")}
                 </div>
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 whitespace-pre-wrap break-words">
                   {selectedLog.targetSummary}
@@ -1206,7 +1385,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
             {selectedLog.detailsJson && Object.keys(selectedLog.detailsJson).length > 0 && (
               <div className="space-y-1">
                 <div className="text-[11px] font-bold text-[var(--text-muted)]">
-                  بيانات إضافية مسجّلة
+                  {L("بيانات إضافية مسجّلة", "Additional recorded metadata")}
                 </div>
                 <pre
                   dir="ltr"
@@ -1220,7 +1399,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
             {selectedLog.actorUserAgent && (
               <div className="space-y-1">
                 <div className="text-[11px] font-bold text-[var(--text-muted)]">
-                  User-Agent الكامل
+                  {L("User-Agent الكامل", "Full User-Agent")}
                 </div>
                 <div
                   dir="ltr"

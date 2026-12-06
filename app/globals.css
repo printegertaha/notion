@@ -752,3 +752,37 @@ dialog.nosha-dialog::backdrop {
     grid-area: 1 / 1 / 2 / 2;
   }
 }
+
+/* Focused stacked modal backdrop (completely obscures underlying modal to avoid distraction) */
+dialog.nosha-dialog-focus::backdrop {
+  background: rgba(8, 8, 12, 0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Top-layer manual popover for background publish failure alerts (always above <dialog> modals) */
+.nosha-toast-layer[popover] {
+  position: fixed;
+  inset-block-start: 1rem;
+  inset-inline: 1rem;
+  inset-block-end: auto;
+  margin-inline: auto;
+  margin-block: 0;
+  width: fit-content;
+  max-width: min(30rem, calc(100vw - 2rem));
+  background: transparent;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  color: var(--text);
+}
+
+/* Auto-growing comment/reply textarea up to configured line limit, then vertical scroll */
+.mention-autogrow-textarea {
+  field-sizing: content;
+  height: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  min-block-size: calc(var(--mt-min-lines, 1) * 1lh + var(--mt-pad-y, 0.5rem));
+  max-block-size: calc(var(--mt-max-lines, 5) * 1lh + var(--mt-pad-y, 0.5rem));
+}

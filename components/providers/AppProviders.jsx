@@ -271,7 +271,13 @@ export default function AppProviders({
   useEffect(() => {
     const unsub = syncEngine.subscribe((snap) => {
       setYellowDotVisible(Boolean(snap.yellowDotVisible));
-      if (snap.event?.type === "conflict" && user?.id) {
+      const evType = snap.event?.type;
+      if (
+        (evType === "conflict" ||
+          evType === "conflict_resolved" ||
+          evType === "bootstrapped") &&
+        user?.id
+      ) {
         refreshConflicts(user.id);
       }
     });
@@ -305,6 +311,27 @@ export default function AppProviders({
     const onKeyDown = (e) => {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) {
+        if (e.altKey && !e.shiftKey && !e.repeat) {
+          // Alt + 8 -> Toggle Language (ar <-> en)
+          if (e.code === "Digit8" || e.code === "Numpad8") {
+            e.preventDefault();
+            setLang(langRef.current === "ar" ? "en" : "ar");
+            return;
+          }
+          // Alt + 9 -> Toggle Theme (dark <-> light)
+          if (e.code === "Digit9" || e.code === "Numpad9") {
+            e.preventDefault();
+            const currentTheme = themeRef.current;
+            const isCurrentlyDark =
+              currentTheme === "dark" ||
+              (currentTheme === "system" &&
+                typeof window !== "undefined" &&
+                window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+            setTheme(isCurrentlyDark ? "light" : "dark");
+            return;
+          }
+        }
+
         if (e.code === "Escape" && popupStack.length > 0) {
           const blockingOverlay = document.querySelector(
             '[role="dialog"][aria-modal="true"], [role="listbox"], .nosha-block-menu-popup, [popover]:popover-open',
@@ -382,7 +409,7 @@ export default function AppProviders({
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [closeTopPopup, popupStack.length, user?.id]);
+  }, [closeTopPopup, popupStack.length, setLang, setTheme, user?.id]);
 
   const openPopup = useCallback((popupMeta) => {
     const nextZ = ++popupZCounterRef.current;

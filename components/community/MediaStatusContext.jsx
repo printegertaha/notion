@@ -7,6 +7,11 @@ const MediaStatusContext = createContext({
   isLoading: false,
   refetch: () => {},
   openUserModeration: null,
+  registerHomeResetHandler: null,
+  publishCommentInBackground: null,
+  getPendingComments: () => [],
+  commentFailureAlerts: [],
+  dismissCommentFailureAlert: () => {},
 });
 
 export function MediaStatusProvider({ value, children }) {

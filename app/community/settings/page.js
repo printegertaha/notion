@@ -17,20 +17,26 @@ import { syncEngine } from "@/lib/local/syncEngine.js";
 const PRIVACY_OPTIONS = [
   {
     key: "PUBLIC",
-    title: "ملف عام",
-    desc: "يمكن للجميع البحث عنك وتصفح ملخصاتك العامة ومتابعتك فوراً.",
+    titleAr: "ملف عام",
+    titleEn: "Public profile",
+    descAr: "يمكن للجميع البحث عنك وتصفح ملخصاتك العامة ومتابعتك فوراً.",
+    descEn: "Anyone can find you in search, browse your public summaries, and follow you right away.",
     Icon: Globe,
   },
   {
     key: "PRIVATE",
-    title: "ملف خاص بموافقة",
-    desc: "يظهر حسابك في البحث لكن محتواك لا يراه إلا من تقبل طلب متابعتهم.",
+    titleAr: "ملف خاص بموافقة",
+    titleEn: "Private profile (approval required)",
+    descAr: "يظهر حسابك في البحث لكن محتواك لا يراه إلا من تقبل طلب متابعتهم.",
+    descEn: "Your account appears in search, but only approved followers can view your content.",
     Icon: Lock,
   },
   {
     key: "SOLO",
-    title: "وضع المذاكرة فقط",
-    desc: "مخفي تماماً عن المجتمع والبحث؛ روابط المشاركة المباشرة فقط تعمل.",
+    titleAr: "وضع المذاكرة فقط",
+    titleEn: "Study-only mode",
+    descAr: "مخفي تماماً عن المجتمع والبحث؛ روابط المشاركة المباشرة فقط تعمل.",
+    descEn: "Completely hidden from the community and search; only direct share links work.",
     Icon: EyeOff,
   },
 ];
@@ -40,7 +46,9 @@ const PRIVACY_OPTIONS = [
  * Clean grouped rows inside a single Threads column (no noisy scattered boxes).
  */
 export default function CommunitySettingsPage() {
-  const { user, authReady, refreshUser } = useApp();
+  const { user, authReady, refreshUser, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
@@ -104,12 +112,12 @@ export default function CommunitySettingsPage() {
   if (authReady && !user) {
     return (
       <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
-        <p className="text-sm font-semibold">سجّل دخولك لضبط إعدادات المجتمع</p>
+        <p className="text-sm font-semibold">{L("سجّل دخولك لضبط إعدادات المجتمع", "Sign in to manage community settings")}</p>
         <Link
           href="/login?next=/community/settings"
           className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-4 py-2 text-xs font-semibold"
         >
-          تسجيل الدخول
+          {L("تسجيل الدخول", "Sign in")}
         </Link>
       </div>
     );
@@ -131,10 +139,10 @@ export default function CommunitySettingsPage() {
       if (res.ok) {
         const json = await res.json();
         await refreshUser(json.user);
-        setStatusMsg("تم تحديث الصورة الشخصية.");
+        setStatusMsg(L("تم تحديث الصورة الشخصية.", "Profile photo updated."));
       }
     } catch (err) {
-      setErrorMsg(err?.message || "تعذّر رفع الصورة.");
+      setErrorMsg(err?.message || L("تعذّر رفع الصورة.", "Failed to upload photo."));
     } finally {
       setUploadingPhoto(false);
     }
@@ -161,16 +169,16 @@ export default function CommunitySettingsPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "USERNAME_TAKEN") {
-          setErrorMsg("هذا المعرّف محجوز بالفعل، جرّب اسماً آخر.");
+          setErrorMsg(L("هذا المعرّف محجوز بالفعل، جرّب اسماً آخر.", "This username is already taken. Try another one."));
         } else if (json.error === "INVALID_USERNAME") {
-          setErrorMsg("استخدم 3 إلى 24 حرفاً إنجليزياً صغيراً أو أرقام أو _.");
+          setErrorMsg(L("استخدم 3 إلى 24 حرفاً إنجليزياً صغيراً أو أرقام أو _.", "Use 3 to 24 lowercase English letters, numbers, or _."));
         } else {
-          setErrorMsg("تعذّر حفظ التغييرات.");
+          setErrorMsg(L("تعذّر حفظ التغييرات.", "Failed to save changes."));
         }
         return;
       }
       await refreshUser(json.user);
-      setStatusMsg("تم حفظ التغييرات بنجاح.");
+      setStatusMsg(L("تم حفظ التغييرات بنجاح.", "Changes saved successfully."));
     } finally {
       setSaving(false);
     }
@@ -184,19 +192,19 @@ export default function CommunitySettingsPage() {
       {/* Privacy Section — Threads Clean Grouped Radio Rows */}
       <section className="p-6 border-b border-[var(--border)] space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">الخصوصية والظهور</h2>
+          <h2 className="text-sm font-bold">{L("الخصوصية والظهور", "Privacy & Visibility")}</h2>
           {user?.username && (
             <Link
               href={`/community/u/${encodeURIComponent(user.username)}`}
               className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
             >
-              عرض الملف الشخصي ←
+              {L("عرض الملف الشخصي ←", "View profile →")}
             </Link>
           )}
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden bg-[var(--bg)]/40">
-          {PRIVACY_OPTIONS.map(({ key, title, desc, Icon }) => {
+          {PRIVACY_OPTIONS.map(({ key, titleAr, titleEn, descAr, descEn, Icon }) => {
             const selected = accountPrivacy === key;
             return (
               <button
@@ -211,9 +219,9 @@ export default function CommunitySettingsPage() {
                   }`}
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="text-[13.5px] font-semibold">{title}</div>
+                  <div className="text-[13.5px] font-semibold">{L(titleAr, titleEn)}</div>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
-                    {desc}
+                    {L(descAr, descEn)}
                   </p>
                 </div>
                 <span
@@ -232,19 +240,22 @@ export default function CommunitySettingsPage() {
 
         {user?.accountPrivacy === "PRIVATE" && accountPrivacy === "PUBLIC" && (
           <p className="text-[11px] text-[var(--text-muted)]">
-            ملاحظة: عند التحويل إلى «ملف عام» سيتم قبول جميع طلبات المتابعة المعلقة تلقائياً.
+            {L(
+              "ملاحظة: عند التحويل إلى «ملف عام» سيتم قبول جميع طلبات المتابعة المعلقة تلقائياً.",
+              'Note: Switching to "Public profile" will automatically accept all pending follow requests.',
+            )}
           </p>
         )}
       </section>
 
       {/* Profile Identity Section — Threads Clean Inline Fields */}
       <section className="p-6 space-y-5">
-        <h2 className="text-sm font-bold">بيانات الملف الشخصي</h2>
+        <h2 className="text-sm font-bold">{L("بيانات الملف الشخصي", "Profile Details")}</h2>
 
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border)]">
           <div className="flex-1 space-y-1">
             <label className="block text-xs font-semibold text-[var(--text-muted)]">
-              الاسم الظاهر
+              {L("الاسم الظاهر", "Display Name")}
             </label>
             <input
               type="text"
@@ -267,7 +278,7 @@ export default function CommunitySettingsPage() {
               type="button"
               disabled={uploadingPhoto}
               onClick={() => fileInputRef.current?.click()}
-              title="تغيير الصورة الشخصية"
+              title={L("تغيير الصورة الشخصية", "Change profile photo")}
               className="relative rounded-full group cursor-pointer block"
             >
               <CommunityAvatar user={user} size={56} />
@@ -281,21 +292,21 @@ export default function CommunitySettingsPage() {
         <div className="pb-4 border-b border-[var(--border)] space-y-1">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-[var(--text-muted)]">
-              اسم المستخدم
+              {L("اسم المستخدم", "Username")}
             </label>
             {usernameStatus === "checking" && (
-              <span className="text-[11px] text-[var(--text-muted)]">جاري التحقق…</span>
+              <span className="text-[11px] text-[var(--text-muted)]">{L("جاري التحقق…", "Checking…")}</span>
             )}
             {usernameStatus === "available" && (
               <span className="text-[11px] text-emerald-500 inline-flex items-center gap-0.5">
-                <Check className="h-3 w-3" /> متاح
+                <Check className="h-3 w-3" /> {L("متاح", "Available")}
               </span>
             )}
             {usernameStatus === "taken" && (
-              <span className="text-[11px] text-red-500">مستخدم بالفعل</span>
+              <span className="text-[11px] text-red-500">{L("مستخدم بالفعل", "Already taken")}</span>
             )}
             {usernameStatus === "invalid" && (
-              <span className="text-[11px] text-red-500">3-24 حرف إنجليزي/أرقام/_</span>
+              <span className="text-[11px] text-red-500">{L("3-24 حرف إنجليزي/أرقام/_", "3–24 letters, numbers, or _")}</span>
             )}
           </div>
           <div dir="ltr" className="flex items-center gap-0.5 text-sm">
@@ -321,7 +332,7 @@ export default function CommunitySettingsPage() {
         <div className="space-y-1">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-[var(--text-muted)]">
-              النبذة التعريفية
+              {L("النبذة التعريفية", "Bio")}
             </label>
             <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
               {bio.length}/240
@@ -332,7 +343,7 @@ export default function CommunitySettingsPage() {
             maxLength={240}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            placeholder="+ أضف نبذة مختصرة عن تخصصك أو اهتماماتك…"
+            placeholder={L("+ أضف نبذة مختصرة عن تخصصك أو اهتماماتك…", "+ Add a short bio about your studies or interests…")}
             className="w-full bg-transparent text-sm outline-none resize-none placeholder:text-[var(--text-subtle)]"
           />
         </div>
@@ -353,7 +364,7 @@ export default function CommunitySettingsPage() {
           disabled={saving || usernameStatus === "taken" || usernameStatus === "invalid"}
           className="w-full rounded-xl bg-[var(--text)] text-[var(--bg)] py-2.5 text-sm font-bold hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
         >
-          {saving ? "جاري الحفظ…" : "حفظ التغييرات"}
+          {saving ? L("جاري الحفظ…", "Saving…") : L("حفظ التغييرات", "Save changes")}
         </button>
       </section>
     </form>

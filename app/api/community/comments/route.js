@@ -160,6 +160,12 @@ export async function POST(request) {
         issueId: true,
         parentId: true,
         authorId: true,
+        parent: {
+          select: {
+            id: true,
+            parentId: true,
+          },
+        },
       },
     });
     if (!parentComment) {
@@ -177,8 +183,12 @@ export async function POST(request) {
         { status: 400, headers: NO_STORE_HEADERS },
       );
     }
-    // 1-level threading: replies to a reply attach to the root thread comment
-    effectiveParentId = parentComment.parentId || parentComment.id;
+    // 2-level threading: root -> depth-1 reply -> depth-2 reply (replies to depth-2 stay at depth 2)
+    if (!parentComment.parentId || !parentComment.parent?.parentId) {
+      effectiveParentId = parentComment.id;
+    } else {
+      effectiveParentId = parentComment.parentId;
+    }
   }
 
   const created = await prisma.$transaction(async (tx) => {

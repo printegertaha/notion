@@ -374,7 +374,7 @@ export default function BlockControls({
         targetIds,
         clonedNodes,
       );
-      editor.commands.setContent(nextDoc, false);
+      editor.commands.setContent(nextDoc, { emitUpdate: false });
       await onPersistDoc?.(nextDoc);
       closeMenu();
       setSelectedIds(insertedIds);
@@ -387,7 +387,7 @@ export default function BlockControls({
       if (!editor || !targetIds?.length) return;
       const json = editor.getJSON();
       const nextDoc = removeBlockIdsFromDoc(json, targetIds);
-      editor.commands.setContent(nextDoc, false);
+      editor.commands.setContent(nextDoc, { emitUpdate: false });
       await onPersistDoc?.(nextDoc);
       closeMenu();
       setSelectedIds([]);
@@ -408,7 +408,7 @@ export default function BlockControls({
       );
       if (!changed) return;
       const nextDoc = { type: "doc", content };
-      editor.commands.setContent(nextDoc, false);
+      editor.commands.setContent(nextDoc, { emitUpdate: false });
       await onPersistDoc?.(nextDoc);
       if (keepSelection) {
         const movedIds = movedIndices
@@ -534,7 +534,7 @@ export default function BlockControls({
           selectedIds: selectedIdsRef.current,
           nodes: pasted.nodes,
         });
-        editor.commands.setContent(nextDoc, false);
+        editor.commands.setContent(nextDoc, { emitUpdate: false });
         await onPersistDoc?.(nextDoc);
 
         setSelectedIds(insertedIds);
@@ -990,7 +990,7 @@ export default function BlockControls({
           ? outdentBlockIds(json, curSel)
           : indentBlockIds(json, curSel);
         if (result.movedIds.length > 0) {
-          editor.commands.setContent(result.doc, false);
+          editor.commands.setContent(result.doc, { emitUpdate: false });
           void onPersistDoc?.(result.doc);
           setSelectedIds(result.movedIds);
         }
@@ -1539,7 +1539,7 @@ export default function BlockControls({
 
       const json = editor.getJSON();
       const nextDoc = attachPopupIdToBlock(json, blockId, popupId);
-      editor.commands.setContent(nextDoc, false);
+      editor.commands.setContent(nextDoc, { emitUpdate: false });
       await onPersistDoc?.(nextDoc);
 
       await syncEngine.enqueueOp(user.id, {
@@ -1864,7 +1864,7 @@ export default function BlockControls({
       }
     }
 
-    editor.commands.setContent(nextSourceDoc, false);
+    editor.commands.setContent(nextSourceDoc, { emitUpdate: false });
     await onPersistDoc?.(nextSourceDoc);
 
     await syncEngine.enqueueOp(user.id, {
@@ -1899,7 +1899,7 @@ export default function BlockControls({
         return nextNode;
       });
     const nextDoc = { type: "doc", content: mapRecursive(json.content || []) };
-    editor.commands.setContent(nextDoc, false);
+    editor.commands.setContent(nextDoc, { emitUpdate: false });
     onPersistDoc?.(nextDoc);
   }
 
@@ -1910,7 +1910,7 @@ export default function BlockControls({
       return convertBlockNodeType(n, targetType, extraAttrs);
     });
     const nextDoc = { type: "doc", content: nextContent };
-    editor.commands.setContent(nextDoc, false);
+    editor.commands.setContent(nextDoc, { emitUpdate: false });
     onPersistDoc?.(nextDoc);
     closeMenu();
   }

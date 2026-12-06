@@ -38,14 +38,37 @@ function FeedSkeleton() {
  * Threads.com-style Main Community Feed inside the single elevated Threads column.
  */
 export default function CommunityFeedClient() {
-  const { user } = useApp();
-  const { status: mediaStatus } = useMediaStatus();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+  const { status: mediaStatus, registerHomeResetHandler } = useMediaStatus();
   const queryClient = useQueryClient();
   const canPost = mediaStatus ? mediaStatus.canPost !== false : true;
   const [sort, setSort] = useState("latest");
   const [composerOpen, setComposerOpen] = useState(false);
   const [cachedFirstPage, setCachedFirstPage] = useState(null);
   const sentinelRef = useRef(null);
+  const sortRef = useRef(sort);
+
+  useEffect(() => {
+    sortRef.current = sort;
+  }, [sort]);
+
+  useEffect(() => {
+    if (!registerHomeResetHandler) return undefined;
+    return registerHomeResetHandler(() => {
+      if (sortRef.current !== "latest") {
+        setSort("latest");
+        return { instantScroll: true };
+      }
+      if (typeof window !== "undefined" && window.scrollY <= 4) {
+        void queryClient.invalidateQueries({
+          queryKey: communityQueryKeys.feed("latest"),
+        });
+      }
+      return { instantScroll: false };
+    });
+  }, [queryClient, registerHomeResetHandler]);
 
   const cacheKey = `feed:${sort}`;
 
@@ -141,9 +164,9 @@ export default function CommunityFeedClient() {
         {/* Threads Underline Sort Tabs */}
         <div className="grid grid-cols-3 border-b border-[var(--border)]">
           {[
-            { key: "latest", label: "الأحدث" },
-            { key: "top", label: "الأعلى تقييمًا" },
-            { key: "following", label: "المتابَعون" },
+            { key: "latest", label: L("الأحدث", "Latest") },
+            { key: "top", label: L("الأعلى تقييمًا", "Top Rated") },
+            { key: "following", label: L("المتابَعون", "Following") },
           ].map(({ key, label }) => {
             const active = sort === key;
             return (
@@ -178,16 +201,22 @@ export default function CommunityFeedClient() {
             <div className="flex items-center gap-3 min-w-0">
               <CommunityAvatar user={user} size={36} />
               <span className="text-sm text-[var(--text-subtle)] truncate">
-                شارك ملخصاً من نوشه أو فكرة جديدة…
+                {L(
+                  "شارك ملخصاً من نوشه أو فكرة جديدة…",
+                  "Share a Nosha summary or a new idea…",
+                )}
               </span>
             </div>
             <span className="shrink-0 rounded-xl border border-[var(--border)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)]">
-              نشر
+              {L("نشر", "Post")}
             </span>
           </div>
         ) : user && !canPost && !mediaStatus?.readOnly ? (
           <div className="px-5 py-3 border-b border-[var(--border)] bg-amber-500/8 text-xs text-amber-700 dark:text-amber-400">
-            حسابك محظور مؤقتاً من رفع بوستات جديدة في المجتمع. يمكنك التصفح بشكل طبيعي.
+            {L(
+              "حسابك محظور مؤقتاً من رفع بوستات جديدة في المجتمع. يمكنك التصفح بشكل طبيعي.",
+              "Your account is temporarily banned from publishing new community posts. You can still browse normally.",
+            )}
           </div>
         ) : null}
 
@@ -196,28 +225,39 @@ export default function CommunityFeedClient() {
           <FeedSkeleton />
         ) : sort === "following" && !user ? (
           <div className="p-12 text-center space-y-3">
-            <p className="text-sm font-semibold">سجّل دخولك لمتابعة أصدقائك</p>
+            <p className="text-sm font-semibold">
+              {L("سجّل دخولك لمتابعة أصدقائك", "Sign in to follow your friends")}
+            </p>
             <p className="text-xs text-[var(--text-muted)]">
-              عند متابعة أي شخص، ستظهر هنا كل ملفاته وبوستاته الجديدة فور نشرها.
+              {L(
+                "عند متابعة أي شخص، ستظهر هنا كل ملفاته وبوستاته الجديدة فور نشرها.",
+                "When you follow someone, all their new files and posts will appear here as soon as they are published.",
+              )}
             </p>
             <Link
               href="/login?next=/community"
               className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-4 py-2 text-xs font-semibold"
             >
-              تسجيل الدخول
+              {L("تسجيل الدخول", "Sign in")}
             </Link>
           </div>
         ) : posts.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <p className="text-sm font-semibold">
               {sort === "following"
-                ? "لا توجد منشورات من المتابَعين بعد"
-                : "لا توجد منشورات عامة بعد"}
+                ? L("لا توجد منشورات من المتابَعين بعد", "No posts from people you follow yet")
+                : L("لا توجد منشورات عامة بعد", "No public posts yet")}
             </p>
             <p className="text-xs text-[var(--text-muted)]">
               {sort === "following"
-                ? "ابحث عن أصدقائك وتابعهم لتصلك ملخصاتهم الجديدة هنا."
-                : "كن أول من يشارك ملخصاً أو نصيحة مذاكرة مع مجتمع نوشه!"}
+                ? L(
+                    "ابحث عن أصدقائك وتابعهم لتصلك ملخصاتهم الجديدة هنا.",
+                    "Search for your friends and follow them to see their new summaries here.",
+                  )
+                : L(
+                    "كن أول من يشارك ملخصاً أو نصيحة مذاكرة مع مجتمع نوشه!",
+                    "Be the first to share a summary or study tip with the Nosha community!",
+                  )}
             </p>
           </div>
         ) : (
@@ -236,7 +276,7 @@ export default function CommunityFeedClient() {
         <div ref={sentinelRef} className="py-4 text-center">
           {isFetchingNextPage && (
             <span className="text-xs text-[var(--text-muted)]">
-              جاري تحميل المزيد…
+              {L("جاري تحميل المزيد…", "Loading more…")}
             </span>
           )}
         </div>

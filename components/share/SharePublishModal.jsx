@@ -30,7 +30,9 @@ export default function SharePublishModal({
   targetType = "PAGE",
   blockId = null,
 }) {
-  const { user, refreshUser } = useApp();
+  const { user, refreshUser, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,7 +93,7 @@ export default function SharePublishModal({
           );
           if (linkedPost) {
             setCaption(linkedPost.caption || "");
-            setTagsText((linkedPost.tags || []).join("، "));
+            setTagsText((linkedPost.tags || []).join(", "));
           }
         } else {
           setActiveLink(null);
@@ -181,9 +183,19 @@ export default function SharePublishModal({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "ACCOUNT_IS_SOLO") {
-          setErrorMsg("حسابك حالياً في وضع «مذاكرة فقط». فعّل الحساب للمجتمع أولاً لنشر الملفات العامة.");
+          setErrorMsg(
+            L(
+              "حسابك حالياً في وضع «مذاكرة فقط». فعّل الحساب للمجتمع أولاً لنشر الملفات العامة.",
+              "Your account is currently in Study Only mode. Enable Community access first to publish public files.",
+            ),
+          );
         } else {
-          setErrorMsg("تعذّر حفظ إعدادات المشاركة. تأكد من اتصالك بالإنترنت ومزامنة الصفحة.");
+          setErrorMsg(
+            L(
+              "تعذّر حفظ إعدادات المشاركة. تأكد من اتصالك بالإنترنت ومزامنة الصفحة.",
+              "Couldn't save share settings. Check your internet connection and page sync.",
+            ),
+          );
         }
         return;
       }
@@ -191,13 +203,13 @@ export default function SharePublishModal({
       setPrivacy(json.shareLink.isActive ? json.shareLink.privacy : "PRIVATE");
       setStatusMsg(
         publishToCommunity
-          ? "تم نشر الملف في مجتمع نوشه بنجاح!"
+          ? L("تم نشر الملف في مجتمع نوشه بنجاح!", "Published to Nosha Community successfully!")
           : json.shareLink.isActive
-            ? "تم تجهيز رابط المشاركة بنجاح."
-            : "تم إرجاع الملف للوضع الخاص.",
+            ? L("تم تجهيز رابط المشاركة بنجاح.", "Share link is ready.")
+            : L("تم إرجاع الملف للوضع الخاص.", "File set back to private."),
       );
     } catch {
-      setErrorMsg("تعذّر الاتصال بالخادم.");
+      setErrorMsg(L("تعذّر الاتصال بالخادم.", "Couldn't connect to the server."));
     } finally {
       setSaving(false);
     }
@@ -236,7 +248,12 @@ export default function SharePublishModal({
       });
       if (res.ok) {
         await refreshUser();
-        setStatusMsg("تم تفعيل حسابك للمجتمع (عام). يمكنك النشر الآن!");
+        setStatusMsg(
+          L(
+            "تم تفعيل حسابك للمجتمع (عام). يمكنك النشر الآن!",
+            "Your account is now public for the community. You can publish now!",
+          ),
+        );
       }
     } finally {
       setSwitchingPrivacy(false);
@@ -252,7 +269,9 @@ export default function SharePublishModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipientId: friendUser.id,
-          body: `أرسلت لك ${targetType === "BLOCK" ? "مقطعًا" : "ملفًا"} من نوشه: ${titleOverride || pageTitle || "ملف مشترك"}`,
+          body: isAr
+            ? `أرسلت لك ${targetType === "BLOCK" ? "مقطعًا" : "ملفًا"} من نوشه: ${titleOverride || pageTitle || "ملف مشترك"}`
+            : `Shared a ${targetType === "BLOCK" ? "section" : "file"} from Nosha: ${titleOverride || pageTitle || "Shared file"}`,
           shareLinkId: activeLink.id,
         }),
       });
@@ -262,8 +281,11 @@ export default function SharePublishModal({
         const json = await res.json().catch(() => ({}));
         setErrorMsg(
           json.error === "FOLLOW_REQUIRED"
-            ? "هذا المستخدم حسابه خاص — يجب متابعته أولاً قبل مراسلته."
-            : "تعذّر إرسال الرابط لهذا المستخدم.",
+            ? L(
+                "هذا المستخدم حسابه خاص — يجب متابعته أولاً قبل مراسلته.",
+                "This user has a private account — you must follow them first to send a message.",
+              )
+            : L("تعذّر إرسال الرابط لهذا المستخدم.", "Couldn't send the link to this user."),
         );
       }
     } finally {
@@ -279,7 +301,7 @@ export default function SharePublishModal({
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div
-        dir="rtl"
+        dir={isAr ? "rtl" : "ltr"}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-xl max-h-[88vh] rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl flex flex-col overflow-hidden"
       >
@@ -288,17 +310,17 @@ export default function SharePublishModal({
           <div>
             <h2 className="text-base font-bold">
               {targetType === "BLOCK"
-                ? "مشاركة هذا الجزء كملف مستقل"
-                : "مشاركة ونشر الصفحة"}
+                ? L("مشاركة هذا الجزء كملف مستقل", "Share this section as a standalone file")
+                : L("مشاركة ونشر الصفحة", "Share & publish page")}
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate max-w-md">
-              {titleOverride || pageTitle || "بدون عنوان"}
+              {titleOverride || pageTitle || L("بدون عنوان", "Untitled")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={L("إغلاق", "Close")}
             className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -308,7 +330,7 @@ export default function SharePublishModal({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {loading ? (
             <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-              جاري تحميل إعدادات المشاركة…
+              {L("جاري تحميل إعدادات المشاركة…", "Loading share settings…")}
             </div>
           ) : (
             <>
@@ -316,13 +338,13 @@ export default function SharePublishModal({
               {targetType === "BLOCK" && (
                 <div>
                   <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                    عنوان المقطع المستقل (اختياري)
+                    {L("عنوان المقطع المستقل (اختياري)", "Standalone section title (optional)")}
                   </label>
                   <input
                     type="text"
                     value={titleOverride}
                     onChange={(e) => setTitleOverride(e.target.value)}
-                    placeholder="مثال: ملخص قوانين الفصل الثالث"
+                    placeholder={L("مثال: ملخص قوانين الفصل الثالث", "e.g., Chapter 3 Formulas Summary")}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
                   />
                 </div>
@@ -333,20 +355,20 @@ export default function SharePublishModal({
                 {[
                   {
                     key: "PRIVATE",
-                    label: "خاص",
-                    desc: "لك وحدك داخل مساحتك",
+                    label: L("خاص", "Private"),
+                    desc: L("لك وحدك داخل مساحتك", "Only visible to you in your workspace"),
                     Icon: Lock,
                   },
                   {
                     key: "UNLISTED_LINK",
-                    label: "بالرابط فقط",
-                    desc: "لأي شخص لديه الرابط المباشر",
+                    label: L("بالرابط فقط", "Anyone with link"),
+                    desc: L("لأي شخص لديه الرابط المباشر", "Anyone who has the direct link"),
                     Icon: Link2,
                   },
                   {
                     key: "PUBLIC",
-                    label: "نشر للمجتمع",
-                    desc: "يظهر في مجتمع نوشه وبروفايلك",
+                    label: L("نشر للمجتمع", "Publish to Community"),
+                    desc: L("يظهر في مجتمع نوشه وبروفايلك", "Visible in Nosha Community & your profile"),
                     Icon: Globe,
                   },
                 ].map(({ key, label, desc, Icon }) => {
@@ -381,10 +403,13 @@ export default function SharePublishModal({
                 <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5">
                   <div>
                     <div className="text-xs font-semibold">
-                      السماح بالنسخ إلى مساحة الآخرين
+                      {L("السماح بالنسخ إلى مساحة الآخرين", "Allow duplicating to others' workspace")}
                     </div>
                     <div className="text-[11px] text-[var(--text-muted)]">
-                      يمكن للقارئ أخذ نسخة مستقلة للتعديل عليها في نوشه
+                      {L(
+                        "يمكن للقارئ أخذ نسخة مستقلة للتعديل عليها في نوشه",
+                        "Readers can make an independent copy to edit in Nosha",
+                      )}
                     </div>
                   </div>
                   <button
@@ -411,10 +436,16 @@ export default function SharePublishModal({
                       <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                       <div className="flex-1 text-xs space-y-2">
                         <p className="font-medium text-[var(--text)]">
-                          حسابك حالياً في وضع «مذاكرة فقط» (مخفي عن المجتمع)
+                          {L(
+                            "حسابك حالياً في وضع «مذاكرة فقط» (مخفي عن المجتمع)",
+                            "Your account is currently in Study Only mode (hidden from community)",
+                          )}
                         </p>
                         <p className="text-[var(--text-muted)]">
-                          لتتمكن من النشر في مجتمع نوشه، حوّل خصوصية حسابك إلى «عام» أو «خاص بمتابعة».
+                          {L(
+                            "لتتمكن من النشر في مجتمع نوشه، حوّل خصوصية حسابك إلى «عام» أو «خاص بمتابعة».",
+                            "To publish to Nosha Community, switch your account privacy to Public or Private with Followers.",
+                          )}
                         </p>
                         <button
                           type="button"
@@ -422,7 +453,9 @@ export default function SharePublishModal({
                           onClick={handleQuickSwitchToPublic}
                           className="rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
                         >
-                          {switchingPrivacy ? "جاري التفعيل…" : "تفعيل الحساب للمجتمع الآن"}
+                          {switchingPrivacy
+                            ? L("جاري التفعيل…", "Enabling…")
+                            : L("تفعيل الحساب للمجتمع الآن", "Enable Community account now")}
                         </button>
                       </div>
                     </div>
@@ -430,26 +463,29 @@ export default function SharePublishModal({
 
                   <div>
                     <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      وصف مختصر للمنشور في المجتمع
+                      {L("وصف مختصر للمنشور في المجتمع", "Short description for the community post")}
                     </label>
                     <textarea
                       rows={2}
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
-                      placeholder="اكتب نبذة سريعة تشرح فائدة هذا الملف للطلاب…"
+                      placeholder={L(
+                        "اكتب نبذة سريعة تشرح فائدة هذا الملف للطلاب…",
+                        "Write a brief note explaining how this file helps students…",
+                      )}
                       className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)] resize-none"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      وسوم المادة (مفصولة بفاصلة)
+                      {L("وسوم المادة (مفصولة بفاصلة)", "Subject tags (comma-separated)")}
                     </label>
                     <input
                       type="text"
                       value={tagsText}
                       onChange={(e) => setTagsText(e.target.value)}
-                      placeholder="فيزياء، ثانوية، ملخصات"
+                      placeholder={L("فيزياء، ثانوية، ملخصات", "physics, highschool, summary")}
                       className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                     />
                   </div>
@@ -458,14 +494,14 @@ export default function SharePublishModal({
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]">
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>معاينة شكل البوست في المجتمع</span>
+                      <span>{L("معاينة شكل البوست في المجتمع", "Community post preview")}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <CommunityAvatar user={user} size={28} />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate">{user?.name}</div>
                         <div className="text-[10px] text-[var(--text-subtle)]">
-                          @{user?.username || "nosha"} · الآن
+                          @{user?.username || "nosha"} · {L("الآن", "Just now")}
                         </div>
                       </div>
                     </div>
@@ -476,7 +512,7 @@ export default function SharePublishModal({
                     )}
                     <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 space-y-1">
                       <div className="text-xs font-bold">
-                        {titleOverride || pageTitle || "بدون عنوان"}
+                        {titleOverride || pageTitle || L("بدون عنوان", "Untitled")}
                       </div>
                       {summaryPreview && (
                         <p className="text-[11px] text-[var(--text-muted)] line-clamp-2">
@@ -521,7 +557,7 @@ export default function SharePublishModal({
                       className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-xs font-medium hover:opacity-90 cursor-pointer shrink-0"
                     >
                       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      <span>{copied ? "تم النسخ" : "نسخ الرابط"}</span>
+                      <span>{copied ? L("تم النسخ", "Copied") : L("نسخ الرابط", "Copy link")}</span>
                     </button>
                   </div>
 
@@ -533,7 +569,7 @@ export default function SharePublishModal({
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 hover:bg-[var(--surface-hover)]"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      <span>معاينة الرابط</span>
+                      <span>{L("معاينة الرابط", "Preview link")}</span>
                     </a>
 
                     <button
@@ -542,7 +578,7 @@ export default function SharePublishModal({
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 text-[var(--accent)] px-2.5 py-1 hover:bg-[var(--accent-soft)] cursor-pointer font-medium"
                     >
                       <Send className="h-3 w-3" />
-                      <span>إرسال لصديق داخل نوشه</span>
+                      <span>{L("إرسال لصديق داخل نوشه", "Send to a friend in Nosha")}</span>
                     </button>
 
                     <button
@@ -551,13 +587,16 @@ export default function SharePublishModal({
                       onClick={() =>
                         handlePatchLink(
                           { regenerateToken: true },
-                          "تم إنشاء رابط جديد وإلغاء الرابط القديم.",
+                          L(
+                            "تم إنشاء رابط جديد وإلغاء الرابط القديم.",
+                            "A new link was generated and the old link was revoked.",
+                          ),
                         )
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      <span>تجديد الرابط</span>
+                      <span>{L("تجديد الرابط", "Regenerate link")}</span>
                     </button>
 
                     <button
@@ -566,12 +605,12 @@ export default function SharePublishModal({
                       onClick={() =>
                         handlePatchLink(
                           { isActive: false, privacy: "PRIVATE" },
-                          "تم تعطيل الرابط بنجاح.",
+                          L("تم تعطيل الرابط بنجاح.", "Link disabled successfully."),
                         )
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2.5 py-1 text-red-500 hover:bg-red-500/10 cursor-pointer"
                     >
-                      <span>تعطيل الرابط</span>
+                      <span>{L("تعطيل الرابط", "Disable link")}</span>
                     </button>
                   </div>
 
@@ -587,14 +626,14 @@ export default function SharePublishModal({
                             setFriendQuery(val);
                             if (!val.trim()) setFriendResults([]);
                           }}
-                          placeholder="ابحث بالاسم أو @username…"
+                          placeholder={L("ابحث بالاسم أو @username…", "Search by name or @username…")}
                           className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] ps-8 pe-3 py-1.5 text-xs outline-none focus:border-[var(--accent)]"
                         />
                       </div>
 
                       {searchingFriends && (
                         <div className="text-[11px] text-[var(--text-muted)] px-1">
-                          جاري البحث…
+                          {L("جاري البحث…", "Searching…")}
                         </div>
                       )}
 
@@ -629,10 +668,10 @@ export default function SharePublishModal({
                                   }`}
                                 >
                                   {isSent
-                                    ? "تم الإرسال"
+                                    ? L("تم الإرسال", "Sent")
                                     : sendingToId === fu.id
                                       ? "…"
-                                      : "إرسال"}
+                                      : L("إرسال", "Send")}
                                 </button>
                               </div>
                             );
@@ -666,7 +705,7 @@ export default function SharePublishModal({
             onClick={onClose}
             className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
           >
-            إغلاق
+            {L("إغلاق", "Close")}
           </button>
 
           {privacy === "PUBLIC" ? (
@@ -677,7 +716,7 @@ export default function SharePublishModal({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{saving ? "جاري النشر…" : "نشر في مجتمع نوشه"}</span>
+              <span>{saving ? L("جاري النشر…", "Publishing…") : L("نشر في مجتمع نوشه", "Publish to Nosha Community")}</span>
             </button>
           ) : (
             <button
@@ -688,12 +727,12 @@ export default function SharePublishModal({
             >
               <span>
                 {saving
-                  ? "جاري الحفظ…"
+                  ? L("جاري الحفظ…", "Saving…")
                   : privacy === "PRIVATE"
-                    ? "حفظ كخاص"
+                    ? L("حفظ كخاص", "Save as private")
                     : activeLink
-                      ? "تحديث الرابط"
-                      : "إنشاء رابط مشاركة"}
+                      ? L("تحديث الرابط", "Update link")
+                      : L("إنشاء رابط مشاركة", "Create share link")}
               </span>
             </button>
           )}

@@ -11,7 +11,9 @@ import { buildAuthRedirectUrl } from "@/lib/community/pendingIntent.js";
 
 export default function CommunitySearchPage() {
   const router = useRouter();
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState([]);
@@ -82,7 +84,7 @@ export default function CommunitySearchPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <h1 className="text-lg font-bold">البحث في مجتمع نوشه</h1>
+        <h1 className="text-lg font-bold">{L("البحث في مجتمع نوشه", "Search Nosha Community")}</h1>
         <div className="relative">
           <Search className="h-4 w-4 text-[var(--text-subtle)] absolute top-1/2 -translate-y-1/2 start-3.5" />
           <input
@@ -98,7 +100,10 @@ export default function CommunitySearchPage() {
                 setLoading(false);
               }
             }}
-            placeholder="ابحث بالاسم أو @username أو عنوان ملخص أو وسم…"
+            placeholder={L(
+              "ابحث بالاسم أو @username أو عنوان ملخص أو وسم…",
+              "Search by name, @username, summary title, or tag…",
+            )}
             className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] ps-10 pe-4 py-3 text-sm outline-none focus:border-[var(--accent)]"
           />
         </div>
@@ -106,20 +111,22 @@ export default function CommunitySearchPage() {
 
       {loading && (
         <div className="text-xs text-[var(--text-muted)] text-center py-6">
-          جاري البحث…
+          {L("جاري البحث…", "Searching…")}
         </div>
       )}
 
       {!loading && query.trim() && users.length === 0 && posts.length === 0 && (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-muted)]">
-          لا توجد نتائج مطابقة لـ «{query.trim()}»
+          {isAr
+            ? `لا توجد نتائج مطابقة لـ «${query.trim()}»`
+            : `No results found for "${query.trim()}"`}
         </div>
       )}
 
       {users.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-xs font-semibold text-[var(--text-muted)] px-1">
-            الأشخاص ({users.length})
+            {L("الأشخاص", "People")} ({users.length})
           </h2>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
             {users.map((u) => (
@@ -164,12 +171,12 @@ export default function CommunitySearchPage() {
                   <UserPlus className="h-3.5 w-3.5" />
                   <span>
                     {u.followStatus === "ACCEPTED"
-                      ? "تتابعه"
+                      ? L("تتابعه", "Following")
                       : u.followStatus === "PENDING"
-                        ? "بانتظار القبول"
+                        ? L("بانتظار القبول", "Requested")
                         : u.accountPrivacy === "PRIVATE"
-                          ? "طلب متابعة"
-                          : "متابعة"}
+                          ? L("طلب متابعة", "Request to follow")
+                          : L("متابعة", "Follow")}
                   </span>
                 </button>
               </div>
@@ -181,7 +188,7 @@ export default function CommunitySearchPage() {
       {posts.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold text-[var(--text-muted)] px-1">
-            المنشورات والملفات ({posts.length})
+            {L("المنشورات والملفات", "Posts & Files")} ({posts.length})
           </h2>
           {posts.map((post) => (
             <PostCard

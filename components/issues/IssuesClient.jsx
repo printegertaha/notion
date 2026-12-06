@@ -10,10 +10,10 @@ import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import IssueCard from "@/components/issues/IssueCard.jsx";
 import ImageLightboxDialog from "@/components/issues/ImageLightboxDialog.jsx";
 
-function formatExpiryAr(iso) {
-  if (!iso) return "دائم";
+function formatExpiryAr(iso, isAr = true) {
+  if (!iso) return isAr ? "دائم" : "Permanent";
   try {
-    return new Intl.DateTimeFormat("ar-EG", {
+    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));
@@ -24,7 +24,9 @@ function formatExpiryAr(iso) {
 
 export default function IssuesClient() {
   const router = useRouter();
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const { status: mediaStatus } = useMediaStatus();
   const queryClient = useQueryClient();
 
@@ -144,9 +146,8 @@ export default function IssuesClient() {
             </div>
             <div className="space-y-0.5 min-w-0">
               <h1 className="text-[15px] font-bold leading-snug">
-                مشاكل الموقع والاقتراحات
+                {L("مشاكل الموقع والاقتراحات", "Site Issues & Suggestions")}
               </h1>
-            
             </div>
           </div>
 
@@ -163,7 +164,7 @@ export default function IssuesClient() {
             className="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition"
           >
             <Plus className="h-4 w-4" />
-            <span>الإبلاغ عن مشكلة</span>
+            <span>{L("الإبلاغ عن مشكلة", "Report an issue")}</span>
           </button>
         </div>
 
@@ -174,14 +175,24 @@ export default function IssuesClient() {
             <div className="space-y-1">
               <p className="font-bold text-amber-700 dark:text-amber-400">
                 {mediaStatus?.readOnly
-                  ? "حسابك في وضع التصفح فقط حالياً"
-                  : "حسابك محظور حالياً من تسجيل مشاكل جديدة"}
+                  ? L(
+                      "حسابك في وضع التصفح فقط حالياً",
+                      "Your account is currently in read-only mode",
+                    )
+                  : L(
+                      "حسابك محظور حالياً من تسجيل مشاكل جديدة",
+                      "Your account is currently banned from submitting new issues",
+                    )}
               </p>
               {issueRestriction?.reason && (
-                <p className="text-[var(--text-muted)]">السبب: {issueRestriction.reason}</p>
+                <p className="text-[var(--text-muted)]">
+                  {L("السبب:", "Reason:")} {issueRestriction.reason}
+                </p>
               )}
               <p className="text-[11px] text-[var(--text-subtle)]">
-                ينتهي التقييد: {formatExpiryAr(issueRestriction?.expiresAt)} · يمكنك تصفح المشاكل المنشورة بشكل طبيعي.
+                {isAr
+                  ? `ينتهي التقييد: ${formatExpiryAr(issueRestriction?.expiresAt, true)} · يمكنك تصفح المشاكل المنشورة بشكل طبيعي.`
+                  : `Restriction expires: ${formatExpiryAr(issueRestriction?.expiresAt, false)} · You can still browse published issues normally.`}
               </p>
             </div>
           </div>
@@ -190,9 +201,9 @@ export default function IssuesClient() {
         {/* Filter Tabs */}
         <div className="grid grid-cols-3 border-b border-[var(--border)]">
           {[
-            { key: "all", label: "الكل", count: counts.all },
-            { key: "open", label: "لم تُحل بعد", count: counts.open },
-            { key: "resolved", label: "تم الحل", count: counts.resolved },
+            { key: "all", label: L("الكل", "All"), count: counts.all },
+            { key: "open", label: L("لم تُحل بعد", "Open"), count: counts.open },
+            { key: "resolved", label: L("تم الحل", "Resolved"), count: counts.resolved },
           ].map(({ key, label, count }) => {
             const active = statusFilter === key;
             return (
@@ -230,7 +241,10 @@ export default function IssuesClient() {
                 setSearchDraft(e.target.value);
                 if (!e.target.value.trim()) setSearchQuery("");
               }}
-              placeholder="ابحث في المشاكل بالعنوان أو الوصف…"
+              placeholder={L(
+                "ابحث في المشاكل بالعنوان أو الوصف…",
+                "Search issues by title or description…",
+              )}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
             />
           </div>
@@ -238,7 +252,7 @@ export default function IssuesClient() {
             type="submit"
             className="rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer transition"
           >
-            بحث
+            {L("بحث", "Search")}
           </button>
         </form>
 
@@ -265,11 +279,19 @@ export default function IssuesClient() {
         ) : issues.length === 0 ? (
           <div className="p-12 text-center space-y-2.5">
             <AlertCircle className="h-8 w-8 mx-auto text-[var(--text-subtle)] opacity-60" />
-            <p className="text-sm font-semibold">لا توجد مشاكل مطابقة حالياً</p>
+            <p className="text-sm font-semibold">
+              {L("لا توجد مشاكل مطابقة حالياً", "No matching issues right now")}
+            </p>
             <p className="text-xs text-[var(--text-muted)]">
               {statusFilter === "resolved"
-                ? "لم يتم تحديد مشاكل كـ «تم الحل» بعد."
-                : "إذا واجهتك أي مشكلة في الموقع يمكنك الإبلاغ عنها مع صور توضيحية."}
+                ? L(
+                    "لم يتم تحديد مشاكل كـ «تم الحل» بعد.",
+                    'No issues have been marked as "Resolved" yet.',
+                  )
+                : L(
+                    "إذا واجهتك أي مشكلة في الموقع يمكنك الإبلاغ عنها مع صور توضيحية.",
+                    "If you encounter any issue on the site, you can report it with screenshots.",
+                  )}
             </p>
           </div>
         ) : (
@@ -296,7 +318,9 @@ export default function IssuesClient() {
               onClick={() => void fetchNextPage()}
               className="rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer transition"
             >
-              {isFetchingNextPage ? "جاري التحميل…" : "عرض المزيد من المشاكل"}
+              {isFetchingNextPage
+                ? L("جاري التحميل…", "Loading…")
+                : L("عرض المزيد من المشاكل", "Load more issues")}
             </button>
           </div>
         )}

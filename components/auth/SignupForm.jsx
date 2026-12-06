@@ -136,44 +136,67 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-r from-[#e2e2e2] to-[#c9d6ff] px-4 py-8 relative text-[#333]">
-      {/* زر تبديل اللغة في الأعلى */}
-      <div className="absolute top-4 end-6">
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[var(--bg)] px-4 py-10 text-[var(--text)] transition-colors duration-200">
+      {/* Background Decorations */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-40 top-[8%] h-[430px] w-[430px] rounded-full bg-[var(--surface-muted)] opacity-40 blur-[90px]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[8%] top-[12%] h-28 w-28 rounded-full bg-[var(--text-subtle)] opacity-[0.08] blur-2xl"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 right-[20%] h-[380px] w-[380px] rounded-full bg-[var(--surface-muted)] opacity-40 blur-[100px]"
+      />
+
+      {/* App Name */}
+      <Link
+        href="/"
+        className="absolute start-7 top-6 z-20 text-[11px] font-semibold tracking-[0.14em] text-[var(--text-muted)] transition hover:text-[var(--text)]"
+      >
+        {t.appName}
+      </Link>
+
+      {/* Language Toggle */}
+      <div className="absolute end-6 top-5 z-20">
         <LanguageToggleButton lang={lang} onToggle={setLang} />
       </div>
 
-      {/* الكارت الرئيسي */}
-      <div className="w-full max-w-[768px] min-h-[520px] bg-white rounded-[30px] shadow-[0_5px_15px_rgba(0,0,0,0.25)] overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        {/* القسم البنفسجي المنحني (التحويل لتسجيل الدخول) */}
-        <div className="order-2 md:order-1 flex flex-col items-center justify-center text-center px-8 py-12 text-white bg-gradient-to-r from-[#512da8] to-[#5c6bc0] md:rounded-se-[150px] md:rounded-ee-[100px]">
-          <h2 className="text-[28px] font-bold tracking-tight mb-3">
-            {t.appName}
-          </h2>
-          <p className="text-[14px] leading-relaxed text-white/90 max-w-[250px] mb-2">
-            {t.tagline}
-          </p>
-          <p className="text-[13px] text-white/80 mb-6">
-            {t.auth.hasAccount}
-          </p>
-          <Link
-            href={`/login${authSearchQuery}`}
-            className="inline-flex items-center justify-center min-w-[155px] h-[40px] rounded-[8px] border border-white bg-transparent hover:bg-white/15 px-10 text-[12px] font-semibold uppercase tracking-wider text-white transition"
+      {/* Main Card */}
+      <div className="relative z-10 w-full max-w-[420px] overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-popover)] transition-colors duration-200">
+        {/* Signup Form */}
+        <div className="flex flex-col items-center px-7 pb-9 pt-9 sm:px-10">
+          {/* Logo Mark */}
+          <div
+            aria-hidden="true"
+            className="mb-4 flex h-9 w-9 items-center justify-center"
           >
-            {t.auth.goToLogin}
-          </Link>
-        </div>
+            <img src="/logo.png" alt="logo image" className="rounded-xs" />
+          </div>
 
-        {/* قسم الفورم */}
-        <div className="order-1 md:order-2 flex flex-col items-center justify-center px-8 sm:px-10 py-10 bg-white">
-          <h1 className="text-[28px] font-bold tracking-tight text-[#1a1a1a] mb-6 text-center">
+          <h1 className="text-center font-editor-serif text-[22px] font-normal tracking-tight text-[var(--text)]">
             {t.auth.signupTitle}
           </h1>
 
-          <form onSubmit={handleSubmit} noValidate className="w-full max-w-[300px] space-y-3">
+          <p className="mb-6 mt-1 text-center text-[11px] text-[var(--text-muted)]">
+            {t.tagline}
+          </p>
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="w-full max-w-[300px] space-y-3"
+          >
+            {/* Name */}
             <div>
               <label htmlFor="signup-name" className="sr-only">
                 {t.auth.nameLabel}
               </label>
+
               <input
                 ref={nameRef}
                 id="signup-name"
@@ -184,19 +207,25 @@ export default function SignupForm() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t.auth.namePlaceholder}
                 aria-invalid={Boolean(fieldErrors.name?.length)}
-                className="w-full h-[42px] rounded-[8px] bg-[#eee] px-4 text-[13px] text-[#333] placeholder:text-[#777] outline-none border border-transparent focus:border-[#512da8] focus:bg-[#f7f7f7] transition"
+                className="h-[43px] w-full rounded-full border border-transparent bg-[var(--surface-muted)] px-4 text-[12px] text-[var(--text)] outline-none transition placeholder:text-[var(--text-placeholder)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
               />
+
               {fieldErrors.name?.[0] && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1.5 px-3 text-xs text-[var(--danger)]"
+                >
                   {translateError(fieldErrors.name[0])}
                 </p>
               )}
             </div>
 
+            {/* Identifier */}
             <div>
               <label htmlFor="signup-identifier" className="sr-only">
                 {t.auth.identifierLabel}
               </label>
+
               <input
                 ref={identifierRef}
                 id="signup-identifier"
@@ -207,19 +236,25 @@ export default function SignupForm() {
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder={t.auth.identifierPlaceholder}
                 aria-invalid={Boolean(fieldErrors.identifier?.length)}
-                className="w-full h-[42px] rounded-[8px] bg-[#eee] px-4 text-[13px] text-[#333] placeholder:text-[#777] outline-none border border-transparent focus:border-[#512da8] focus:bg-[#f7f7f7] transition"
+                className="h-[43px] w-full rounded-full border border-transparent bg-[var(--surface-muted)] px-4 text-[12px] text-[var(--text)] outline-none transition placeholder:text-[var(--text-placeholder)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
               />
+
               {fieldErrors.identifier?.[0] && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1.5 px-3 text-xs text-[var(--danger)]"
+                >
                   {translateError(fieldErrors.identifier[0])}
                 </p>
               )}
             </div>
 
+            {/* Password */}
             <div>
               <label htmlFor="signup-password" className="sr-only">
                 {t.auth.passwordLabel}
               </label>
+
               <div className="relative">
                 <input
                   ref={passwordRef}
@@ -231,8 +266,9 @@ export default function SignupForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.auth.passwordPlaceholder}
                   aria-invalid={Boolean(fieldErrors.password?.length)}
-                  className="w-full h-[42px] rounded-[8px] bg-[#eee] ps-4 pe-10 text-[13px] text-[#333] placeholder:text-[#777] outline-none border border-transparent focus:border-[#512da8] focus:bg-[#f7f7f7] transition"
+                  className="h-[43px] w-full rounded-full border border-transparent bg-[var(--surface-muted)] ps-4 pe-10 text-[12px] text-[var(--text)] outline-none transition placeholder:text-[var(--text-placeholder)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
@@ -242,25 +278,31 @@ export default function SignupForm() {
                         ? "إخفاء كلمة المرور"
                         : "Hide password"
                       : lang === "ar"
-                      ? "إظهار كلمة المرور"
-                      : "Show password"
+                        ? "إظهار كلمة المرور"
+                        : "Show password"
                   }
-                  className="absolute inset-y-0 end-0 flex items-center px-3 text-[#666] hover:text-[#512da8] transition cursor-pointer"
+                  className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-3 text-[var(--text-subtle)] transition hover:text-[var(--text)]"
                 >
                   <EyeIcon open={showPassword} />
                 </button>
               </div>
+
               {fieldErrors.password?.[0] && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1.5 px-3 text-xs text-[var(--danger)]"
+                >
                   {translateError(fieldErrors.password[0])}
                 </p>
               )}
             </div>
 
+            {/* Confirm Password */}
             <div>
               <label htmlFor="signup-confirm" className="sr-only">
                 {t.auth.confirmPasswordLabel}
               </label>
+
               <div className="relative">
                 <input
                   ref={confirmRef}
@@ -272,8 +314,9 @@ export default function SignupForm() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder={t.auth.confirmPasswordPlaceholder}
                   aria-invalid={Boolean(fieldErrors.confirmPassword?.length)}
-                  className="w-full h-[42px] rounded-[8px] bg-[#eee] ps-4 pe-10 text-[13px] text-[#333] placeholder:text-[#777] outline-none border border-transparent focus:border-[#512da8] focus:bg-[#f7f7f7] transition"
+                  className="h-[43px] w-full rounded-full border border-transparent bg-[var(--surface-muted)] ps-4 pe-10 text-[12px] text-[var(--text)] outline-none transition placeholder:text-[var(--text-placeholder)] focus:border-[var(--accent)] focus:bg-[var(--surface)]"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
@@ -283,41 +326,60 @@ export default function SignupForm() {
                         ? "إخفاء تأكيد كلمة المرور"
                         : "Hide confirm password"
                       : lang === "ar"
-                      ? "إظهار تأكيد كلمة المرور"
-                      : "Show confirm password"
+                        ? "إظهار تأكيد كلمة المرور"
+                        : "Show confirm password"
                   }
-                  className="absolute inset-y-0 end-0 flex items-center px-3 text-[#666] hover:text-[#512da8] transition cursor-pointer"
+                  className="absolute inset-y-0 end-0 flex cursor-pointer items-center px-3 text-[var(--text-subtle)] transition hover:text-[var(--text)]"
                 >
                   <EyeIcon open={showConfirmPassword} />
                 </button>
               </div>
+
               {fieldErrors.confirmPassword?.[0] && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1.5 px-3 text-xs text-[var(--danger)]"
+                >
                   {translateError(fieldErrors.confirmPassword[0])}
                 </p>
               )}
             </div>
 
-
+            {/* Form Error */}
             {formError && (
               <div
                 role="alert"
-                className="rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600 text-center"
+                className="rounded-xl border border-[var(--danger)]/20 bg-[var(--danger-soft)] px-3 py-2 text-center text-xs text-[var(--danger)]"
               >
                 {formError}
               </div>
             )}
 
-            <div className="pt-2 flex justify-center">
+            {/* Submit */}
+            <div className="flex justify-center pt-5">
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-w-[155px] h-[40px] rounded-[8px] bg-[#512da8] hover:bg-[#432391] px-10 text-[12px] font-semibold uppercase tracking-wider text-white disabled:opacity-60 transition cursor-pointer shadow-sm"
+                className="h-[43px] w-full rounded-full bg-[var(--accent)] px-8 text-[12px] font-semibold tracking-wide text-white shadow-sm transition hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? t.common.loading : t.auth.signupButton}
               </button>
             </div>
           </form>
+        </div>
+
+        {/* Login Link */}
+        <div className="flex items-center justify-center gap-1.5 border-t border-[var(--border)] px-5 py-5 text-center">
+          <p className="text-[11px] text-[var(--text-muted)]">
+            {t.auth.hasAccount}
+          </p>
+
+          <Link
+            href={`/login${authSearchQuery}`}
+            className="text-[11px] font-semibold text-[var(--accent)] transition hover:text-[var(--accent-hover)]"
+          >
+            {t.auth.goToLogin}
+          </Link>
         </div>
       </div>
     </div>

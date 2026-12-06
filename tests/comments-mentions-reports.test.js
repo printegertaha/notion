@@ -1,10 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
+  buildCommentFailureMessageAr,
   buildCommentThreads,
+  countCommentDescendants,
   extractMentionUsernames,
+  findThreadRootId,
+  formatCommentPublishErrorAr,
   isMentionEligibleUser,
   parseCommentBodySegments,
+  resolveReplyParentId,
 } from "../lib/community/comments.js";
 import {
   renderNotificationText,
@@ -197,4 +204,96 @@ test("Audit log formatter & notification formatter handle replies, mentions, and
   };
   assert.ok(renderNotificationText(reportNotif).includes("بلاغ جديد على منشور"));
   assert.equal(resolveNotificationHref(reportNotif), "/community/admin?tab=reports");
+});
+
+test("2-level comment threading helpers resolve parentId, thread root, and descendant counts", () => {
+  const flat = [
+    { id: "root1", parentId: null, body: "Root comment" },
+    { id: "rep1", parentId: "root1", body: "Depth 1 reply" },
+    { id: "rep2", parentId: "rep1", body: "Depth 2 nested reply" },
+    { id: "rep3", parentId: "root1", body: "Another depth 1 reply" },
+  ];
+  const byId = new Map(flat.map((c) => [c.id, c]));
+
+  // Replying to root attaches to root (depth 1)
+  assert.equal(resolveReplyParentId(byId.get("root1"), byId), "root1");
+  // Replying to depth-1 reply attaches to depth-1 reply (depth 2)
+  assert.equal(resolveReplyParentId(byId.get("rep1"), byId), "rep1");
+  // Replying to depth-2 reply attaches to depth-1 parent (caps indentation at depth 2)
+  assert.equal(resolveReplyParentId(byId.get("rep2"), byId), "rep1");
+  // Missing parent falls back cleanly
+  assert.equal(resolveReplyParentId({ id: "x", parentId: "missing" }, byId), "x");
+
+  assert.equal(findThreadRootId("root1", byId), "root1");
+  assert.equal(findThreadRootId("rep1", byId), "root1");
+  assert.equal(findThreadRootId("rep2", byId), "root1");
+
+  const threads = buildCommentThreads(flat);
+  assert.equal(threads.length, 1);
+  assert.equal(countCommentDescendants(threads[0]), 3);
+  assert.equal(threads[0].replies[0].replies[0].id, "rep2");
+});
+
+test("Comment publish failure messages format exact Arabic reasons and snippet", () => {
+  assert.equal(
+    formatCommentPublishErrorAr({ isOffline: true }),
+    "انقطاع الاتصال بالإنترنت أو تعذّر الوصول إلى الخادم.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "MEDIA_READ_ONLY" }),
+    "حسابك في وضع التصفح فقط حالياً ولا يمكنك إضافة تعليقات.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "POST_BANNED" }),
+    "حسابك محظور مؤقتاً من التعليق على المنشورات.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "RATE_LIMITED", status: 429 }),
+    "تم إرسال عدد كبير من التعليقات خلال وقت قصير، حاول بعد قليل.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "POST_NOT_FOUND", status: 404 }),
+    "المنشور لم يعد موجوداً أو تم حذفه.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "PARENT_COMMENT_NOT_FOUND", status: 404 }),
+    "التعليق الذي تحاول الرد عليه لم يعد موجوداً أو تم حذفه.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ errorCode: "UNAUTHORIZED", status: 401 }),
+    "انتهت جلسة تسجيل الدخول، يرجى تسجيل الدخول مرة أخرى.",
+  );
+  assert.equal(
+    formatCommentPublishErrorAr({ status: 500 }),
+    "حدث خطأ في الخادم أثناء الحفظ (رمز 500).",
+  );
+
+  const msg = buildCommentFailureMessageAr({
+    body: "هذا تعليق تجريبي طويل نسبياً للتأكد من أن الرسالة تعرض السبب",
+    isReply: true,
+    reason: "انقطاع الاتصال بالإنترنت أو تعذّر الوصول إلى الخادم.",
+  });
+  assert.ok(msg.startsWith("لم يتم نشر ردّك «"));
+  assert.ok(msg.includes("بسبب: انقطاع الاتصال بالإنترنت"));
+});
+
+test("Post Comments Modal & Stacked Reply Modal wiring checks", () => {
+  const shellSrc = fs.readFileSync(
+    path.join(process.cwd(), "components/community/CommunityShell.jsx"),
+    "utf8",
+  );
+  const dialogSrc = fs.readFileSync(
+    path.join(process.cwd(), "components/community/CommentsDialog.jsx"),
+    "utf8",
+  );
+  const postCardSrc = fs.readFileSync(
+    path.join(process.cwd(), "components/community/PostCard.jsx"),
+    "utf8",
+  );
+
+  assert.ok(shellSrc.includes("publishCommentInBackground"));
+  assert.ok(shellSrc.includes('popover="manual"'));
+  assert.ok(dialogSrc.includes('backdropVariant="focus"'));
+  assert.ok(dialogSrc.includes("الرد على"));
+  assert.ok(postCardSrc.includes("post={post}"));
 });

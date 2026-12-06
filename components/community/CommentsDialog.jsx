@@ -2,26 +2,40 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertCircle,
+  Bookmark,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   CornerDownLeft,
+  ExternalLink,
+  FileText,
   Flag,
   History,
+  Layers,
+  Link2,
   MessageCircle,
   MoreHorizontal,
   Pencil,
   Send,
   Shield,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import {
+  buildCommentFailureMessageAr,
   buildCommentThreads,
+  countCommentDescendants,
+  formatCommentPublishErrorAr,
   parseCommentBodySegments,
+  resolveReplyParentId,
 } from "@/lib/community/comments.js";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
@@ -34,7 +48,7 @@ import CommentEditHistoryDialog from "@/components/community/CommentEditHistoryD
 function CommentBodyText({ body, onLinkClick }) {
   const segments = parseCommentBodySegments(body);
   return (
-    <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text)] whitespace-pre-line break-words">
+    <p className="text-[13px] leading-relaxed text-[var(--text)] whitespace-pre-line break-words">
       {segments.map((seg, idx) =>
         seg.type === "mention" ? (
           <Link
@@ -60,26 +74,41 @@ export default function CommentsDialog({
   targetType, // "post" | "issue"
   targetId,
   targetTitle = "",
+  post = null,
+  postActions = null,
   onCountChange,
 }) {
   const router = useRouter();
-  const { user } = useApp();
-  const { status: mediaStatus, openUserModeration } = useMediaStatus();
+  const pathname = usePathname();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+  const {
+    status: mediaStatus,
+    openUserModeration,
+    publishCommentInBackground,
+    getPendingComments,
+    commentFailureAlerts,
+    dismissCommentFailureAlert,
+  } = useMediaStatus();
   const queryClient = useQueryClient();
 
   const [body, setBody] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [sortOrder, setSortOrder] = useState("oldest"); // "oldest" | "newest"
+  const [expandedThreads, setExpandedThreads] = useState(() => new Set());
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [hoverStar, setHoverStar] = useState(0);
+  const [localAlerts, setLocalAlerts] = useState([]);
 
   // 3-dot dropdown menu per comment
   const [openMenuId, setOpenMenuId] = useState(null);
   const menuContainerRef = useRef(null);
+  const commentsListEndRef = useRef(null);
+  const commentsSectionTopRef = useRef(null);
 
-  // Reply state
-  const [replyingTo, setReplyingTo] = useState(null); // { id, threadRootId, authorName }
+  // Stacked focused Reply Modal state
+  const [replyTarget, setReplyTarget] = useState(null); // { id, parentId, threadRootId, authorName, author, body, createdAt }
   const [replyBody, setReplyBody] = useState("");
-  const [replySubmitting, setReplySubmitting] = useState(false);
-  const [replyError, setReplyError] = useState("");
 
   // Edit state
   const [editingId, setEditingId] = useState(null);
@@ -104,7 +133,10 @@ export default function CommentsDialog({
       }
     };
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setOpenMenuId(null);
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpenMenuId(null);
+      }
     };
     document.addEventListener("pointerdown", onOutside);
     document.addEventListener("keydown", onKeyDown);
@@ -126,12 +158,37 @@ export default function CommentsDialog({
         cache: "no-store",
       });
       if (!res.ok) throw new Error("COMMENTS_LOAD_FAILED");
-      return res.json();
+      const json = await res.json();
+      const pending = getPendingComments?.(targetType, targetId) || [];
+      if (pending.length === 0) return json;
+
+      const serverItems = Array.isArray(json?.items) ? json.items : [];
+      const seenIds = new Set(serverItems.map((item) => item.id));
+      const stillPending = pending.filter((item) => !seenIds.has(item.id));
+      return {
+        ...json,
+        items: [...serverItems, ...stillPending],
+      };
     },
   });
 
   const comments = useMemo(() => data?.items || [], [data]);
-  const threads = useMemo(() => buildCommentThreads(comments), [comments]);
+
+  const commentsById = useMemo(() => {
+    const map = new Map();
+    for (const c of comments) {
+      if (c?.id) map.set(c.id, c);
+    }
+    return map;
+  }, [comments]);
+
+  const threads = useMemo(() => {
+    const built = buildCommentThreads(comments);
+    if (sortOrder === "newest") {
+      return [...built].reverse();
+    }
+    return built;
+  }, [comments, sortOrder]);
 
   const canComment =
     Boolean(user) &&
@@ -139,102 +196,264 @@ export default function CommentsDialog({
       ? mediaStatus?.canCommentOnPost !== false
       : mediaStatus?.canCommentOnIssue !== false);
 
-  const canReport = Boolean(user) && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia;
+  const canReport =
+    Boolean(user) && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia;
 
   const restrictedHint = mediaStatus?.readOnly
-    ? "حسابك في وضع التصفح فقط حالياً ولا يمكنك إضافة تعليقات."
+    ? L(
+        "حسابك في وضع التصفح فقط حالياً ولا يمكنك إضافة تعليقات.",
+        "Your account is in read-only mode and cannot add comments.",
+      )
     : targetType === "post" && mediaStatus?.canCommentOnPost === false
-      ? "حسابك محظور مؤقتاً من التعليق والنشر في البوستات."
+      ? L(
+          "حسابك محظور مؤقتاً من التعليق والنشر في البوستات.",
+          "Your account is temporarily restricted from commenting and posting.",
+        )
       : targetType === "issue" && mediaStatus?.canCommentOnIssue === false
-        ? "حسابك محظور من المشاركة في صفحة المشاكل حالياً."
+        ? L(
+            "حسابك محظور من المشاركة في صفحة المشاكل حالياً.",
+            "Your account is currently restricted from participating in Issues.",
+          )
         : null;
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!body.trim() || submitting) return;
-    if (!user) {
-      router.push("/login?next=/community");
-      return;
-    }
+  const supportsPopover =
+    typeof HTMLElement !== "undefined" &&
+    "showPopover" in HTMLElement.prototype;
 
-    setErrorMsg("");
-    setSubmitting(true);
-    try {
-      const payload =
-        targetType === "post"
-          ? { postId: targetId, body: body.trim() }
-          : { issueId: targetId, body: body.trim() };
+  const fallbackAlerts = useMemo(() => {
+    const contextAlerts = supportsPopover
+      ? []
+      : (commentFailureAlerts || []).filter(
+          (a) => a.targetType === targetType && a.targetId === targetId,
+        );
+    return [...localAlerts, ...contextAlerts];
+  }, [commentFailureAlerts, localAlerts, supportsPopover, targetId, targetType]);
 
-      const res = await fetch("/api/community/comments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+  function fallbackPublishInBackground({
+    parentId = null,
+    optimisticParentId = null,
+    trimmedBody,
+  }) {
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const nowIso = new Date().toISOString();
+    const optimisticComment = {
+      id: tempId,
+      postId: targetType === "post" ? targetId : null,
+      issueId: targetType === "issue" ? targetId : null,
+      parentId: optimisticParentId ?? parentId ?? null,
+      body: trimmedBody,
+      isEdited: false,
+      editedAt: null,
+      editHistoryCount: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      author: {
+        id: user.id,
+        name: user.name || L("أنت", "You"),
+        username: user.username || null,
+        avatarUrl: user.image
+          ? `/api/community/avatar/${encodeURIComponent(user.id)}`
+          : null,
+        accountPrivacy: user.accountPrivacy || "PUBLIC",
+      },
+      isOwner: true,
+      canModerate: Boolean(mediaStatus?.canModerate),
+      _optimistic: true,
+    };
+
+    let nextCount = 1;
+    queryClient.setQueryData(queryKey, (old) => {
+      const prev = Array.isArray(old?.items) ? old.items : [];
+      const next = [...prev, optimisticComment];
+      nextCount = next.length;
+      return { items: next };
+    });
+    onCountChange?.(nextCount);
+
+    const rollback = (reason) => {
+      let revertedCount = 0;
+      queryClient.setQueryData(queryKey, (old) => {
+        const prev = Array.isArray(old?.items) ? old.items : [];
+        const next = prev.filter((item) => item.id !== tempId);
+        revertedCount = next.length;
+        return { items: next };
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (json.error === "MEDIA_READ_ONLY") {
-          setErrorMsg("حسابك في وضع التصفح فقط في الميديا.");
-        } else if (json.error === "POST_BANNED" || json.error === "ISSUE_BANNED") {
-          setErrorMsg("أنت مقيد حالياً من التعليق هنا.");
-        } else {
-          setErrorMsg("تعذّر إضافة التعليق حالياً.");
-        }
-        return;
-      }
+      onCountChange?.(revertedCount);
+      const id = `local-fail-${Date.now()}`;
+      setLocalAlerts((prev) => [
+        ...prev,
+        {
+          id,
+          title: parentId
+            ? L("تعذّر نشر الرد", "Failed to post reply")
+            : L("تعذّر نشر التعليق", "Failed to post comment"),
+          message: isAr
+            ? buildCommentFailureMessageAr({
+                body: trimmedBody,
+                isReply: Boolean(parentId),
+                reason,
+              })
+            : reason ||
+              (parentId
+                ? "Could not publish your reply. Please try again."
+                : "Could not publish your comment. Please try again."),
+        },
+      ]);
+    };
 
-      setBody("");
-      const nextCount = comments.length + 1;
-      queryClient.setQueryData(queryKey, (old) => ({
-        items: [...(old?.items || []), json.comment],
-      }));
-      onCountChange?.(nextCount);
-    } finally {
-      setSubmitting(false);
-    }
+    void (async () => {
+      try {
+        const payload =
+          targetType === "post"
+            ? { postId: targetId, parentId: parentId || undefined, body: trimmedBody }
+            : { issueId: targetId, parentId: parentId || undefined, body: trimmedBody };
+        const res = await fetch("/api/community/comments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json?.comment) {
+          rollback(
+            isAr
+              ? formatCommentPublishErrorAr({
+                  errorCode: json?.error,
+                  status: res.status,
+                  restriction: json?.restriction,
+                })
+              : json?.error === "UNAUTHORIZED" || res.status === 401
+                ? "Your session expired. Please log in again."
+                : json?.error === "RATE_LIMITED" || res.status === 429
+                  ? "Too many comments sent in a short time. Please try again shortly."
+                  : `Server error while saving (code ${res.status}).`,
+          );
+          return;
+        }
+        let finalCount = 0;
+        queryClient.setQueryData(queryKey, (old) => {
+          const prev = Array.isArray(old?.items) ? old.items : [];
+          const next = prev.map((item) =>
+            item.id === tempId ? json.comment : item,
+          );
+          finalCount = next.length;
+          return { items: next };
+        });
+        onCountChange?.(finalCount);
+      } catch {
+        rollback(
+          isAr
+            ? formatCommentPublishErrorAr({ isNetworkError: true })
+            : "Network error or unable to reach the server.",
+        );
+      }
+    })();
   }
 
-  async function handleSubmitReply(e) {
-    e.preventDefault();
-    if (!replyingTo || !replyBody.trim() || replySubmitting) return;
+  function submitTopLevelComment(e) {
+    e?.preventDefault?.();
+    const trimmedBody = body.trim();
+    if (!trimmedBody) return;
     if (!user) {
       router.push("/login?next=/community");
       return;
     }
 
-    setReplyError("");
-    setReplySubmitting(true);
-    try {
-      const payload =
-        targetType === "post"
-          ? { postId: targetId, parentId: replyingTo.id, body: replyBody.trim() }
-          : { issueId: targetId, parentId: replyingTo.id, body: replyBody.trim() };
+    setBody("");
 
-      const res = await fetch("/api/community/comments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+    if (publishCommentInBackground) {
+      void publishCommentInBackground({
+        targetType,
+        targetId,
+        parentId: null,
+        optimisticParentId: null,
+        body: trimmedBody,
+        user,
+        onCountChange,
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (json.error === "MEDIA_READ_ONLY") {
-          setReplyError("حسابك في وضع التصفح فقط في الميديا.");
-        } else if (json.error === "POST_BANNED" || json.error === "ISSUE_BANNED") {
-          setReplyError("أنت مقيد حالياً من التعليق هنا.");
-        } else {
-          setReplyError("تعذّر إرسال الرد حالياً.");
-        }
-        return;
-      }
+    } else {
+      fallbackPublishInBackground({
+        parentId: null,
+        optimisticParentId: null,
+        trimmedBody,
+      });
+    }
 
-      setReplyBody("");
-      setReplyingTo(null);
-      const nextCount = comments.length + 1;
-      queryClient.setQueryData(queryKey, (old) => ({
-        items: [...(old?.items || []), json.comment],
-      }));
-      onCountChange?.(nextCount);
-    } finally {
-      setReplySubmitting(false);
+    requestAnimationFrame(() => {
+      if (sortOrder === "newest") {
+        commentsSectionTopRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      } else {
+        commentsListEndRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }
+    });
+  }
+
+  function openReplyModal(comment, threadRootId) {
+    if (!user) {
+      router.push("/login?next=/community");
+      return;
+    }
+    if (comment._optimistic) return;
+    setOpenMenuId(null);
+    const mentionPrefix =
+      comment.author?.username && comment.author.id !== user.id
+        ? `@${comment.author.username} `
+        : "";
+    setReplyTarget({
+      ...comment,
+      threadRootId: threadRootId || comment.id,
+      authorName: comment.author?.name || L("مستخدم", "User"),
+    });
+    setReplyBody(mentionPrefix);
+  }
+
+  function closeReplyModal() {
+    setReplyTarget(null);
+    setReplyBody("");
+  }
+
+  function handleSubmitReply(e) {
+    e?.preventDefault?.();
+    if (!replyTarget) return;
+    const trimmedBody = replyBody.trim();
+    if (!trimmedBody) return;
+    if (!user) {
+      router.push("/login?next=/community");
+      return;
+    }
+
+    const target = replyTarget;
+    const optimisticParentId = resolveReplyParentId(target, commentsById);
+
+    setExpandedThreads((prev) => {
+      const next = new Set(prev);
+      next.add(target.threadRootId || target.id);
+      return next;
+    });
+
+    closeReplyModal();
+
+    if (publishCommentInBackground) {
+      void publishCommentInBackground({
+        targetType,
+        targetId,
+        parentId: target.id,
+        optimisticParentId,
+        body: trimmedBody,
+        user,
+        onCountChange,
+      });
+    } else {
+      fallbackPublishInBackground({
+        parentId: target.id,
+        optimisticParentId,
+        trimmedBody,
+      });
     }
   }
 
@@ -243,14 +462,17 @@ export default function CommentsDialog({
     setEditError("");
     setEditSaving(true);
     try {
-      const res = await fetch(`/api/community/comments/${encodeURIComponent(commentId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: editBody.trim() }),
-      });
+      const res = await fetch(
+        `/api/community/comments/${encodeURIComponent(commentId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: editBody.trim() }),
+        },
+      );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setEditError("تعذّر حفظ التعديل حالياً.");
+        setEditError(L("تعذّر حفظ التعديل حالياً.", "Failed to save edit."));
         return;
       }
 
@@ -299,394 +521,920 @@ export default function CommentsDialog({
     }
   }
 
-  function startReply(comment, threadRootId) {
-    if (!user) {
-      router.push("/login?next=/community");
-      return;
-    }
-    setOpenMenuId(null);
-    setReplyError("");
-    const mentionPrefix =
-      comment.author?.username && comment.author.id !== user.id
-        ? `@${comment.author.username} `
-        : "";
-    setReplyingTo({
-      id: comment.id,
-      threadRootId: threadRootId || comment.id,
-      authorName: comment.author?.name || "مستخدم",
+  function toggleThreadExpand(rootId, currentlyExpanded) {
+    setExpandedThreads((prev) => {
+      const next = new Set(prev);
+      if (currentlyExpanded) {
+        next.delete(rootId);
+      } else {
+        next.add(rootId);
+      }
+      return next;
     });
-    setReplyBody(mentionPrefix);
   }
 
-  function renderCommentItem(c, { isReply = false, threadRootId = c.id } = {}) {
-    const profileUrl = c.author?.username
-      ? `/community/u/${encodeURIComponent(c.author.username)}`
+  function renderCommentNode(
+    node,
+    { depth = 0, isLast = true, threadRootId = node.id, hasThreadStem = false } = {},
+  ) {
+    const profileUrl = node.author?.username
+      ? `/community/u/${encodeURIComponent(node.author.username)}`
       : null;
-    const canDelete = Boolean(c.isOwner || c.canModerate || mediaStatus?.canModerate);
-    const canEdit = Boolean(c.isOwner && canComment);
-    const hasEditHistory = Boolean(c.isEdited || (c.editHistoryCount || 0) > 0);
+    const isOptimistic = Boolean(node._optimistic);
+    const canDelete = Boolean(
+      !isOptimistic && (node.isOwner || node.canModerate || mediaStatus?.canModerate),
+    );
+    const canEdit = Boolean(!isOptimistic && node.isOwner && canComment);
+    const hasEditHistory = Boolean(
+      !isOptimistic && (node.isEdited || (node.editHistoryCount || 0) > 0),
+    );
     const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin);
-    const menuOpen = openMenuId === c.id;
-    const isEditing = editingId === c.id;
+    const menuOpen = openMenuId === node.id;
+    const isEditing = editingId === node.id;
 
     const showAnyMenuItem = Boolean(
-      canEdit || hasEditHistory || canReport || canDelete || (isSuperAdmin && c.author?.id && c.author.id !== user?.id),
+      !isOptimistic &&
+        (canEdit ||
+          hasEditHistory ||
+          canReport ||
+          canDelete ||
+          (isSuperAdmin && node.author?.id && node.author.id !== user?.id)),
     );
 
-    return (
-      <div
-        key={c.id}
-        className={`rounded-xl border border-[var(--border)] ${
-          isReply ? "bg-[var(--surface)]/70 p-2.5" : "bg-[var(--bg)]/60 p-3"
-        } space-y-1.5`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <CommunityAvatar user={c.author} size={isReply ? 24 : 28} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
+    const avatarSize = depth === 0 ? 34 : depth === 1 ? 28 : 24;
+    const childReplies = Array.isArray(node.replies) ? node.replies : [];
+
+    // For root level, show collapsed/expanded logic if thread has > 2 descendants
+    const totalDescendants = depth === 0 ? countCommentDescendants(node) : childReplies.length;
+    const isExpanded =
+      depth === 0
+        ? expandedThreads.has(node.id) || totalDescendants <= 2
+        : true;
+    const showChildren = childReplies.length > 0 && isExpanded;
+    const showCollapsedToggle = depth === 0 && childReplies.length > 0 && !isExpanded;
+    const showStemUnderAvatar =
+      hasThreadStem || showChildren || showCollapsedToggle;
+
+    const bubbleRow = (
+      <div className="flex items-start gap-2.5 group">
+        {/* Avatar Column + Vertical Stem */}
+        <div className="flex flex-col items-center shrink-0 self-stretch">
+          <div className="relative z-10 shrink-0">
+            {profileUrl ? (
+              <Link href={profileUrl} onClick={onClose}>
+                <CommunityAvatar user={node.author} size={avatarSize} />
+              </Link>
+            ) : (
+              <CommunityAvatar user={node.author} size={avatarSize} />
+            )}
+          </div>
+          {showStemUnderAvatar && (
+            <div className="w-[1.5px] flex-1 bg-[var(--border-strong)]/70 mt-1 rounded-full min-h-[12px]" />
+          )}
+        </div>
+
+        {/* Bubble & Actions Column */}
+        <div className="min-w-0 flex-1 pb-1.5">
+          <div className="flex items-start gap-1.5">
+            <div
+              className={`min-w-0 max-w-full rounded-2xl px-3.5 py-2 transition ${
+                depth === 0
+                  ? "bg-[var(--surface-muted)]/70"
+                  : "bg-[var(--surface-muted)]/50"
+              } ${isOptimistic ? "opacity-85" : ""}`}
+            >
+              {/* Author Name + Username */}
+              <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
                 {profileUrl ? (
                   <Link
                     href={profileUrl}
                     onClick={onClose}
-                    className="text-xs font-semibold hover:underline truncate"
+                    className="text-[12.5px] font-bold hover:underline truncate"
                   >
-                    {c.author?.name || "مستخدم"}
+                    {node.author?.name || L("مستخدم", "User")}
                   </Link>
                 ) : (
-                  <span className="text-xs font-semibold truncate">
-                    {c.author?.name || "مستخدم"}
+                  <span className="text-[12.5px] font-bold truncate">
+                    {node.author?.name || L("مستخدم", "User")}
                   </span>
                 )}
-                {c.author?.username && (
+                {node.author?.username && (
                   <span dir="ltr" className="text-[11px] text-[var(--text-subtle)]">
-                    @{c.author.username}
+                    @{node.author.username}
                   </span>
-                )}
-                <span className="text-[10px] text-[var(--text-subtle)]">
-                  · {formatRelativeTimeAr(c.createdAt)}
-                </span>
-                {c.isEdited && (
-                  <button
-                    type="button"
-                    onClick={() => setHistoryCommentId(c.id)}
-                    title="عرض سجل التعديلات السابقة"
-                    className="inline-flex items-center gap-0.5 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer transition"
-                  >
-                    <span>معدل</span>
-                  </button>
                 )}
               </div>
-            </div>
-          </div>
 
-          {showAnyMenuItem && (
-            <div
-              ref={menuOpen ? menuContainerRef : undefined}
-              className="relative shrink-0"
-            >
-              <button
-                type="button"
-                onClick={() => setOpenMenuId(menuOpen ? null : c.id)}
-                aria-label="خيارات التعليق"
-                aria-expanded={menuOpen}
-                className="h-6 w-6 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
-              >
-                <MoreHorizontal className="h-3.5 w-3.5" />
-              </button>
-
-              {menuOpen && (
-                <div className="absolute end-0 top-7 z-30 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-1 text-xs space-y-0.5">
-                  {canEdit && (
+              {isEditing ? (
+                <div className="space-y-2 pt-1 min-w-[220px] sm:min-w-[300px]">
+                  {editError && (
+                    <p className="text-[11px] text-red-500 font-medium">{editError}</p>
+                  )}
+                  <MentionTextarea
+                    rows={2}
+                    minLines={2}
+                    maxLines={8}
+                    padY="1rem"
+                    autoFocus
+                    value={editBody}
+                    onChange={setEditBody}
+                    disabled={editSaving}
+                    placeholder={L("عدّل نص التعليق…", "Edit your comment…")}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm outline-none focus:border-[var(--accent)] resize-none"
+                  />
+                  <div className="flex items-center justify-end gap-1.5">
                     <button
                       type="button"
+                      disabled={editSaving}
                       onClick={() => {
-                        setOpenMenuId(null);
+                        setEditingId(null);
+                        setEditBody("");
                         setEditError("");
-                        setEditingId(c.id);
-                        setEditBody(c.body);
                       }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                      <span>تعديل</span>
+                      <X className="h-3 w-3" />
+                      <span>{L("إلغاء", "Cancel")}</span>
                     </button>
-                  )}
-
-                  {hasEditHistory && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setOpenMenuId(null);
-                        setHistoryCommentId(c.id);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                      disabled={editSaving || !editBody.trim()}
+                      onClick={() => handleSaveEdit(node.id)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1 text-[11px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
                     >
-                      <History className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                      <span>عرض التعديلات السابقة</span>
+                      <Check className="h-3 w-3" />
+                      <span>{editSaving ? L("جاري الحفظ…", "Saving…") : L("حفظ", "Save")}</span>
                     </button>
-                  )}
+                  </div>
+                </div>
+              ) : (
+                <CommentBodyText body={node.body} onLinkClick={onClose} />
+              )}
+            </div>
 
-                  {canReport && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenMenuId(null);
-                        setReportTarget({
-                          id: c.id,
-                          preview: c.body,
-                        });
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
-                    >
-                      <Flag className="h-3.5 w-3.5 text-amber-500" />
-                      <span>إبلاغ</span>
-                    </button>
-                  )}
+            {showAnyMenuItem && !isEditing && (
+              <div
+                ref={menuOpen ? menuContainerRef : undefined}
+                className="relative shrink-0 mt-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenMenuId(menuOpen ? null : node.id)}
+                  aria-label={L("خيارات التعليق", "Comment options")}
+                  aria-expanded={menuOpen}
+                  className="h-7 w-7 rounded-full flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
 
-                  {isSuperAdmin &&
-                    c.author?.id &&
-                    c.author.id !== user?.id &&
-                    openUserModeration && (
+                {menuOpen && (
+                  <div className="absolute end-0 top-8 z-30 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-1 text-xs space-y-0.5">
+                    {canEdit && (
                       <button
                         type="button"
                         onClick={() => {
                           setOpenMenuId(null);
-                          openUserModeration(c.author.id);
+                          setEditError("");
+                          setEditingId(node.id);
+                          setEditBody(node.body);
                         }}
                         className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                       >
-                        <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
-                        <span>إدارة حساب المعلق</span>
+                        <Pencil className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                        <span>{L("تعديل", "Edit")}</span>
                       </button>
                     )}
 
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenMenuId(null);
-                        setDeleteReason("");
-                        setDeleteTarget(c);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>حذف</span>
-                    </button>
+                    {hasEditHistory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setHistoryCommentId(node.id);
+                        }}
+                        className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                      >
+                        <History className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                        <span>{L("عرض التعديلات السابقة", "View edit history")}</span>
+                      </button>
+                    )}
+
+                    {canReport && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setReportTarget({
+                            id: node.id,
+                            preview: node.body,
+                          });
+                        }}
+                        className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                      >
+                        <Flag className="h-3.5 w-3.5 text-amber-500" />
+                        <span>{L("إبلاغ", "Report")}</span>
+                      </button>
+                    )}
+
+                    {isSuperAdmin &&
+                      node.author?.id &&
+                      node.author.id !== user?.id &&
+                      openUserModeration && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            openUserModeration(node.author.id);
+                          }}
+                          className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                        >
+                          <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
+                          <span>{L("إدارة حساب المعلق", "Manage commenter account")}</span>
+                        </button>
+                      )}
+
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setDeleteReason("");
+                          setDeleteTarget(node);
+                        }}
+                        className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{L("حذف", "Delete")}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Meta & Reply Row */}
+          {!isEditing && (
+            <div className="flex items-center gap-3 px-2 pt-1 text-[11px] text-[var(--text-muted)]">
+              <span>{formatRelativeTimeAr(node.createdAt, lang)}</span>
+
+              {isOptimistic ? (
+                <span className="text-[10.5px] text-[var(--accent)] font-medium">
+                  {L("جاري النشر…", "Posting…")}
+                </span>
+              ) : (
+                canComment && (
+                  <button
+                    type="button"
+                    onClick={() => openReplyModal(node, threadRootId)}
+                    className="font-bold text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer transition"
+                  >
+                    {L("رد", "Reply")}
+                  </button>
+                )
+              )}
+
+              {!isOptimistic && node.isEdited && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryCommentId(node.id)}
+                  title={L("عرض سجل التعديلات السابقة", "View edit history")}
+                  className="text-[10.5px] text-[var(--text-subtle)] hover:text-[var(--text)] hover:underline cursor-pointer transition"
+                >
+                  {L("معدل", "Edited")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Nested Replies Tree */}
+          {showCollapsedToggle && (
+            <div className="relative mt-1.5 ps-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-1.5 start-0 h-5 w-3.5 border-s-[1.5px] border-b-[1.5px] border-[var(--border-strong)]/70 rounded-es-xl"
+              />
+              <button
+                type="button"
+                onClick={() => toggleThreadExpand(node.id, false)}
+                className="inline-flex items-center gap-1.5 rounded-xl px-2 py-1 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+                <span>
+                  {L(
+                    `عرض ${totalDescendants} ردود`,
+                    `View ${totalDescendants} ${totalDescendants === 1 ? "reply" : "replies"}`,
                   )}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {showChildren && (
+            <div className="mt-2 space-y-1.5">
+              {childReplies.map((reply, idx) =>
+                renderCommentNode(reply, {
+                  depth: Math.min(depth + 1, 2),
+                  isLast: idx === childReplies.length - 1,
+                  threadRootId,
+                  hasThreadStem: false,
+                }),
+              )}
+
+              {depth === 0 && totalDescendants > 2 && (
+                <div className="ps-5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleThreadExpand(node.id, true)}
+                    className="inline-flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-semibold text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                  >
+                    <ChevronUp className="h-3 w-3" />
+                    <span>{L("إخفاء الردود", "Hide replies")}</span>
+                  </button>
                 </div>
               )}
             </div>
           )}
         </div>
+      </div>
+    );
 
-        {isEditing ? (
-          <div className="space-y-2 pt-1">
-            {editError && (
-              <p className="text-[11px] text-red-500 font-medium">{editError}</p>
-            )}
-            <MentionTextarea
-              rows={2}
-              autoFocus
-              value={editBody}
-              onChange={setEditBody}
-              disabled={editSaving}
-              placeholder="عدّل نص التعليق…"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm outline-none focus:border-[var(--accent)] resize-none"
-            />
-            <div className="flex items-center justify-end gap-1.5">
-              <button
-                type="button"
-                disabled={editSaving}
-                onClick={() => {
-                  setEditingId(null);
-                  setEditBody("");
-                  setEditError("");
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-                <span>إلغاء</span>
-              </button>
-              <button
-                type="button"
-                disabled={editSaving || !editBody.trim()}
-                onClick={() => handleSaveEdit(c.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1 text-[11px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
-              >
-                <Check className="h-3 w-3" />
-                <span>{editSaving ? "جاري الحفظ…" : "حفظ التعديل"}</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <CommentBodyText body={c.body} onLinkClick={onClose} />
-        )}
+    if (depth === 0) {
+      return (
+        <div key={node.id} className="pt-1">
+          {bubbleRow}
+        </div>
+      );
+    }
 
-        {!isEditing && canComment && (
-          <div className="flex items-center gap-3 pt-0.5">
-            <button
-              type="button"
-              onClick={() => startReply(c, threadRootId)}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--accent)] cursor-pointer transition"
-            >
-              <CornerDownLeft className="h-3 w-3" />
-              <span>رد</span>
-            </button>
-          </div>
+    const connectorOffset = depth === 1 ? "ps-7" : "ps-6";
+    return (
+      <div key={node.id} className={`relative ${connectorOffset}`}>
+        {/* Vertical trunk line for non-last siblings */}
+        {!isLast && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bottom-0 start-0 w-[1.5px] bg-[var(--border-strong)]/70"
+          />
         )}
+        {/* Curved RTL elbow connector from trunk into this reply's avatar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 start-0 h-[18px] w-5 border-s-[1.5px] border-b-[1.5px] border-[var(--border-strong)]/70 rounded-es-xl"
+        />
+        {bubbleRow}
       </div>
     );
   }
+
+  const isPostMode = targetType === "post" && Boolean(post);
+  const postAuthor = post?.author;
+  const postProfileUrl = postAuthor?.username
+    ? `/community/u/${encodeURIComponent(postAuthor.username)}`
+    : null;
+  const liveCommentsCount = comments.length > 0 ? comments.length : post?.commentsCount || 0;
+
+  const dialogTitle = isPostMode
+    ? L(
+        `منشور ${postAuthor?.name || "مستخدم نوشه"}`,
+        `${postAuthor?.name || "Nosha User"}'s Post`,
+      )
+    : L("التعليقات", "Comments");
+
+  const pinnedFooter = !user ? (
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center">
+      <Link
+        href="/login?next=/community"
+        onClick={onClose}
+        className="text-xs font-semibold text-[var(--accent)] hover:underline"
+      >
+        {L("سجّل دخولك لإضافة تعليق", "Log in to add a comment")}
+      </Link>
+    </div>
+  ) : !canComment ? (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+      {restrictedHint || L("غير مسموح بالتعليق حالياً.", "Commenting is currently disabled.")}
+    </div>
+  ) : (
+    <form onSubmit={submitTopLevelComment} className="flex items-end gap-2.5">
+      <div className="shrink-0 mb-0.5">
+        <CommunityAvatar user={user} size={34} />
+      </div>
+      <div className="flex-1 min-w-0 flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 focus-within:border-[var(--accent)] focus-within:bg-[var(--bg)] px-3 py-1.5 transition">
+        <MentionTextarea
+          rows={1}
+          minLines={1}
+          maxLines={5}
+          padY="0.5rem"
+          maxLength={2000}
+          value={body}
+          onChange={setBody}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.preventDefault();
+              submitTopLevelComment();
+            }
+          }}
+          placeholder={L("أرسل تعليقك…", "Write a comment…")}
+          className="w-full block bg-transparent py-1 text-xs sm:text-sm outline-none resize-none"
+        />
+        <button
+          type="submit"
+          disabled={!body.trim()}
+          aria-label={L("إرسال التعليق", "Send comment")}
+          className="h-8 w-8 rounded-full bg-[var(--accent)] text-white inline-flex items-center justify-center hover:opacity-90 disabled:opacity-35 cursor-pointer shrink-0 transition"
+        >
+          <Send className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </form>
+  );
 
   return (
     <>
       <NativeDialog
         open={open}
         onClose={onClose}
-        title="التعليقات"
-        subtitle={targetTitle ? targetTitle.slice(0, 90) : null}
-        maxWidthClass="max-w-lg"
+        title={dialogTitle}
+        subtitle={!isPostMode && targetTitle ? targetTitle.slice(0, 90) : null}
+        centeredHeader={isPostMode}
+        maxWidthClass={isPostMode ? "max-w-[680px]" : "max-w-xl"}
+        maxHeightClass="max-h-[92dvh]"
+        bodyClassName="p-0"
+        footerClassName="px-4 py-3"
+        footer={pinnedFooter}
       >
-        <div className="p-4 sm:p-5 space-y-4">
-          {/* Comments & Replies List */}
-          {isLoading ? (
-            <div className="space-y-3 py-4 animate-pulse">
-              {[1, 2].map((i) => (
-                <div key={i} className="flex gap-2.5">
-                  <div className="h-8 w-8 rounded-full bg-[var(--surface-muted)]" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-3 w-28 rounded bg-[var(--surface-muted)]" />
-                    <div className="h-3 w-4/5 rounded bg-[var(--surface-muted)]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : threads.length === 0 ? (
-            <div className="py-10 text-center space-y-1.5 text-[var(--text-muted)]">
-              <MessageCircle className="h-6 w-6 mx-auto opacity-50" />
-              <p className="text-xs font-medium">لا توجد تعليقات بعد</p>
-            </div>
-          ) : (
-            <div className="space-y-3 max-h-[48dvh] overflow-y-auto pe-1">
-              {threads.map((root) => {
-                const showReplyBoxHere =
-                  replyingTo && replyingTo.threadRootId === root.id && canComment;
-                return (
-                  <div key={root.id} className="space-y-2">
-                    {renderCommentItem(root, { isReply: false, threadRootId: root.id })}
-
-                    {(root.replies?.length > 0 || showReplyBoxHere) && (
-                      <div className="ps-5 sm:ps-7 space-y-2 border-s-2 border-[var(--border)] ms-3">
-                        {root.replies.map((reply) =>
-                          renderCommentItem(reply, {
-                            isReply: true,
-                            threadRootId: root.id,
-                          }),
-                        )}
-
-                        {showReplyBoxHere && (
-                          <form
-                            onSubmit={handleSubmitReply}
-                            className="rounded-xl border border-[var(--accent)]/40 bg-[var(--bg)] p-2.5 space-y-2"
+        <div>
+          {/* Full Post View (Facebook-style modal header + content + stats bar) */}
+          {isPostMode && (
+            <div className="border-b border-[var(--border)]">
+              <div className="p-4 sm:px-5 sm:pt-4 sm:pb-3 space-y-3">
+                {/* Post Author Row */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {postProfileUrl ? (
+                      <Link href={postProfileUrl} onClick={onClose} className="shrink-0">
+                        <CommunityAvatar user={postAuthor} size={40} />
+                      </Link>
+                    ) : (
+                      <CommunityAvatar user={postAuthor} size={40} />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {postProfileUrl ? (
+                          <Link
+                            href={postProfileUrl}
+                            onClick={onClose}
+                            className="text-sm font-bold hover:underline truncate"
                           >
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                              <span>
-                                الرد على <strong className="text-[var(--text)]">{replyingTo.authorName}</strong>
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReplyingTo(null);
-                                  setReplyBody("");
-                                  setReplyError("");
-                                }}
-                                className="text-[var(--text-subtle)] hover:text-[var(--text)] cursor-pointer"
-                              >
-                                إلغاء
-                              </button>
-                            </div>
-                            {replyError && (
-                              <p className="text-[11px] text-red-500 font-medium">
-                                {replyError}
-                              </p>
-                            )}
-                            <div className="flex items-end gap-2">
-                              <MentionTextarea
-                                rows={2}
-                                autoFocus
-                                value={replyBody}
-                                onChange={setReplyBody}
-                                disabled={replySubmitting}
-                                placeholder="اكتب ردك… (يمكنك استخدام @ للإشارة)"
-                                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)] resize-none"
-                              />
-                              <button
-                                type="submit"
-                                disabled={replySubmitting || !replyBody.trim()}
-                                aria-label="إرسال الرد"
-                                className="h-9 px-3 rounded-xl bg-[var(--accent)] text-white text-xs font-semibold inline-flex items-center gap-1 hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0 transition"
-                              >
-                                <Send className="h-3.5 w-3.5" />
-                                <span>رد</span>
-                              </button>
-                            </div>
-                          </form>
+                            {postAuthor?.name || L("مستخدم نوشه", "Nosha User")}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-bold truncate">
+                            {postAuthor?.name || L("مستخدم نوشه", "Nosha User")}
+                          </span>
+                        )}
+                        {postAuthor?.username && (
+                          <span dir="ltr" className="text-xs text-[var(--text-subtle)]">
+                            @{postAuthor.username}
+                          </span>
                         )}
                       </div>
-                    )}
+                      <div className="text-[11px] text-[var(--text-subtle)]">
+                        {formatRelativeTimeAr(post.createdAt, lang)}
+                      </div>
+                    </div>
                   </div>
-                );
-              })}
+                </div>
+
+                {/* Caption */}
+                {post.caption && (
+                  <p className="text-[14px] leading-relaxed text-[var(--text)] whitespace-pre-line break-words">
+                    {post.caption}
+                  </p>
+                )}
+
+                {/* Shared Page / Block Preview Card */}
+                {(post.type === "SHARED_PAGE" || post.type === "SHARED_BLOCK") && (
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
+                    {post.coverUrl && (
+                      <div className="max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--surface-muted)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={post.coverUrl}
+                          alt={post.title || ""}
+                          className="w-full max-h-80 object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] px-2 py-0.5 text-[10px] font-medium">
+                            {post.type === "SHARED_BLOCK" ? (
+                              <>
+                                <Layers className="h-3 w-3" />
+                                <span>{L("مقطع مستقل", "Standalone Block")}</span>
+                              </>
+                            ) : (
+                              <>
+                                <FileText className="h-3 w-3" />
+                                <span>{L("ملف نوشه", "Nosha Page")}</span>
+                              </>
+                            )}
+                          </div>
+                          <h3 className="text-sm font-bold text-[var(--text)] leading-snug">
+                            {post.title || L("بدون عنوان", "Untitled")}
+                          </h3>
+                        </div>
+
+                        {post.shareToken && (
+                          <Link
+                            href={`/s/${post.shareToken}?from=${encodeURIComponent(pathname || "/community")}`}
+                            onClick={onClose}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1.5 text-xs font-medium transition"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>{L("فتح", "Open")}</span>
+                          </Link>
+                        )}
+                      </div>
+
+                      {post.summarySnippet && (
+                        <p className="text-xs text-[var(--text-muted)] leading-relaxed whitespace-pre-line">
+                          {post.summarySnippet}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Tags */}
+                {Array.isArray(post.tags) && post.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {post.tags.map((tg) => (
+                      <Link
+                        key={tg}
+                        href={`/community/search?q=${encodeURIComponent(tg)}`}
+                        onClick={onClose}
+                        className="rounded-full bg-[var(--surface-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] px-2.5 py-0.5 text-[11px] text-[var(--text-muted)] transition"
+                      >
+                        #{tg}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Post Action & Metrics Bar */}
+              <div className="border-t border-[var(--border)] px-4 sm:px-5 py-2 flex items-center justify-between gap-2 bg-[var(--surface)]">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {/* Star Rating Picker */}
+                  {postActions?.onRate && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setRatingOpen((v) => !v)}
+                        className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                          post.viewerRating
+                            ? "bg-amber-500/12 text-amber-600"
+                            : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                        }`}
+                      >
+                        <Star
+                          className={`h-3.5 w-3.5 ${
+                            post.viewerRating || post.ratingCount > 0
+                              ? "fill-amber-400 text-amber-400"
+                              : ""
+                          }`}
+                        />
+                        <span>
+                          {post.ratingCount > 0
+                            ? Number(post.ratingAvg || 0).toFixed(1)
+                            : L("قيّم", "Rate")}
+                        </span>
+                        {post.ratingCount > 0 && (
+                          <span className="text-[10px] opacity-75">
+                            ({post.ratingCount})
+                          </span>
+                        )}
+                      </button>
+
+                      {ratingOpen && (
+                        <div
+                          onMouseLeave={() => setHoverStar(0)}
+                          className="absolute bottom-10 start-0 z-30 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-2 flex items-center gap-0.5"
+                        >
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onMouseEnter={() => setHoverStar(s)}
+                              onClick={() => {
+                                setRatingOpen(false);
+                                postActions.onRate(s);
+                              }}
+                              aria-label={L(`تقييم ${s}`, `Rate ${s}`)}
+                              className="p-1 hover:scale-110 transition cursor-pointer"
+                            >
+                              <Star
+                                className={`h-4 w-4 ${
+                                  s <= (hoverStar || post.viewerRating || 0)
+                                    ? "fill-amber-400 text-amber-400"
+                                    : "text-[var(--text-subtle)]"
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] bg-[var(--accent-soft)]">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>{liveCommentsCount}</span>
+                  </span>
+
+                  {post.shareToken && postActions?.onDuplicate && (
+                    <button
+                      type="button"
+                      disabled={
+                        (!post.allowDuplicate && !post.isOwner) ||
+                        postActions.duplicating
+                      }
+                      onClick={postActions.onDuplicate}
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+                        post.allowDuplicate || post.isOwner
+                          ? "text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
+                          : "text-[var(--text-subtle)] opacity-60 cursor-not-allowed"
+                      }`}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>
+                        {postActions.duplicating
+                          ? L("جاري النسخ…", "Duplicating…")
+                          : post.forksCount > 0
+                            ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                            : L("نسخ لمساحتي", "Duplicate to workspace")}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  {post.shareToken && postActions?.onCopyLink && (
+                    <button
+                      type="button"
+                      onClick={postActions.onCopyLink}
+                      title={L("نسخ رابط المشاركة", "Copy share link")}
+                      className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      {postActions.copiedLink ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+
+                  {postActions?.onBookmark && (
+                    <button
+                      type="button"
+                      onClick={postActions.onBookmark}
+                      title={
+                        post.isBookmarked
+                          ? L("إزالة من المحفوظات", "Remove from bookmarks")
+                          : L("حفظ في المحفوظات", "Save to bookmarks")
+                      }
+                      className={`h-8 w-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                        post.isBookmarked
+                          ? "text-[var(--accent)] bg-[var(--accent-soft)]"
+                          : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      <Bookmark
+                        className={`h-3.5 w-3.5 ${
+                          post.isBookmarked ? "fill-current" : ""
+                        }`}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Main Composer */}
-          {!user ? (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-center">
-              <Link
-                href="/login?next=/community"
-                className="text-xs font-semibold text-[var(--accent)] hover:underline"
-              >
-                سجّل دخولك لإضافة تعليق
-              </Link>
-            </div>
-          ) : !canComment ? (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
-              {restrictedHint || "غير مسموح بالتعليق حالياً."}
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-2 pt-2 border-t border-[var(--border)]"
-            >
-              {errorMsg && (
-                <p className="text-xs text-red-500 font-medium">{errorMsg}</p>
+          {/* Comments Section */}
+          <div ref={commentsSectionTopRef} className="px-4 sm:px-5 py-3.5 space-y-3">
+            {/* Fallback In-Dialog Failure Alert (when Top-Layer Popover API isn't supported) */}
+            {fallbackAlerts.length > 0 && (
+              <div className="space-y-2">
+                {fallbackAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2.5 text-xs"
+                  >
+                    <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="font-bold text-red-600 dark:text-red-400">
+                        {alert.title}
+                      </div>
+                      <p className="text-[11.5px] leading-relaxed text-[var(--text)]">
+                        {alert.message}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocalAlerts((prev) =>
+                          prev.filter((a) => a.id !== alert.id),
+                        );
+                        dismissCommentFailureAlert?.(alert.id);
+                      }}
+                      className="h-6 w-6 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Sort / Count Header */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[var(--text-muted)]">
+                {comments.length > 0
+                  ? L(`التعليقات (${comments.length})`, `Comments (${comments.length})`)
+                  : L("التعليقات", "Comments")}
+              </span>
+
+              {comments.length > 1 && (
+                <div className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder("oldest")}
+                    className={`px-2 py-0.5 rounded-md font-medium transition cursor-pointer ${
+                      sortOrder === "oldest"
+                        ? "bg-[var(--surface-hover)] text-[var(--text)] font-bold"
+                        : "text-[var(--text-subtle)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {L("الأقدم", "Oldest")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder("newest")}
+                    className={`px-2 py-0.5 rounded-md font-medium transition cursor-pointer ${
+                      sortOrder === "newest"
+                        ? "bg-[var(--surface-hover)] text-[var(--text)] font-bold"
+                        : "text-[var(--text-subtle)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {L("الأحدث", "Newest")}
+                  </button>
+                </div>
               )}
-              <div className="flex items-end gap-2">
+            </div>
+
+            {/* Comments Tree */}
+            {isLoading && comments.length === 0 ? (
+              <div className="space-y-3 py-4 animate-pulse">
+                {[1, 2].map((i) => (
+                  <div key={i} className="flex gap-2.5">
+                    <div className="h-8 w-8 rounded-full bg-[var(--surface-muted)] shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3 w-28 rounded bg-[var(--surface-muted)]" />
+                      <div className="h-10 w-4/5 rounded-2xl bg-[var(--surface-muted)]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : threads.length === 0 ? (
+              <div className="py-10 text-center space-y-1.5 text-[var(--text-muted)]">
+                <MessageCircle className="h-6 w-6 mx-auto opacity-50" />
+                <p className="text-xs font-medium">
+                  {L("لا توجد تعليقات بعد", "No comments yet")}
+                </p>
+                <p className="text-[11px] text-[var(--text-subtle)]">
+                  {L(
+                    "كن أول من يضيف تعليقاً على هذا المنشور",
+                    "Be the first to add a comment",
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {threads.map((root) =>
+                  renderCommentNode(root, {
+                    depth: 0,
+                    isLast: true,
+                    threadRootId: root.id,
+                  }),
+                )}
+                <div ref={commentsListEndRef} />
+              </div>
+            )}
+          </div>
+        </div>
+      </NativeDialog>
+
+      {/* Stacked Focused Reply Modal (sits above the Post+Comments popup, opaque backdrop hides distractions) */}
+      <NativeDialog
+        open={Boolean(replyTarget)}
+        onClose={closeReplyModal}
+        title={
+          replyTarget
+            ? L(
+                `الرد على "${replyTarget.authorName}"`,
+                `Reply to "${replyTarget.authorName}"`,
+              )
+            : L("الرد على تعليق", "Reply to comment")
+        }
+        centeredHeader
+        backdropVariant="focus"
+        maxWidthClass="max-w-lg"
+        lightDismiss
+      >
+        {replyTarget && (
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Target Comment Preview with thread stem */}
+            <div className="flex items-start gap-2.5">
+              <div className="flex flex-col items-center shrink-0 self-stretch">
+                <CommunityAvatar user={replyTarget.author} size={34} />
+                <div className="w-[1.5px] flex-1 bg-[var(--border-strong)]/70 mt-1.5 rounded-full min-h-[16px]" />
+              </div>
+              <div className="min-w-0 flex-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3.5 py-2.5 space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-bold">
+                    {replyTarget.authorName}
+                  </span>
+                  {replyTarget.author?.username && (
+                    <span dir="ltr" className="text-[11px] text-[var(--text-subtle)]">
+                      @{replyTarget.author.username}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-[var(--text-subtle)]">
+                    · {formatRelativeTimeAr(replyTarget.createdAt, lang)}
+                  </span>
+                </div>
+                <div className="max-h-44 overflow-y-auto pe-1">
+                  <CommentBodyText body={replyTarget.body} />
+                </div>
+              </div>
+            </div>
+
+            {/* Reply Form */}
+            <form onSubmit={handleSubmitReply} className="space-y-3">
+              <div className="flex items-start gap-2.5">
+                <div className="shrink-0 mt-1">
+                  <CommunityAvatar user={user} size={32} />
+                </div>
                 <MentionTextarea
                   rows={2}
+                  minLines={2}
+                  maxLines={10}
+                  padY="1.25rem"
+                  autoFocus
+                  focusAtEnd
                   maxLength={2000}
-                  value={body}
-                  onChange={setBody}
-                  disabled={submitting}
-                  placeholder="اكتب تعليقاً… (اكتب @ للإشارة لحساب)"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm outline-none focus:border-[var(--accent)] resize-none"
+                  value={replyBody}
+                  onChange={setReplyBody}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      handleSubmitReply();
+                    }
+                  }}
+                  placeholder={L(
+                    `اكتب ردك على ${replyTarget.authorName}…`,
+                    `Write your reply to ${replyTarget.authorName}…`,
+                  )}
+                  className="w-full block rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs sm:text-sm outline-none focus:border-[var(--accent)] resize-none"
                 />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={closeReplyModal}
+                  className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] transition cursor-pointer"
+                >
+                  {L("إلغاء", "Cancel")}
+                </button>
                 <button
                   type="submit"
-                  disabled={submitting || !body.trim()}
-                  aria-label="إرسال التعليق"
-                  className="h-10 px-3.5 rounded-xl bg-[var(--accent)] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0 transition"
+                  disabled={!replyBody.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition cursor-pointer"
                 >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>إرسال</span>
+                  <CornerDownLeft className="h-3.5 w-3.5" />
+                  <span>{L("إرسال الرد", "Send Reply")}</span>
                 </button>
               </div>
             </form>
-          )}
-        </div>
+          </div>
+        )}
       </NativeDialog>
 
       {/* Edit History Modal */}
@@ -709,25 +1457,39 @@ export default function CommentsDialog({
       <NativeDialog
         open={Boolean(deleteTarget)}
         onClose={() => !deleting && setDeleteTarget(null)}
-        title="تأكيد حذف التعليق"
+        title={L("تأكيد حذف التعليق", "Confirm Delete Comment")}
         subtitle={deleteTarget?.body ? deleteTarget.body.slice(0, 80) : null}
+        backdropVariant="focus"
         maxWidthClass="max-w-md"
       >
         <div className="p-5 space-y-4">
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            هل أنت متأكد من حذف هذا التعليق؟ سيتم أيضاً حذف جميع الردود المرتبطة به إن وُجدت ولا يمكن التراجع عن ذلك.
+            {L(
+              "هل أنت متأكد من حذف هذا التعليق؟ سيتم أيضاً حذف جميع الردود المرتبطة به إن وُجدت ولا يمكن التراجع عن ذلك.",
+              "Are you sure you want to delete this comment? All associated replies will also be deleted and this action cannot be undone.",
+            )}
           </p>
-          {Boolean(deleteTarget && !deleteTarget.isOwner && (deleteTarget.canModerate || mediaStatus?.canModerate)) && (
+          {Boolean(
+            deleteTarget &&
+              !deleteTarget.isOwner &&
+              (deleteTarget.canModerate || mediaStatus?.canModerate),
+          ) && (
             <div className="space-y-1">
               <label className="text-xs font-semibold block">
-                سبب الحذف (يُحفظ في سجل الإجراءات — اختياري)
+                {L(
+                  "سبب الحذف (يُحفظ في سجل الإجراءات — اختياري)",
+                  "Deletion reason (saved in audit log — optional)",
+                )}
               </label>
               <input
                 type="text"
                 maxLength={300}
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
-                placeholder="مثال: تعليق مخالف لقواعد المجتمع"
+                placeholder={L(
+                  "مثال: تعليق مخالف لقواعد المجتمع",
+                  "e.g., Comment violates community guidelines",
+                )}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -740,7 +1502,7 @@ export default function CommentsDialog({
               onClick={() => setDeleteTarget(null)}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
             >
-              إلغاء
+              {L("إلغاء", "Cancel")}
             </button>
             <button
               type="button"
@@ -748,7 +1510,9 @@ export default function CommentsDialog({
               onClick={handleConfirmDelete}
               className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {deleting ? "جاري الحذف…" : "تأكيد الحذف"}
+              {deleting
+                ? L("جاري الحذف…", "Deleting…")
+                : L("تأكيد الحذف", "Confirm Delete")}
             </button>
           </div>
         </div>

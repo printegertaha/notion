@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Flag } from "lucide-react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import { REPORT_REASON_META } from "@/lib/moderation/constants.js";
 
@@ -15,6 +16,10 @@ function ReportContentBody({
   setSubmitting,
   onClose,
 }) {
+  const { lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+
   const [reason, setReason] = useState("SPAM");
   const [details, setDetails] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -41,13 +46,33 @@ function ReportContentBody({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "DUPLICATE_REPORT") {
-          setErrorMsg("لقد قمت بالإبلاغ عن هذا المحتوى مسبقاً وهو قيد المراجعة.");
+          setErrorMsg(
+            L(
+              "لقد قمت بالإبلاغ عن هذا المحتوى مسبقاً وهو قيد المراجعة.",
+              "You have already reported this content and it is under review.",
+            ),
+          );
         } else if (json.error === "MEDIA_READ_ONLY") {
-          setErrorMsg("حسابك في وضع التصفح فقط ولا يمكنك إرسال بلاغات حالياً.");
+          setErrorMsg(
+            L(
+              "حسابك في وضع التصفح فقط ولا يمكنك إرسال بلاغات حالياً.",
+              "Your account is in read-only mode and cannot submit reports right now.",
+            ),
+          );
         } else if (json.error === "RATE_LIMITED") {
-          setErrorMsg("تم تجاوز الحد المسموح مؤقتاً، حاول بعد قليل.");
+          setErrorMsg(
+            L(
+              "تم تجاوز الحد المسموح مؤقتاً، حاول بعد قليل.",
+              "Rate limit exceeded temporarily. Please try again shortly.",
+            ),
+          );
         } else {
-          setErrorMsg("تعذّر إرسال البلاغ حالياً. حاول مرة أخرى.");
+          setErrorMsg(
+            L(
+              "تعذّر إرسال البلاغ حالياً. حاول مرة أخرى.",
+              "Failed to submit report. Please try again.",
+            ),
+          );
         }
         return;
       }
@@ -64,10 +89,13 @@ function ReportContentBody({
         <CheckCircle2 className="h-10 w-10 mx-auto text-emerald-500" />
         <div className="space-y-1">
           <h2 className="text-sm font-bold text-[var(--text)]">
-            تم إرسال البلاغ للإدارة بنجاح
+            {L("تم إرسال البلاغ للإدارة بنجاح", "Report submitted successfully")}
           </h2>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            شكراً لمساهمتك في الحفاظ على جودة المجتمع. سيقوم فريق الإشراف بمراجعة البلاغ في أقرب وقت.
+            {L(
+              "شكراً لمساهمتك في الحفاظ على جودة المجتمع. سيقوم فريق الإشراف بمراجعة البلاغ في أقرب وقت.",
+              "Thank you for helping keep the community safe. Our moderation team will review your report shortly.",
+            )}
           </p>
         </div>
         <button
@@ -75,7 +103,7 @@ function ReportContentBody({
           onClick={() => onClose?.()}
           className="rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
         >
-          تم
+          {L("تم", "Done")}
         </button>
       </div>
     );
@@ -85,7 +113,7 @@ function ReportContentBody({
     <form onSubmit={handleSubmit} className="p-5 space-y-4">
       <div className="space-y-2">
         <label className="text-xs font-semibold text-[var(--text)] block">
-          اختر سبب البلاغ
+          {L("اختر سبب البلاغ", "Select a reason")}
         </label>
         <div className="space-y-1.5">
           {REASONS.map((r) => {
@@ -101,7 +129,7 @@ function ReportContentBody({
                     : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text-muted)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                <span>{r.label}</span>
+                <span>{isAr ? r.label : r.labelEn}</span>
                 <span
                   className={`h-3.5 w-3.5 rounded-full border flex items-center justify-center ${
                     selected ? "border-[var(--accent)]" : "border-[var(--border-strong)]"
@@ -119,14 +147,17 @@ function ReportContentBody({
 
       <div className="space-y-1">
         <label className="text-xs font-semibold text-[var(--text)] block">
-          تفاصيل إضافية (اختياري)
+          {L("تفاصيل إضافية (اختياري)", "Additional details (optional)")}
         </label>
         <textarea
           rows={2}
           maxLength={1000}
           value={details}
           onChange={(e) => setDetails(e.target.value)}
-          placeholder="اكتب أي تفاصيل تساعد المشرفين على فهم المشكلة…"
+          placeholder={L(
+            "اكتب أي تفاصيل تساعد المشرفين على فهم المشكلة…",
+            "Add any details that help moderators understand the issue…",
+          )}
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)] resize-none"
         />
       </div>
@@ -144,7 +175,7 @@ function ReportContentBody({
           onClick={() => onClose?.()}
           className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
         >
-          إلغاء
+          {L("إلغاء", "Cancel")}
         </button>
         <button
           type="submit"
@@ -152,7 +183,11 @@ function ReportContentBody({
           className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
         >
           <Flag className="h-3.5 w-3.5" />
-          <span>{submitting ? "جاري الإرسال…" : "إرسال البلاغ"}</span>
+          <span>
+            {submitting
+              ? L("جاري الإرسال…", "Submitting…")
+              : L("إرسال البلاغ", "Submit Report")}
+          </span>
         </button>
       </div>
     </form>
@@ -167,13 +202,20 @@ export default function ReportContentDialog({
   postId = null,
   targetPreview = "",
 }) {
+  const { lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const [submitting, setSubmitting] = useState(false);
 
   return (
     <NativeDialog
       open={open}
       onClose={() => !submitting && onClose?.()}
-      title={targetType === "POST" ? "الإبلاغ عن المنشور" : "الإبلاغ عن التعليق"}
+      title={
+        targetType === "POST"
+          ? L("الإبلاغ عن المنشور", "Report Post")
+          : L("الإبلاغ عن التعليق", "Report Comment")
+      }
       subtitle={targetPreview ? targetPreview.slice(0, 90) : null}
       maxWidthClass="max-w-md"
     >

@@ -30,6 +30,10 @@ import {
   sendMessageSchema,
 } from "@/lib/community/validators.js";
 import { sanitizeCommunityUser, sanitizeUserForClient } from "@/lib/auth/phone.js";
+import {
+  isModifiedClickEvent,
+  scrollMediaPageToTop,
+} from "@/lib/community/scrollTop.js";
 
 test("Account Privacy Matrix (SOLO / PRIVATE / PUBLIC)", () => {
   const soloUser = { id: "u1", accountPrivacy: "SOLO" };
@@ -261,4 +265,44 @@ test("Username validation, cursor round-trip, Zod validators & zero idb-keyval",
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"));
   assert.equal(Boolean(pkg.dependencies?.["idb-keyval"]), false);
   assert.equal(Boolean(pkg.dependencies?.["@tanstack/react-query"]), true);
+});
+
+test("Media Home sidebar icon & top-center header button scroll vertically to 0", () => {
+  assert.equal(isModifiedClickEvent({ button: 0 }), false);
+  assert.equal(isModifiedClickEvent({ button: 1 }), true);
+  assert.equal(isModifiedClickEvent({ button: 0, ctrlKey: true }), true);
+  assert.equal(isModifiedClickEvent({ button: 0, metaKey: true }), true);
+
+  const calls = [];
+  const fakeDoc = {
+    scrollingElement: { scrollTop: 840 },
+    documentElement: { scrollTop: 840 },
+    body: { scrollTop: 840 },
+  };
+  const fakeWin = {
+    matchMedia: () => ({ matches: false }),
+    scrollTo: (opts) => calls.push(opts),
+  };
+
+  // Smooth scroll when user clicks Home / الرئيسية while motion is allowed
+  scrollMediaPageToTop({ smooth: true, win: fakeWin, doc: fakeDoc });
+  assert.deepEqual(calls.at(-1), { top: 0, left: 0, behavior: "smooth" });
+
+  // Instant scroll (and direct scrollTop = 0) on route change or prefers-reduced-motion
+  const reducedMotionWin = {
+    matchMedia: () => ({ matches: true }),
+    scrollTo: (opts) => calls.push(opts),
+  };
+  scrollMediaPageToTop({ smooth: true, win: reducedMotionWin, doc: fakeDoc });
+  assert.deepEqual(calls.at(-1), { top: 0, left: 0, behavior: "auto" });
+  assert.equal(fakeDoc.scrollingElement.scrollTop, 0);
+  assert.equal(fakeDoc.documentElement.scrollTop, 0);
+  assert.equal(fakeDoc.body.scrollTop, 0);
+
+  const shellSrc = fs.readFileSync(
+    path.join(process.cwd(), "components/community/CommunityShell.jsx"),
+    "utf8",
+  );
+  assert.equal(shellSrc.includes("handleHomeNavClick"), true);
+  assert.equal(shellSrc.includes("handleHeaderTitleClick"), true);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 import { resolveAssetUrl } from "@/lib/storage/uploader.js";
 
 const avatarUrlCache = new Map();
@@ -15,6 +16,7 @@ export default function UserAvatar({
   sizeClass = "h-5 w-5",
   textClass = "text-[10px]",
 }) {
+  const { lang } = useApp();
   const assetId =
     user?.image && typeof user.image === "string" && user.image.startsWith("asset:")
       ? user.image.slice(6)
@@ -54,7 +56,7 @@ export default function UserAvatar({
     );
   }
 
-  const initial = (user?.name?.trim()?.[0] || "ن").toUpperCase();
+  const initial = (user?.name?.trim()?.[0] || (lang === "ar" ? "ن" : "N")).toUpperCase();
   return (
     <span
       className={`${sizeClass} rounded-full bg-[var(--accent)] text-white flex items-center justify-center ${textClass} font-semibold shrink-0`}

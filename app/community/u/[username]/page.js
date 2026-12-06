@@ -40,7 +40,9 @@ import { buildAuthRedirectUrl } from "@/lib/community/pendingIntent.js";
 export default function CommunityProfilePage({ params }) {
   const { username } = use(params);
   const router = useRouter();
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const { status: mediaStatus, openUserModeration } = useMediaStatus();
   const queryClient = useQueryClient();
 
@@ -153,15 +155,18 @@ export default function CommunityProfilePage({ params }) {
     return (
       <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-3">
         <Lock className="h-8 w-8 mx-auto text-[var(--text-subtle)]" />
-        <h1 className="text-base font-bold">هذا الملف الشخصي غير متاح</h1>
+        <h1 className="text-base font-bold">{L("هذا الملف الشخصي غير متاح", "This profile is unavailable")}</h1>
         <p className="text-xs text-[var(--text-muted)]">
-          قد يكون المعرّف غير صحيح أو أن صاحب الحساب يفضّل وضع «مذاكرة فقط».
+          {L(
+            "قد يكون المعرّف غير صحيح أو أن صاحب الحساب يفضّل وضع «مذاكرة فقط».",
+            'The username may be incorrect, or this user prefers "Study Only" mode.',
+          )}
         </p>
         <Link
           href="/community"
           className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-4 py-2 text-xs font-semibold"
         >
-          العودة للرئيسية
+          {L("العودة للرئيسية", "Back to home")}
         </Link>
       </div>
     );
@@ -198,7 +203,7 @@ export default function CommunityProfilePage({ params }) {
                   ) : (
                     <Globe className="h-2.5 w-2.5" />
                   )}
-                  <span>{getPrivacyLabelAr(profile.accountPrivacy)}</span>
+                  <span>{getPrivacyLabelAr(profile.accountPrivacy, lang)}</span>
                 </span>
               </div>
             </div>
@@ -207,7 +212,7 @@ export default function CommunityProfilePage({ params }) {
               type="button"
               onClick={() => isOwner && setEditOpen(true)}
               className={`shrink-0 rounded-full ${isOwner ? "cursor-pointer hover:opacity-90 transition" : "cursor-default"}`}
-              title={isOwner ? "تعديل الملف الشخصي" : profile.name}
+              title={isOwner ? L("تعديل الملف الشخصي", "Edit profile") : profile.name}
             >
               <CommunityAvatar user={profile} size={84} />
             </button>
@@ -227,21 +232,21 @@ export default function CommunityProfilePage({ params }) {
                 <strong className="font-semibold text-[var(--text)] tabular-nums">
                   {profile.followersCount || 0}
                 </strong>{" "}
-                متابع
+                {L("متابع", "followers")}
               </span>
               <span>·</span>
               <span>
                 <strong className="font-semibold text-[var(--text)] tabular-nums">
                   {profile.followingCount || 0}
                 </strong>{" "}
-                يتابع
+                {L("يتابع", "following")}
               </span>
               <span>·</span>
               <span>
                 <strong className="font-semibold text-[var(--text)] tabular-nums">
                   {profile.publicPostsCount || 0}
                 </strong>{" "}
-                منشور
+                {L("منشور", "posts")}
               </span>
             </div>
 
@@ -250,8 +255,8 @@ export default function CommunityProfilePage({ params }) {
                 <button
                   type="button"
                   onClick={() => openUserModeration(profile.id)}
-                  title="إدارة الحساب (Super Admin)"
-                  aria-label="إدارة الحساب"
+                  title={L("إدارة الحساب (Super Admin)", "Manage account (Super Admin)")}
+                  aria-label={L("إدارة الحساب", "Manage account")}
                   className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-500/10 transition cursor-pointer"
                 >
                   <Shield className="h-4 w-4" />
@@ -266,7 +271,7 @@ export default function CommunityProfilePage({ params }) {
                   setCopiedProfile(true);
                   setTimeout(() => setCopiedProfile(false), 1800);
                 }}
-                title="نسخ رابط البروفايل"
+                title={L("نسخ رابط البروفايل", "Copy profile link")}
                 className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
               >
                 {copiedProfile ? (
@@ -287,13 +292,13 @@ export default function CommunityProfilePage({ params }) {
                   onClick={() => setEditOpen(true)}
                   className="flex-1 rounded-xl border border-[var(--border-strong,var(--border))] py-2 text-[13.5px] font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
                 >
-                  تعديل الملف الشخصي
+                  {L("تعديل الملف الشخصي", "Edit profile")}
                 </button>
                 <Link
                   href="/community/settings"
                   className="rounded-xl border border-[var(--border-strong,var(--border))] px-4 py-2 text-[13.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition"
                 >
-                  الخصوصية
+                  {L("الخصوصية", "Privacy")}
                 </Link>
               </>
             ) : (
@@ -310,12 +315,12 @@ export default function CommunityProfilePage({ params }) {
                   }`}
                 >
                   {data.followStatus === "ACCEPTED"
-                    ? "تتابعه"
+                    ? L("تتابعه", "Following")
                     : data.followStatus === "PENDING"
-                      ? "تم إرسال الطلب"
+                      ? L("تم إرسال الطلب", "Requested")
                       : profile.accountPrivacy === "PRIVATE"
-                        ? "طلب متابعة"
-                        : "متابعة"}
+                        ? L("طلب متابعة", "Request to follow")
+                        : L("متابعة", "Follow")}
                 </button>
 
                 {(!data.locked || data.followStatus === "ACCEPTED") && (
@@ -324,7 +329,7 @@ export default function CommunityProfilePage({ params }) {
                     className="flex-1 rounded-xl border border-[var(--border-strong,var(--border))] py-2 text-[13.5px] font-semibold text-center text-[var(--text)] hover:bg-[var(--surface-hover)] transition inline-flex items-center justify-center gap-1.5"
                   >
                     <Mail className="h-3.5 w-3.5" />
-                    <span>مراسلة</span>
+                    <span>{L("مراسلة", "Message")}</span>
                   </Link>
                 )}
               </>
@@ -336,9 +341,11 @@ export default function CommunityProfilePage({ params }) {
         {data.locked ? (
           <section className="border-t border-[var(--border)] px-6 py-14 text-center space-y-2.5">
             <Lock className="h-7 w-7 mx-auto text-[var(--text-subtle)]" />
-            <h2 className="text-sm font-bold">هذا الملف الشخصي خاص</h2>
+            <h2 className="text-sm font-bold">{L("هذا الملف الشخصي خاص", "This profile is private")}</h2>
             <p className="text-xs text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
-              أرسل طلب متابعة، وبمجرد قبول {profile.name} ستتمكن من مشاهدة ملفاته ومنشوراته.
+              {isAr
+                ? `أرسل طلب متابعة، وبمجرد قبول ${profile.name} ستتمكن من مشاهدة ملفاته ومنشوراته.`
+                : `Send a follow request. Once ${profile.name} accepts, you'll be able to see their files and posts.`}
             </p>
           </section>
         ) : (
@@ -346,13 +353,13 @@ export default function CommunityProfilePage({ params }) {
             {/* Threads Full-Width Underline Tabs */}
             <div className="grid grid-cols-2 sm:flex border-b border-[var(--border)]">
               {[
-                { key: "files", label: "الملفات", count: filePosts.length },
-                { key: "posts", label: "البوستات", count: textPosts.length },
+                { key: "files", label: L("الملفات", "Files"), count: filePosts.length },
+                { key: "posts", label: L("البوستات", "Posts"), count: textPosts.length },
                 ...(isOwner
                   ? [
                       {
                         key: "analytics",
-                        label: "إحصائياتي",
+                        label: L("إحصائياتي", "Analytics"),
                         badge: data.pendingRequestsCount || 0,
                       },
                     ]
@@ -401,11 +408,11 @@ export default function CommunityProfilePage({ params }) {
                 <div className="flex items-center gap-3 min-w-0">
                   <CommunityAvatar user={profile} size={36} />
                   <span className="text-sm text-[var(--text-subtle)] truncate">
-                    شارك ملخصاً من نوشه أو فكرة جديدة…
+                    {L("شارك ملخصاً من نوشه أو فكرة جديدة…", "Share a Nosha summary or a new idea…")}
                   </span>
                 </div>
                 <span className="shrink-0 rounded-xl border border-[var(--border)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)]">
-                  نشر
+                  {L("نشر", "Post")}
                 </span>
               </div>
             )}
@@ -417,7 +424,7 @@ export default function CommunityProfilePage({ params }) {
                   <div className="py-12 text-center space-y-2">
                     <FileText className="h-7 w-7 mx-auto text-[var(--text-subtle)] opacity-60" />
                     <p className="text-sm font-medium text-[var(--text-muted)]">
-                      لا توجد ملفات منشورة بعد
+                      {L("لا توجد ملفات منشورة بعد", "No published files yet")}
                     </p>
                     {isOwner && (
                       <button
@@ -425,7 +432,7 @@ export default function CommunityProfilePage({ params }) {
                         onClick={() => setComposerOpen(true)}
                         className="mt-1 inline-flex items-center rounded-xl border border-[var(--border)] px-4 py-1.5 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
                       >
-                        شارك أول ملف من نوشه
+                        {L("شارك أول ملف من نوشه", "Share your first Nosha file")}
                       </button>
                     )}
                   </div>
@@ -447,7 +454,7 @@ export default function CommunityProfilePage({ params }) {
               <div className="p-4 sm:p-5 space-y-3">
                 {textPosts.length === 0 ? (
                   <div className="py-12 text-center text-sm text-[var(--text-muted)]">
-                    لا توجد بوستات نصية بعد.
+                    {L("لا توجد بوستات نصية بعد.", "No text posts yet.")}
                   </div>
                 ) : (
                   textPosts.map((p) => (
@@ -468,24 +475,24 @@ export default function CommunityProfilePage({ params }) {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
                     {
-                      label: "زيارات البروفايل",
+                      label: L("زيارات البروفايل", "Profile views"),
                       value: analytics?.kpis?.profileViewsCount ?? 0,
                       Icon: Eye,
                     },
                     {
-                      label: "إجمالي النسخ",
+                      label: L("إجمالي النسخ", "Total copies"),
                       value: analytics?.kpis?.totalForksCount ?? 0,
                       Icon: Copy,
                     },
                     {
-                      label: "متوسط التقييم",
+                      label: L("متوسط التقييم", "Average rating"),
                       value: analytics?.kpis?.ratingCount
                         ? `${analytics.kpis.ratingAvg} ★`
                         : "—",
                       Icon: Star,
                     },
                     {
-                      label: "الملفات المنشورة",
+                      label: L("الملفات المنشورة", "Published files"),
                       value: analytics?.kpis?.publicPostsCount ?? 0,
                       Icon: FileText,
                     },
@@ -504,7 +511,7 @@ export default function CommunityProfilePage({ params }) {
                 {analytics?.pendingFollows?.length > 0 && (
                   <section className="space-y-2.5">
                     <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                      طلبات المتابعة ({analytics.pendingFollows.length})
+                      {L("طلبات المتابعة", "Follow requests")} ({analytics.pendingFollows.length})
                     </h2>
                     <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden">
                       {analytics.pendingFollows.map((req) => (
@@ -533,7 +540,7 @@ export default function CommunityProfilePage({ params }) {
                               className="inline-flex items-center gap-1 rounded-lg bg-[var(--text)] text-[var(--bg)] px-3 py-1 text-xs font-semibold cursor-pointer"
                             >
                               <Check className="h-3 w-3" />
-                              <span>قبول</span>
+                              <span>{L("قبول", "Accept")}</span>
                             </button>
                             <button
                               type="button"
@@ -541,7 +548,7 @@ export default function CommunityProfilePage({ params }) {
                               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-muted)] cursor-pointer"
                             >
                               <X className="h-3 w-3" />
-                              <span>رفض</span>
+                              <span>{L("رفض", "Decline")}</span>
                             </button>
                           </div>
                         </div>
@@ -552,11 +559,11 @@ export default function CommunityProfilePage({ params }) {
 
                 <section className="space-y-2.5">
                   <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                    من نسخ ملفاتي ({analytics?.forks?.length || 0})
+                    {L("من نسخ ملفاتي", "Who copied my files")} ({analytics?.forks?.length || 0})
                   </h2>
                   {!analytics?.forks?.length ? (
                     <p className="text-xs text-[var(--text-subtle)] py-2">
-                      لم ينسخ أحد ملفاتك بعد.
+                      {L("لم ينسخ أحد ملفاتك بعد.", "No one has copied your files yet.")}
                     </p>
                   ) : (
                     <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
@@ -569,12 +576,14 @@ export default function CommunityProfilePage({ params }) {
                             <CommunityAvatar user={f.forkedBy} size={30} />
                             <div className="min-w-0">
                               <span className="font-semibold">{f.forkedBy?.name}</span>{" "}
-                              <span className="text-[var(--text-muted)]">نسخ</span>{" "}
-                              <span className="font-medium">«{f.sourceTitle}»</span>
+                              <span className="text-[var(--text-muted)]">{L("نسخ", "copied")}</span>{" "}
+                              <span className="font-medium">
+                                {isAr ? `«${f.sourceTitle}»` : `"${f.sourceTitle}"`}
+                              </span>
                             </div>
                           </div>
                           <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                            {formatRelativeTimeAr(f.createdAt)}
+                            {formatRelativeTimeAr(f.createdAt, lang)}
                           </span>
                         </div>
                       ))}
@@ -584,11 +593,11 @@ export default function CommunityProfilePage({ params }) {
 
                 <section className="space-y-2.5">
                   <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                    الزوار الأخيرون ({analytics?.views?.length || 0})
+                    {L("الزوار الأخيرون", "Recent visitors")} ({analytics?.views?.length || 0})
                   </h2>
                   {!analytics?.views?.length ? (
                     <p className="text-xs text-[var(--text-subtle)] py-2">
-                      لا توجد زيارات مسجلة حتى الآن.
+                      {L("لا توجد زيارات مسجلة حتى الآن.", "No recorded visits yet.")}
                     </p>
                   ) : (
                     <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
@@ -599,22 +608,22 @@ export default function CommunityProfilePage({ params }) {
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <CommunityAvatar
-                              user={v.viewer || { name: "زائر" }}
+                              user={v.viewer || { name: L("زائر", "Visitor") }}
                               size={28}
                             />
                             <div className="min-w-0">
                               <span className="font-semibold">
-                                {v.viewer ? v.viewer.name : "زائر غير مسجل"}
+                                {v.viewer ? v.viewer.name : L("زائر غير مسجل", "Guest visitor")}
                               </span>{" "}
                               <span className="text-[var(--text-muted)]">
                                 {v.targetType === "PROFILE"
-                                  ? "زار ملفك الشخصي"
-                                  : "اطّلع على أحد ملفاتك"}
+                                  ? L("زار ملفك الشخصي", "visited your profile")
+                                  : L("اطّلع على أحد ملفاتك", "viewed one of your files")}
                               </span>
                             </div>
                           </div>
                           <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                            {formatRelativeTimeAr(v.createdAt)}
+                            {formatRelativeTimeAr(v.createdAt, lang)}
                           </span>
                         </div>
                       ))}

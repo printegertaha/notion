@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/auth/session.js";
 import { getPrisma } from "@/lib/db/prisma.js";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit.js";
 import { syncBatchSchema } from "@/lib/sync/schemas.js";
-import { applySyncOp } from "@/lib/sync/serverSyncOps.js";
+import { processSyncBatch } from "@/lib/sync/serverSyncOps.js";
 
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -98,11 +98,7 @@ export async function POST(request) {
   }
 
   const prisma = getPrisma();
-  const results = [];
-  for (const op of parsed.data.ops) {
-    const res = await applySyncOp(prisma, user.id, op);
-    results.push(res);
-  }
+  const results = await processSyncBatch(prisma, user.id, parsed.data.ops);
 
   return NextResponse.json({ ok: true, results }, { headers: NO_STORE_HEADERS });
 }

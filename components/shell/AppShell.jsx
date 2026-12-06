@@ -8,6 +8,7 @@ import Sidebar from "@/components/shell/Sidebar.jsx";
 import PopupStackManager from "@/components/popups/PopupStackManager.jsx";
 import GlobalSearchModal from "@/components/search/GlobalSearchModal.jsx";
 import ImportExportModal from "@/components/importExport/ImportExportModal.jsx";
+import ConflictResolutionModal from "@/components/shell/ConflictResolutionModal.jsx";
 
 export default function AppShell({
   children,
@@ -161,6 +162,7 @@ export default function AppShell({
       <PopupStackManager />
       <GlobalSearchModal currentPageId={currentPageId} />
       <ImportExportModal currentPageId={currentPageId} />
+      <ConflictResolutionModal />
     </div>
   );
 }

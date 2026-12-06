@@ -9,7 +9,6 @@ import {
   Eraser,
   Laptop,
   Loader2,
-  Shield,
   ShieldCheck,
   Smartphone,
   Tablet,
@@ -18,6 +17,7 @@ import {
   UserCog,
   UserX,
 } from "lucide-react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import CustomSelect from "@/components/common/CustomSelect.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
@@ -25,14 +25,14 @@ import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import {
   DURATION_PRESETS,
   RESTRICTION_META,
-  ROLE_LABELS_AR,
+  getRoleLabel,
 } from "@/lib/moderation/constants.js";
 import BanDeviceModal from "@/components/admin/BanDeviceModal.jsx";
 
-function formatDateTimeAr(iso) {
-  if (!iso) return "دائم (بدون انتهاء)";
+function formatDateTime(iso, isAr) {
+  if (!iso) return isAr ? "دائم (بدون انتهاء)" : "Permanent (no expiry)";
   try {
-    return new Intl.DateTimeFormat("ar-EG", {
+    return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", {
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));
@@ -60,6 +60,14 @@ export default function ModerationUserModal({
   onClose,
   onChanged,
 }) {
+  const { lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+  const getRestrictionLabel = (type) =>
+    (isAr ? RESTRICTION_META[type]?.label : RESTRICTION_META[type]?.labelEn) || type;
+  const getRestrictionDesc = (type) =>
+    (isAr ? RESTRICTION_META[type]?.description : RESTRICTION_META[type]?.descriptionEn) || "";
+
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("sanctions"); // sanctions | role | devices | danger
 
@@ -136,16 +144,36 @@ export default function ModerationUserModal({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "PROTECTED_SUPER_ADMIN") {
-          notify("err", "هذا الحساب محمي ولا يمكن تقييده أو حظره.");
+          notify(
+            "err",
+            L(
+              "هذا الحساب محمي ولا يمكن تقييده أو حظره.",
+              "This account is protected and cannot be restricted or banned.",
+            ),
+          );
         } else if (json.error === "INVALID_CUSTOM_EXPIRY" || json.error === "INVALID_CUSTOM_DURATION") {
-          notify("err", "حدّد مدة صالحة في المستقبل (ساعات/أيام أو تاريخ صحيح).");
+          notify(
+            "err",
+            L(
+              "حدّد مدة صالحة في المستقبل (ساعات/أيام أو تاريخ صحيح).",
+              "Specify a valid future duration (hours/days or a valid date).",
+            ),
+          );
         } else {
-          notify("err", "تعذّر تطبيق التقييد حالياً.");
+          notify(
+            "err",
+            L("تعذّر تطبيق التقييد حالياً.", "Could not apply the restriction right now."),
+          );
         }
         return;
       }
       setReason("");
-      notify("ok", `تم تطبيق «${RESTRICTION_META[restrictionType]?.label}» بنجاح.`);
+      notify(
+        "ok",
+        isAr
+          ? `تم تطبيق «${getRestrictionLabel(restrictionType)}» بنجاح.`
+          : `Applied "${getRestrictionLabel(restrictionType)}" successfully.`,
+      );
       refreshAllCaches();
     } finally {
       setBusy(false);
@@ -161,7 +189,10 @@ export default function ModerationUserModal({
         { method: "DELETE" },
       );
       if (res.ok) {
-        notify("ok", "تم فك التقييد / الحظر بنجاح.");
+        notify(
+          "ok",
+          L("تم فك التقييد / الحظر بنجاح.", "Restriction / ban lifted successfully."),
+        );
         refreshAllCaches();
       }
     } finally {
@@ -186,12 +217,18 @@ export default function ModerationUserModal({
         notify(
           "ok",
           nextRole === "MODERATOR"
-            ? "تم تعيين المستخدم كـ مشرف (Moderator) بنجاح."
-            : "تمت إعادة المستخدم إلى صلاحية عادية.",
+            ? L(
+                "تم تعيين المستخدم كـ مشرف (Moderator) بنجاح.",
+                "User has been assigned as Moderator.",
+              )
+            : L(
+                "تمت إعادة المستخدم إلى صلاحية عادية.",
+                "User has been reverted to standard role.",
+              ),
         );
         refreshAllCaches();
       } else {
-        notify("err", "تعذّر تغيير الصلاحية.");
+        notify("err", L("تعذّر تغيير الصلاحية.", "Could not update role."));
       }
     } finally {
       setBusy(false);
@@ -219,8 +256,11 @@ export default function ModerationUserModal({
         notify(
           "err",
           json.error === "PROTECTED_SUPER_ADMIN"
-            ? "هذا الحساب محمي ولا يمكن المساس به."
-            : "تعذّر تنفيذ الإجراء.",
+            ? L(
+                "هذا الحساب محمي ولا يمكن المساس به.",
+                "This account is protected and cannot be modified.",
+              )
+            : L("تعذّر تنفيذ الإجراء.", "Could not complete the action."),
         );
         return;
       }
@@ -238,8 +278,14 @@ export default function ModerationUserModal({
         notify(
           "ok",
           executed === "WIPE_MEDIA_DATA"
-            ? "تم حذف بيانات الميديا للحساب بدون حظره."
-            : "تم حذف الحساب من الميديا نهائياً مع إبقاء ملفات مذاكرته سليمة.",
+            ? L(
+                "تم حذف بيانات الميديا للحساب بدون حظره.",
+                "Account's Media data has been wiped without banning.",
+              )
+            : L(
+                "تم حذف الحساب من الميديا نهائياً مع إبقاء ملفات مذاكرته سليمة.",
+                "Account permanently removed from Media while keeping study files intact.",
+              ),
         );
         void refetch();
       }
@@ -256,7 +302,7 @@ export default function ModerationUserModal({
         method: "DELETE",
       });
       if (res.ok) {
-        notify("ok", "تم فك حظر الجهاز عن الميديا.");
+        notify("ok", L("تم فك حظر الجهاز عن الميديا.", "Device unbanned from Media."));
         refreshAllCaches();
       }
     } finally {
@@ -269,11 +315,11 @@ export default function ModerationUserModal({
       <NativeDialog
         open={open && Boolean(userId)}
         onClose={() => !busy && onClose?.()}
-        title="إدارة الحساب في الميديا"
+        title={L("إدارة الحساب في الميديا", "Manage account in Media")}
         subtitle={
           target
             ? `${target.name}${target.username ? ` (@${target.username})` : ""}`
-            : "جاري التحميل…"
+            : L("جاري التحميل…", "Loading…")
         }
         maxWidthClass="max-w-lg"
       >
@@ -281,7 +327,7 @@ export default function ModerationUserModal({
           {isLoading || !target ? (
             <div className="py-12 flex flex-col items-center gap-2 text-xs text-[var(--text-muted)]">
               <Loader2 className="h-5 w-5 animate-spin" />
-              <span>جاري تحميل بيانات الحساب…</span>
+              <span>{L("جاري تحميل بيانات الحساب…", "Loading account details…")}</span>
             </div>
           ) : (
             <>
@@ -301,11 +347,11 @@ export default function ModerationUserModal({
                               : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
                         }`}
                       >
-                        {ROLE_LABELS_AR[target.role] || target.role}
+                        {getRoleLabel(target.role, lang)}
                       </span>
                       {target.mediaDeletedAt && (
                         <span className="rounded-full bg-red-500/15 text-red-600 px-2 py-0.5 text-[10px] font-bold">
-                          محذوف من الميديا
+                          {L("محذوف من الميديا", "Removed from Media")}
                         </span>
                       )}
                     </div>
@@ -319,13 +365,13 @@ export default function ModerationUserModal({
 
                 <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] tabular-nums">
                   <span className="rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1">
-                    {target.counts.posts} منشور
+                    {target.counts.posts} {L("منشور", "posts")}
                   </span>
                   <span className="rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1">
-                    {target.counts.issues} مشكلة
+                    {target.counts.issues} {L("مشكلة", "issues")}
                   </span>
                   <span className="rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2 py-1">
-                    {target.counts.pages} صفحة مذاكرة
+                    {target.counts.pages} {L("صفحة مذاكرة", "study pages")}
                   </span>
                 </div>
               </div>
@@ -335,10 +381,29 @@ export default function ModerationUserModal({
                   <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="font-bold text-emerald-700 dark:text-emerald-400">
-                      حساب Super Admin محمي بشكل مطلق
+                      {L(
+                        "حساب Super Admin محمي بشكل مطلق",
+                        "Protected Super Admin Account",
+                      )}
                     </p>
                     <p className="text-[var(--text-muted)] leading-relaxed">
-                      الحساب <span dir="ltr" className="font-mono font-semibold">taha64686@gmail.com</span> محمي على مستوى النظام؛ ممنوع تماماً حظره أو تقييده أو حذف بياناته أو تغيير صلاحيته.
+                      {isAr ? (
+                        <>
+                          الحساب{" "}
+                          <span dir="ltr" className="font-mono font-semibold">
+                            taha64686@gmail.com
+                          </span>{" "}
+                          محمي على مستوى النظام؛ ممنوع تماماً حظره أو تقييده أو حذف بياناته أو تغيير صلاحيته.
+                        </>
+                      ) : (
+                        <>
+                          The account{" "}
+                          <span dir="ltr" className="font-mono font-semibold">
+                            taha64686@gmail.com
+                          </span>{" "}
+                          is system-protected and cannot be banned, restricted, wiped, or have its role changed.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -347,22 +412,22 @@ export default function ModerationUserModal({
                   {/* Clean Segmented Tabs inside Popup */}
                   <div
                     role="tablist"
-                    aria-label="أقسام إدارة الحساب"
+                    aria-label={L("أقسام إدارة الحساب", "Account management sections")}
                     className="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto"
                   >
                     {[
                       {
                         key: "sanctions",
-                        label: "الحظر والتقييد",
+                        label: L("الحظر والتقييد", "Bans & Restrictions"),
                         badge: activeRestrictions.length,
                       },
-                      { key: "role", label: "الصلاحية" },
+                      { key: "role", label: L("الصلاحية", "Role") },
                       {
                         key: "devices",
-                        label: "الأجهزة",
+                        label: L("الأجهزة", "Devices"),
                         badge: target.devices?.length || 0,
                       },
-                      { key: "danger", label: "إجراءات الحذف" },
+                      { key: "danger", label: L("إجراءات الحذف", "Deletion Actions") },
                     ].map((item) => {
                       const active = tab === item.key;
                       return (
@@ -413,11 +478,17 @@ export default function ModerationUserModal({
                       {/* Active Restrictions */}
                       <section className="space-y-2">
                         <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                          القيود النشطة حالياً ({activeRestrictions.length})
+                          {L(
+                            `القيود النشطة حالياً (${activeRestrictions.length})`,
+                            `Active restrictions (${activeRestrictions.length})`,
+                          )}
                         </h2>
                         {activeRestrictions.length === 0 ? (
                           <div className="rounded-xl border border-dashed border-[var(--border)] px-3.5 py-3 text-xs text-[var(--text-subtle)]">
-                            الحساب سليم حالياً ولا توجد عليه أي قيود في الميديا.
+                            {L(
+                              "الحساب سليم حالياً ولا توجد عليه أي قيود في الميديا.",
+                              "This account is in good standing with no active Media restrictions.",
+                            )}
                           </div>
                         ) : (
                           <div className="space-y-2">
@@ -428,15 +499,15 @@ export default function ModerationUserModal({
                               >
                                 <div className="space-y-0.5 min-w-0">
                                   <div className="text-xs font-bold text-red-600 dark:text-red-400">
-                                    {RESTRICTION_META[r.type]?.label || r.type}
+                                    {getRestrictionLabel(r.type)}
                                   </div>
                                   {r.reason && (
                                     <p className="text-[11px] text-[var(--text-muted)]">
-                                      السبب: {r.reason}
+                                      {L("السبب:", "Reason:")} {r.reason}
                                     </p>
                                   )}
                                   <p className="text-[11px] text-[var(--text-subtle)]">
-                                    ينتهي: {formatDateTimeAr(r.expiresAt)}
+                                    {L("ينتهي:", "Expires:")} {formatDateTime(r.expiresAt, isAr)}
                                   </p>
                                 </div>
                                 <button
@@ -446,7 +517,7 @@ export default function ModerationUserModal({
                                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-semibold cursor-pointer transition"
                                 >
                                   <Unlock className="h-3.5 w-3.5 text-emerald-500" />
-                                  <span>فك الحظر</span>
+                                  <span>{L("فك الحظر", "Lift ban")}</span>
                                 </button>
                               </div>
                             ))}
@@ -460,7 +531,10 @@ export default function ModerationUserModal({
                         className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/50 p-4 space-y-3.5"
                       >
                         <h2 className="text-xs font-bold">
-                          تطبيق حظر أو تقييد جديد (يشمل الميديا فقط — لا يمس ملفات المذاكرة)
+                          {L(
+                            "تطبيق حظر أو تقييد جديد (يشمل الميديا فقط — لا يمس ملفات المذاكرة)",
+                            "Apply new ban or restriction (Media only — Study files are unaffected)",
+                          )}
                         </h2>
 
                         <div className="grid grid-cols-2 gap-1.5">
@@ -478,10 +552,10 @@ export default function ModerationUserModal({
                                 }`}
                               >
                                 <div className="text-[11.5px] font-bold text-[var(--text)]">
-                                  {item.label}
+                                  {getRestrictionLabel(item.key)}
                                 </div>
                                 <p className="text-[10.5px] text-[var(--text-muted)] mt-0.5 leading-snug line-clamp-2">
-                                  {item.description}
+                                  {getRestrictionDesc(item.key)}
                                 </p>
                               </button>
                             );
@@ -490,28 +564,33 @@ export default function ModerationUserModal({
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[11px] font-bold block">المدة</label>
+                            <label className="text-[11px] font-bold block">
+                              {L("المدة", "Duration")}
+                            </label>
                             <CustomSelect
                               value={durationKey}
                               onChange={setDurationKey}
-                              ariaLabel="مدة الحظر"
+                              ariaLabel={L("مدة الحظر", "Ban duration")}
                               options={DURATION_PRESETS.map((p) => ({
                                 value: p.key,
-                                label: p.label,
+                                label: isAr ? p.label : p.labelEn || p.label,
                               }))}
                             />
                           </div>
 
                           <div className="space-y-1">
                             <label className="text-[11px] font-bold block">
-                              سبب التقييد (اختياري)
+                              {L("سبب التقييد (اختياري)", "Reason (optional)")}
                             </label>
                             <input
                               type="text"
                               maxLength={500}
                               value={reason}
                               onChange={(e) => setReason(e.target.value)}
-                              placeholder="يظهر للمستخدم وفي سجل الإجراءات"
+                              placeholder={L(
+                                "يظهر للمستخدم وفي سجل الإجراءات",
+                                "Shown to the user and recorded in audit logs",
+                              )}
                               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
                             />
                           </div>
@@ -520,7 +599,9 @@ export default function ModerationUserModal({
                         {durationKey === "custom" && (
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
                             <div className="space-y-1">
-                              <label className="text-[11px] font-semibold block">أيام</label>
+                              <label className="text-[11px] font-semibold block">
+                                {L("أيام", "Days")}
+                              </label>
                               <input
                                 type="number"
                                 min={0}
@@ -535,7 +616,9 @@ export default function ModerationUserModal({
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-[11px] font-semibold block">ساعات</label>
+                              <label className="text-[11px] font-semibold block">
+                                {L("ساعات", "Hours")}
+                              </label>
                               <input
                                 type="number"
                                 min={0}
@@ -551,7 +634,7 @@ export default function ModerationUserModal({
                             </div>
                             <div className="space-y-1">
                               <label className="text-[11px] font-semibold block">
-                                أو تاريخ انتهاء محدد
+                                {L("أو تاريخ انتهاء محدد", "Or specific expiry date")}
                               </label>
                               <input
                                 type="datetime-local"
@@ -574,7 +657,7 @@ export default function ModerationUserModal({
                             className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer transition"
                           >
                             <Ban className="h-3.5 w-3.5" />
-                            <span>تطبيق الحظر / التقييد</span>
+                            <span>{L("تطبيق الحظر / التقييد", "Apply ban / restriction")}</span>
                           </button>
                         </div>
                       </form>
@@ -585,20 +668,29 @@ export default function ModerationUserModal({
                   {tab === "role" && (
                     <div className="space-y-3">
                       <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                        المشرف (Moderator) يمكنه حذف البوستات والتعليقات والمشاكل، وتحديث حالة المشاكل (تم الحل / لم تُحل)، وكل إجراء يقوم به يُسجّل تلقائياً في سجل الإجراءات بجهازه ووقته.
+                        {L(
+                          "المشرف (Moderator) يمكنه حذف البوستات والتعليقات والمشاكل، وتحديث حالة المشاكل (تم الحل / لم تُحل)، وكل إجراء يقوم به يُسجّل تلقائياً في سجل الإجراءات بجهازه ووقته.",
+                          "A Moderator can delete posts, comments, and issues, and update issue statuses (Resolved / Open). Every action is automatically recorded in the audit log with device and timestamp.",
+                        )}
                       </p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {[
                           {
                             key: "USER",
-                            title: "مستخدم عادي",
-                            desc: "صلاحيات التصفح والمشاركة العادية بدون أي أدوات إشراف.",
+                            title: L("مستخدم عادي", "Standard User"),
+                            desc: L(
+                              "صلاحيات التصفح والمشاركة العادية بدون أي أدوات إشراف.",
+                              "Normal browsing and participation permissions with no moderation tools.",
+                            ),
                           },
                           {
                             key: "MODERATOR",
-                            title: "مشرف (Moderator)",
-                            desc: "حذف البوستات والتعليقات والمشاكل + تعديل حالة المشاكل فقط.",
+                            title: L("مشرف (Moderator)", "Moderator"),
+                            desc: L(
+                              "حذف البوستات والتعليقات والمشاكل + تعديل حالة المشاكل فقط.",
+                              "Delete posts, comments, and issues + update issue status only.",
+                            ),
                           },
                         ].map((opt) => {
                           const isCurrent = target.role === opt.key;
@@ -621,7 +713,8 @@ export default function ModerationUserModal({
                                 </span>
                                 {isCurrent && (
                                   <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[var(--accent)]">
-                                    <Check className="h-3 w-3" /> الصلاحية الحالية
+                                    <Check className="h-3 w-3" />{" "}
+                                    {L("الصلاحية الحالية", "Current role")}
                                   </span>
                                 )}
                               </div>
@@ -639,11 +732,17 @@ export default function ModerationUserModal({
                   {tab === "devices" && (
                     <div className="space-y-2.5">
                       <p className="text-xs text-[var(--text-muted)]">
-                        الأجهزة المسجّلة لهذا الحساب. عند حظر أي جهاز يُمنع من الميديا بالكامل حتى لو سجل عليه بحساب آخر.
+                        {L(
+                          "الأجهزة المسجّلة لهذا الحساب. عند حظر أي جهاز يُمنع من الميديا بالكامل حتى لو سجل عليه بحساب آخر.",
+                          "Devices recorded for this account. Banning a device blocks it from Media completely even if another account signs in on it.",
+                        )}
                       </p>
                       {!target.devices?.length ? (
                         <div className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-subtle)]">
-                          لم يتم تسجيل أي جهاز لهذا الحساب بعد.
+                          {L(
+                            "لم يتم تسجيل أي جهاز لهذا الحساب بعد.",
+                            "No devices have been recorded for this account yet.",
+                          )}
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -661,18 +760,20 @@ export default function ModerationUserModal({
                                     <span className="text-xs font-bold">{d.deviceLabel}</span>
                                     {d.hadPriorBan && (
                                       <span className="rounded-full bg-amber-500/15 text-amber-600 px-2 py-0.5 text-[10px] font-bold">
-                                        سبق حظره ({d.banCount})
+                                        {L(`سبق حظره (${d.banCount})`, `Prior bans (${d.banCount})`)}
                                       </span>
                                     )}
                                     {d.activeDeviceBan && (
                                       <span className="rounded-full bg-red-500/15 text-red-600 px-2 py-0.5 text-[10px] font-bold">
-                                        الجهاز محظور الآن
+                                        {L("الجهاز محظور الآن", "Currently banned")}
                                       </span>
                                     )}
                                   </div>
                                   <div className="text-[11px] text-[var(--text-subtle)] flex flex-wrap gap-2">
-                                    <span>IP: {d.lastIp || "—"}</span>
-                                    <span>· آخر ظهور: {formatDateTimeAr(d.lastSeenAt)}</span>
+                                    <span dir="ltr">IP: {d.lastIp || "—"}</span>
+                                    <span>
+                                      · {L("آخر ظهور:", "Last seen:")} {formatDateTime(d.lastSeenAt, isAr)}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
@@ -684,7 +785,7 @@ export default function ModerationUserModal({
                                   onClick={() => void handleUnbanDevice(d.activeDeviceBan.id)}
                                   className="rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-semibold cursor-pointer"
                                 >
-                                  فك حظر الجهاز
+                                  {L("فك حظر الجهاز", "Unban device")}
                                 </button>
                               ) : (
                                 <button
@@ -693,7 +794,7 @@ export default function ModerationUserModal({
                                   onClick={() => setBanDeviceTarget(d)}
                                   className="rounded-lg bg-red-600/10 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1.5 text-xs font-semibold cursor-pointer transition"
                                 >
-                                  حظر الجهاز من الميديا
+                                  {L("حظر الجهاز من الميديا", "Ban device from Media")}
                                 </button>
                               )}
                             </div>
@@ -713,17 +814,35 @@ export default function ModerationUserModal({
                             <div className="space-y-1">
                               <h3 className="text-xs font-bold text-red-600 dark:text-red-400">
                                 {pendingDanger === "WIPE_MEDIA_DATA"
-                                  ? "تأكيد حذف بيانات الميديا فقط (بدون حظر)"
+                                  ? L(
+                                      "تأكيد حذف بيانات الميديا فقط (بدون حظر)",
+                                      "Confirm wiping Media data only (no ban)",
+                                    )
                                   : pendingDanger === "DELETE_FROM_MEDIA"
-                                    ? "تأكيد حذف الحساب من الميديا نهائياً"
-                                    : "تأكيد حذف الحساب بالكامل من الموقع"}
+                                    ? L(
+                                        "تأكيد حذف الحساب من الميديا نهائياً",
+                                        "Confirm permanently removing account from Media",
+                                      )
+                                    : L(
+                                        "تأكيد حذف الحساب بالكامل من الموقع",
+                                        "Confirm permanently deleting the entire account",
+                                      )}
                               </h3>
                               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
                                 {pendingDanger === "WIPE_MEDIA_DATA"
-                                  ? "سيتم مسح جميع منشورات وتعليقات ومشاكل ورسائل ومتابعات الحساب، بدون حظره وبدون المساس بملفات المذاكرة."
+                                  ? L(
+                                      "سيتم مسح جميع منشورات وتعليقات ومشاكل ورسائل ومتابعات الحساب، بدون حظره وبدون المساس بملفات المذاكرة.",
+                                      "All posts, comments, issues, messages, and follows for this account will be erased without banning the account or touching Study files.",
+                                    )
                                   : pendingDanger === "DELETE_FROM_MEDIA"
-                                    ? "سيتم مسح كل محتوى الميديا وبروفايله ومنعه نهائياً من دخول الميديا، مع بقاء حسابه وملفات مذاكرته سليمة."
-                                    : "سيتم حذف الحساب بالكامل (بيانات الدخول والمذاكرة والميديا) نهائياً، وإذا سجّل بنفس الإيميل/الرقم لاحقاً سيبدأ كحساب جديد تماماً."}
+                                    ? L(
+                                        "سيتم مسح كل محتوى الميديا وبروفايله ومنعه نهائياً من دخول الميديا، مع بقاء حسابه وملفات مذاكرته سليمة.",
+                                        "All Media content and social profile will be erased and the account will be permanently blocked from Media, while keeping the account and Study files intact.",
+                                      )
+                                    : L(
+                                        "سيتم حذف الحساب بالكامل (بيانات الدخول والمذاكرة والميديا) نهائياً، وإذا سجّل بنفس الإيميل/الرقم لاحقاً سيبدأ كحساب جديد تماماً.",
+                                        "The entire account (credentials, Study data, and Media) will be permanently deleted. Signing up again with the same email/phone will start as a brand-new account.",
+                                      )}
                               </p>
                             </div>
                           </div>
@@ -733,7 +852,10 @@ export default function ModerationUserModal({
                             maxLength={500}
                             value={dangerReason}
                             onChange={(e) => setDangerReason(e.target.value)}
-                            placeholder="السبب (يُحفظ في سجل الإجراءات — اختياري)"
+                            placeholder={L(
+                              "السبب (يُحفظ في سجل الإجراءات — اختياري)",
+                              "Reason (saved in audit logs — optional)",
+                            )}
                             className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs outline-none"
                           />
 
@@ -744,7 +866,7 @@ export default function ModerationUserModal({
                               onClick={() => setPendingDanger(null)}
                               className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium cursor-pointer"
                             >
-                              تراجع
+                              {L("تراجع", "Cancel")}
                             </button>
                             <button
                               type="button"
@@ -752,7 +874,9 @@ export default function ModerationUserModal({
                               onClick={() => void handleExecuteDangerAction()}
                               className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                             >
-                              {busy ? "جاري التنفيذ…" : "تأكيد التنفيذ الآن"}
+                              {busy
+                                ? L("جاري التنفيذ…", "Executing…")
+                                : L("تأكيد التنفيذ الآن", "Confirm & execute now")}
                             </button>
                           </div>
                         </div>
@@ -762,10 +886,18 @@ export default function ModerationUserModal({
                             <div className="space-y-0.5 max-w-md">
                               <div className="text-xs font-bold flex items-center gap-1.5">
                                 <Eraser className="h-3.5 w-3.5 text-amber-500" />
-                                <span>حذف بيانات الميديا فقط (بدون حظر)</span>
+                                <span>
+                                  {L(
+                                    "حذف بيانات الميديا فقط (بدون حظر)",
+                                    "Wipe Media data only (no ban)",
+                                  )}
+                                </span>
                               </div>
                               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                                يمسح بوستاته، تعليقاته، مشاكله، رسائله، ومتابعاته دون حظر الحساب ودون المساس بملفات المذاكرة.
+                                {L(
+                                  "يمسح بوستاته، تعليقاته، مشاكله، رسائله، ومتابعاته دون حظر الحساب ودون المساس بملفات المذاكرة.",
+                                  "Erases posts, comments, issues, messages, and follows without banning the account or touching Study files.",
+                                )}
                               </p>
                             </div>
                             <button
@@ -773,7 +905,7 @@ export default function ModerationUserModal({
                               onClick={() => setPendingDanger("WIPE_MEDIA_DATA")}
                               className="rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 px-3.5 py-2 text-xs font-semibold cursor-pointer transition"
                             >
-                              تنظيف الميديا
+                              {L("تنظيف الميديا", "Wipe Media")}
                             </button>
                           </div>
 
@@ -781,10 +913,18 @@ export default function ModerationUserModal({
                             <div className="space-y-0.5 max-w-md">
                               <div className="text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
                                 <UserX className="h-3.5 w-3.5" />
-                                <span>حذف من الميديا نهائياً (مع بقاء المذاكرة)</span>
+                                <span>
+                                  {L(
+                                    "حذف من الميديا نهائياً (مع بقاء المذاكرة)",
+                                    "Remove from Media permanently (keep Study)",
+                                  )}
+                                </span>
                               </div>
                               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                                يمسح محتوى الميديا وبروفايله الاجتماعي ويحظر الحساب نهائياً من دخول الميديا، وتبقى ملفات مذاكرته سليمة تماماً.
+                                {L(
+                                  "يمسح محتوى الميديا وبروفايله الاجتماعي ويحظر الحساب نهائياً من دخول الميديا، وتبقى ملفات مذاكرته سليمة تماماً.",
+                                  "Erases Media content and social profile and permanently bans the account from Media, while Study files stay intact.",
+                                )}
                               </p>
                             </div>
                             <button
@@ -792,7 +932,7 @@ export default function ModerationUserModal({
                               onClick={() => setPendingDanger("DELETE_FROM_MEDIA")}
                               className="rounded-xl border border-red-500/40 text-red-600 hover:bg-red-600 hover:text-white px-3.5 py-2 text-xs font-semibold cursor-pointer transition"
                             >
-                              حذف من الميديا
+                              {L("حذف من الميديا", "Remove from Media")}
                             </button>
                           </div>
 
@@ -800,10 +940,18 @@ export default function ModerationUserModal({
                             <div className="space-y-0.5 max-w-md">
                               <div className="text-xs font-bold text-red-600 flex items-center gap-1.5">
                                 <Trash2 className="h-3.5 w-3.5" />
-                                <span>حذف الحساب بالكامل ببياناته (تصفير كامل)</span>
+                                <span>
+                                  {L(
+                                    "حذف الحساب بالكامل ببياناته (تصفير كامل)",
+                                    "Delete entire account & data (full reset)",
+                                  )}
+                                </span>
                               </div>
                               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                                يحذف الحساب بالكامل من الموقع بجميع بياناته؛ وعند التسجيل بنفس البيانات مجدداً يبدأ بحساب ويوزر جديد من الصفر (مع الاحتفاظ بسجل أجهزته).
+                                {L(
+                                  "يحذف الحساب بالكامل من الموقع بجميع بياناته؛ وعند التسجيل بنفس البيانات مجدداً يبدأ بحساب ويوزر جديد من الصفر (مع الاحتفاظ بسجل أجهزته).",
+                                  "Permanently deletes the entire account and all data; re-registering with the same credentials starts fresh (device history is retained).",
+                                )}
                               </p>
                             </div>
                             <button
@@ -811,7 +959,7 @@ export default function ModerationUserModal({
                               onClick={() => setPendingDanger("DELETE_ACCOUNT_COMPLETELY")}
                               className="rounded-xl bg-red-600 text-white hover:opacity-90 px-3.5 py-2 text-xs font-semibold cursor-pointer transition"
                             >
-                              حذف الحساب بالكامل
+                              {L("حذف الحساب بالكامل", "Delete full account")}
                             </button>
                           </div>
                         </div>
@@ -831,7 +979,10 @@ export default function ModerationUserModal({
         sourceUserId={target?.id || null}
         onClose={() => setBanDeviceTarget(null)}
         onBanned={() => {
-          notify("ok", "تم حظر الجهاز من الميديا بنجاح.");
+          notify(
+            "ok",
+            L("تم حظر الجهاز من الميديا بنجاح.", "Device banned from Media successfully."),
+          );
           refreshAllCaches();
         }}
       />

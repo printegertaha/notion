@@ -12,19 +12,25 @@ const PRIVACY_ROWS = [
   {
     key: "PUBLIC",
     label: "عام",
+    labelEn: "Public",
     desc: "يمكن للجميع تصفح ملفك الشخصي وملخصاتك العامة.",
+    descEn: "Anyone can view your profile and public summaries.",
     Icon: Globe,
   },
   {
     key: "PRIVATE",
     label: "خاص",
+    labelEn: "Private",
     desc: "المتابعون الذين توافق عليهم فقط يرون ملفاتك.",
+    descEn: "Only followers you approve can see your files.",
     Icon: Lock,
   },
   {
     key: "SOLO",
     label: "مذاكرة فقط",
+    labelEn: "Study Only",
     desc: "مخفي تماماً عن البحث والمجتمع.",
+    descEn: "Completely hidden from search and the community.",
     Icon: EyeOff,
   },
 ];
@@ -34,7 +40,9 @@ const PRIVACY_ROWS = [
  */
 export default function EditProfileModal({ open, onClose, onSaved }) {
   const router = useRouter();
-  const { user, refreshUser } = useApp();
+  const { user, refreshUser, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
 
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -118,7 +126,7 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
         onSaved?.(json.user);
       }
     } catch (err) {
-      setErrorMsg(err?.message || "تعذّر تحديث الصورة.");
+      setErrorMsg(err?.message || L("تعذّر تحديث الصورة.", "Failed to update photo."));
     } finally {
       setUploadingPhoto(false);
     }
@@ -145,11 +153,16 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "USERNAME_TAKEN") {
-          setErrorMsg("اسم المستخدم هذا محجوز بالفعل.");
+          setErrorMsg(L("اسم المستخدم هذا محجوز بالفعل.", "This username is already taken."));
         } else if (json.error === "INVALID_USERNAME") {
-          setErrorMsg("استخدم 3 إلى 24 حرفاً إنجليزياً صغيراً أو أرقام أو _.");
+          setErrorMsg(
+            L(
+              "استخدم 3 إلى 24 حرفاً إنجليزياً صغيراً أو أرقام أو _.",
+              "Use 3 to 24 lowercase English letters, numbers, or _.",
+            ),
+          );
         } else {
-          setErrorMsg("تعذّر حفظ التغييرات.");
+          setErrorMsg(L("تعذّر حفظ التغييرات.", "Failed to save changes."));
         }
         return;
       }
@@ -166,6 +179,8 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
     }
   }
 
+  const activePrivacy = PRIVACY_ROWS.find((r) => r.key === accountPrivacy);
+
   return (
     <div
       role="dialog"
@@ -174,7 +189,7 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[3px] flex items-center justify-center p-4"
     >
       <form
-        dir="rtl"
+        dir={isAr ? "rtl" : "ltr"}
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[520px] rounded-[24px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl overflow-hidden"
@@ -186,13 +201,13 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
             onClick={onClose}
             className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
           >
-            إلغاء
+            {L("إلغاء", "Cancel")}
           </button>
-          <h2 className="text-sm font-bold">تعديل الملف الشخصي</h2>
+          <h2 className="text-sm font-bold">{L("تعديل الملف الشخصي", "Edit Profile")}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={L("إغلاق", "Close")}
             className="h-7 w-7 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -204,13 +219,13 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
           {/* Name + Avatar Row (Exact Threads Signature) */}
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border)]">
             <div className="flex-1 space-y-1">
-              <label className="block text-xs font-bold">الاسم</label>
+              <label className="block text-xs font-bold">{L("الاسم", "Name")}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={80}
-                placeholder="اسمك الظاهر"
+                placeholder={L("اسمك الظاهر", "Display name")}
                 className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--text-subtle)]"
               />
             </div>
@@ -227,7 +242,7 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
                 type="button"
                 disabled={uploadingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                title="تغيير الصورة الشخصية"
+                title={L("تغيير الصورة الشخصية", "Change profile photo")}
                 className="relative rounded-full group cursor-pointer block"
               >
                 <CommunityAvatar user={user} size={56} />
@@ -241,20 +256,24 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
           {/* @username Row */}
           <div className="pb-4 border-b border-[var(--border)] space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold">اسم المستخدم</label>
+              <label className="text-xs font-bold">{L("اسم المستخدم", "Username")}</label>
               {usernameStatus === "checking" && (
-                <span className="text-[11px] text-[var(--text-muted)]">جاري التحقق…</span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {L("جاري التحقق…", "Checking…")}
+                </span>
               )}
               {usernameStatus === "available" && (
                 <span className="text-[11px] text-emerald-500 inline-flex items-center gap-0.5">
-                  <Check className="h-3 w-3" /> متاح
+                  <Check className="h-3 w-3" /> {L("متاح", "Available")}
                 </span>
               )}
               {usernameStatus === "taken" && (
-                <span className="text-[11px] text-red-500">محجوز</span>
+                <span className="text-[11px] text-red-500">{L("محجوز", "Taken")}</span>
               )}
               {usernameStatus === "invalid" && (
-                <span className="text-[11px] text-red-500">3-24 حرف إنجليزي/أرقام/_</span>
+                <span className="text-[11px] text-red-500">
+                  {L("3-24 حرف إنجليزي/أرقام/_", "3-24 letters/numbers/_")}
+                </span>
               )}
             </div>
             <div dir="ltr" className="flex items-center gap-0.5 text-sm">
@@ -280,7 +299,7 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
           {/* Bio Row */}
           <div className="pb-4 border-b border-[var(--border)] space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold">النبذة التعريفية</label>
+              <label className="text-xs font-bold">{L("النبذة التعريفية", "Bio")}</label>
               <span className="text-[11px] text-[var(--text-subtle)] tabular-nums">
                 {bio.length}/240
               </span>
@@ -290,16 +309,18 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
               maxLength={240}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="+ اكتب نبذة مختصرة عنك…"
+              placeholder={L("+ اكتب نبذة مختصرة عنك…", "+ Write a short bio…")}
               className="w-full bg-transparent text-sm outline-none resize-none placeholder:text-[var(--text-subtle)]"
             />
           </div>
 
           {/* Compact Threads Segmented Privacy Row */}
           <div className="space-y-2.5">
-            <div className="text-xs font-bold">خصوصية الملف الشخصي</div>
+            <div className="text-xs font-bold">
+              {L("خصوصية الملف الشخصي", "Profile Privacy")}
+            </div>
             <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
-              {PRIVACY_ROWS.map(({ key, label, Icon }) => {
+              {PRIVACY_ROWS.map(({ key, label, labelEn, Icon }) => {
                 const selected = accountPrivacy === key;
                 return (
                   <button
@@ -313,13 +334,13 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{label}</span>
+                    <span>{isAr ? label : labelEn}</span>
                   </button>
                 );
               })}
             </div>
             <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-              {PRIVACY_ROWS.find((r) => r.key === accountPrivacy)?.desc}
+              {isAr ? activePrivacy?.desc : activePrivacy?.descEn}
             </p>
           </div>
 
@@ -335,7 +356,7 @@ export default function EditProfileModal({ open, onClose, onSaved }) {
             disabled={saving || usernameStatus === "taken" || usernameStatus === "invalid"}
             className="w-full rounded-xl bg-[var(--text)] text-[var(--bg)] py-2.5 text-sm font-bold hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
           >
-            {saving ? "جاري الحفظ…" : "تم"}
+            {saving ? L("جاري الحفظ…", "Saving…") : L("تم", "Done")}
           </button>
         </div>
       </form>

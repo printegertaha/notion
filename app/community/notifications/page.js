@@ -13,7 +13,9 @@ import {
 } from "@/lib/community/notificationsFormat.js";
 
 export default function CommunityNotificationsPage() {
-  const { user, authReady } = useApp();
+  const { user, authReady, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const queryClient = useQueryClient();
 
   const { data, isLoading, refetch } = useQuery({
@@ -32,12 +34,12 @@ export default function CommunityNotificationsPage() {
     return (
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center space-y-3">
         <Bell className="h-7 w-7 mx-auto text-[var(--text-muted)]" />
-        <p className="text-sm font-semibold">سجّل دخولك لعرض إشعاراتك</p>
+        <p className="text-sm font-semibold">{L("سجّل دخولك لعرض إشعاراتك", "Sign in to view your notifications")}</p>
         <Link
           href="/login?next=/community/notifications"
           className="inline-block rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold"
         >
-          تسجيل الدخول
+          {L("تسجيل الدخول", "Sign in")}
         </Link>
       </div>
     );
@@ -75,7 +77,7 @@ export default function CommunityNotificationsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-lg font-bold">الإشعارات</h1>
+        <h1 className="text-lg font-bold">{L("الإشعارات", "Notifications")}</h1>
         {items.some((i) => !i.isRead) && (
           <button
             type="button"
@@ -83,19 +85,19 @@ export default function CommunityNotificationsPage() {
             className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
           >
             <CheckCheck className="h-3.5 w-3.5" />
-            <span>تحديد الكل كمقروء</span>
+            <span>{L("تحديد الكل كمقروء", "Mark all as read")}</span>
           </button>
         )}
       </div>
 
       {isLoading ? (
         <div className="text-xs text-[var(--text-muted)] text-center py-8">
-          جاري تحميل الإشعارات…
+          {L("جاري تحميل الإشعارات…", "Loading notifications…")}
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
           <Bell className="h-7 w-7 mx-auto text-[var(--text-subtle)]" />
-          <p className="text-sm font-semibold">لا توجد إشعارات بعد</p>
+          <p className="text-sm font-semibold">{L("لا توجد إشعارات بعد", "No notifications yet")}</p>
         </div>
       ) : (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden">
@@ -112,10 +114,10 @@ export default function CommunityNotificationsPage() {
                   href={resolveNotificationHref(n)}
                   className="text-sm text-[var(--text)] hover:underline block leading-snug"
                 >
-                  {renderNotificationText(n)}
+                  {renderNotificationText(n, lang)}
                 </Link>
                 <div className="text-[11px] text-[var(--text-subtle)]">
-                  {formatRelativeTimeAr(n.createdAt)}
+                  {formatRelativeTimeAr(n.createdAt, lang)}
                 </div>
 
                 {n.type === "FOLLOW_REQUEST" && !n.isRead && n.entityId && (
@@ -126,7 +128,7 @@ export default function CommunityNotificationsPage() {
                       className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1 text-xs font-medium hover:opacity-90 cursor-pointer"
                     >
                       <Check className="h-3 w-3" />
-                      <span>قبول</span>
+                      <span>{L("قبول", "Accept")}</span>
                     </button>
                     <button
                       type="button"
@@ -134,7 +136,7 @@ export default function CommunityNotificationsPage() {
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
                     >
                       <X className="h-3 w-3" />
-                      <span>رفض</span>
+                      <span>{L("رفض", "Decline")}</span>
                     </button>
                   </div>
                 )}

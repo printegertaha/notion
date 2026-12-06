@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 
 /**
  * Renders a community user's avatar strictly via `/api/community/avatar/[userId]`
@@ -11,9 +12,10 @@ export default function CommunityAvatar({
   size = 36,
   className = "",
 }) {
+  const { lang } = useApp();
   const [imgError, setImgError] = useState(false);
-  const name = user?.name || user?.username || "؟";
-  const initial = Array.from(name.trim())[0]?.toUpperCase() || "ن";
+  const name = user?.name || user?.username || (lang === "ar" ? "؟" : "?");
+  const initial = Array.from(name.trim())[0]?.toUpperCase() || (lang === "ar" ? "ن" : "N");
   const src =
     !imgError && (user?.avatarUrl || (user?.image && user?.id ? `/api/community/avatar/${encodeURIComponent(user.id)}` : null));
 

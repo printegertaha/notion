@@ -32,7 +32,9 @@ import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 
 export default function CommunityMessagesPage() {
   const router = useRouter();
-  const { user, authReady } = useApp();
+  const { user, authReady, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const { status: mediaStatus } = useMediaStatus();
   const queryClient = useQueryClient();
 
@@ -93,7 +95,7 @@ export default function CommunityMessagesPage() {
       const to = params.get("to");
       const name = params.get("name");
       if (c) setActiveConvId(c);
-      else if (to) setComposePeer({ id: to, name: name || "مستخدم" });
+      else if (to) setComposePeer({ id: to, name: name || "" });
     }, 0);
     return () => clearTimeout(tid);
   }, []);
@@ -312,7 +314,9 @@ export default function CommunityMessagesPage() {
         });
         const shareJson = await shareRes.json().catch(() => ({}));
         if (!shareRes.ok || !shareJson.shareLink?.id) {
-          setErrorMsg("تعذّر إنشاء رابط للملف المرفق.");
+          setErrorMsg(
+            L("تعذّر إنشاء رابط للملف المرفق.", "Failed to create a link for the attached file."),
+          );
           return;
         }
         shareLinkId = shareJson.shareLink.id;
@@ -333,10 +337,16 @@ export default function CommunityMessagesPage() {
       if (!res.ok) {
         setErrorMsg(
           json.error === "FOLLOW_REQUIRED"
-            ? "هذا المستخدم حسابه خاص — يجب متابعته أولاً قبل مراسلته."
+            ? L(
+                "هذا المستخدم حسابه خاص — يجب متابعته أولاً قبل مراسلته.",
+                "This account is private — you must follow them first before messaging.",
+              )
             : json.error === "MEDIA_READ_ONLY"
-              ? "حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل."
-              : "تعذّر إرسال الرسالة.",
+              ? L(
+                  "حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل.",
+                  "Your account is currently in read-only mode and cannot send messages.",
+                )
+              : L("تعذّر إرسال الرسالة.", "Failed to send message."),
         );
         return;
       }
@@ -400,16 +410,19 @@ export default function CommunityMessagesPage() {
             <Send className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-base font-bold">الرسائل الخاصة</h1>
+            <h1 className="text-base font-bold">{L("الرسائل الخاصة", "Direct Messages")}</h1>
             <p className="text-xs text-[var(--text-muted)]">
-              سجّل دخولك لبدء محادثات ومشاركة ملفات نوشه مع أصدقائك.
+              {L(
+                "سجّل دخولك لبدء محادثات ومشاركة ملفات نوشه مع أصدقائك.",
+                "Sign in to start conversations and share Nosha files with your friends.",
+              )}
             </p>
           </div>
           <Link
             href="/login?next=/community/messages"
             className="inline-block rounded-xl bg-[var(--text)] text-[var(--bg)] px-5 py-2.5 text-xs font-bold hover:opacity-90 transition"
           >
-            تسجيل الدخول
+            {L("تسجيل الدخول", "Sign in")}
           </Link>
         </div>
       </div>
@@ -437,22 +450,22 @@ export default function CommunityMessagesPage() {
                 <button
                   type="button"
                   onClick={() => setViewingArchive(false)}
-                  aria-label="العودة للرسائل"
+                  aria-label={L("العودة للرسائل", "Back to messages")}
                   className="h-8 w-8 rounded-xl flex items-center justify-center hover:bg-[var(--surface-hover)] cursor-pointer transition"
                 >
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className={`h-4 w-4 ${isAr ? "" : "rotate-180"}`} />
                 </button>
-                <h1 className="text-lg font-bold tracking-tight">الأرشيف</h1>
+                <h1 className="text-lg font-bold tracking-tight">{L("الأرشيف", "Archive")}</h1>
               </div>
             ) : (
-              <h1 className="text-lg font-bold tracking-tight">الرسائل</h1>
+              <h1 className="text-lg font-bold tracking-tight">{L("الرسائل", "Messages")}</h1>
             )}
             {canMessage && !viewingArchive && (
               <button
                 type="button"
                 onClick={() => setNewChatOpen(true)}
-                title="رسالة جديدة"
-                aria-label="رسالة جديدة"
+                title={L("رسالة جديدة", "New message")}
+                aria-label={L("رسالة جديدة", "New message")}
                 className="h-9 w-9 rounded-xl flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
               >
                 <SquarePen className="h-[19px] w-[19px]" />
@@ -468,7 +481,11 @@ export default function CommunityMessagesPage() {
                 type="search"
                 value={convSearch}
                 onChange={(e) => setConvSearch(e.target.value)}
-                placeholder={viewingArchive ? "بحث في الأرشيف" : "بحث"}
+                placeholder={
+                  viewingArchive
+                    ? L("بحث في الأرشيف", "Search archive")
+                    : L("بحث", "Search")
+                }
                 className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] ps-10 pe-4 py-2 text-xs outline-none focus:border-[var(--border-strong)] placeholder:text-[var(--text-subtle)] transition"
               />
             </div>
@@ -486,7 +503,7 @@ export default function CommunityMessagesPage() {
                     : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
-                الوارد
+                {L("الوارد", "Inbox")}
               </button>
               <button
                 type="button"
@@ -497,7 +514,7 @@ export default function CommunityMessagesPage() {
                     : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
                 }`}
               >
-                <span>غير مقروءة</span>
+                <span>{L("غير مقروءة", "Unread")}</span>
                 {unreadTotalCount > 0 && (
                   <span className="h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] inline-flex items-center justify-center tabular-nums">
                     {unreadTotalCount}
@@ -519,7 +536,7 @@ export default function CommunityMessagesPage() {
                   <span className="h-8 w-8 rounded-full bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-muted)]">
                     <Archive className="h-4 w-4" />
                   </span>
-                  <span>المحادثات المؤرشفة</span>
+                  <span>{L("المحادثات المؤرشفة", "Archived conversations")}</span>
                 </span>
                 <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
                   {archivedConversations.length}
@@ -534,16 +551,19 @@ export default function CommunityMessagesPage() {
               <div className="px-6 py-14 text-center space-y-1.5">
                 <p className="text-xs font-semibold text-[var(--text-muted)]">
                   {convSearch.trim()
-                    ? "لا توجد محادثات مطابقة للبحث"
+                    ? L("لا توجد محادثات مطابقة للبحث", "No conversations match your search")
                     : viewingArchive
-                      ? "لا توجد محادثات مؤرشفة"
+                      ? L("لا توجد محادثات مؤرشفة", "No archived conversations")
                       : convTab === "unread"
-                        ? "لا توجد رسائل غير مقروءة"
-                        : "لا توجد محادثات بعد"}
+                        ? L("لا توجد رسائل غير مقروءة", "No unread messages")
+                        : L("لا توجد محادثات بعد", "No conversations yet")}
                 </p>
                 {!convSearch.trim() && !viewingArchive && convTab === "inbox" && (
                   <p className="text-[11px] text-[var(--text-subtle)]">
-                    اضغط على «رسالة جديدة» لبدء أول محادثة.
+                    {L(
+                      "اضغط على «رسالة جديدة» لبدء أول محادثة.",
+                      'Click "New message" to start your first conversation.',
+                    )}
                   </p>
                 )}
               </div>
@@ -552,8 +572,8 @@ export default function CommunityMessagesPage() {
                 const selected = activeConvId === c.id;
                 const menuOpen = openMenuConvId === c.id;
                 const preview = c.lastMessage?.shareCard
-                  ? `ملف: ${c.lastMessage.shareCard.title}`
-                  : c.lastMessage?.body || "محادثة جديدة";
+                  ? `${L("ملف", "File")}: ${c.lastMessage.shareCard.title}`
+                  : c.lastMessage?.body || L("محادثة جديدة", "New conversation");
 
                 return (
                   <div
@@ -577,7 +597,7 @@ export default function CommunityMessagesPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-bold truncate text-[var(--text)] flex items-center gap-1">
                             <span className="truncate">
-                              {c.peer?.username || c.peer?.name || "مستخدم"}
+                              {c.peer?.username || c.peer?.name || L("مستخدم", "User")}
                             </span>
                             {c.isPinned && (
                               <Pin className="h-3 w-3 text-[var(--accent)] shrink-0" />
@@ -596,7 +616,7 @@ export default function CommunityMessagesPage() {
                             {preview}
                           </span>
                           <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                            · {formatRelativeTimeAr(c.lastMessageAt)}
+                            · {formatRelativeTimeAr(c.lastMessageAt, lang)}
                           </span>
                         </div>
                       </div>
@@ -613,7 +633,7 @@ export default function CommunityMessagesPage() {
                           e.stopPropagation();
                           setOpenMenuConvId((prev) => (prev === c.id ? null : c.id));
                         }}
-                        aria-label="خيارات المحادثة"
+                        aria-label={L("خيارات المحادثة", "Conversation options")}
                         className={`h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer transition ${
                           menuOpen
                             ? "opacity-100"
@@ -636,12 +656,12 @@ export default function CommunityMessagesPage() {
                               {c.isPinned ? (
                                 <>
                                   <PinOff className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                                  <span>إلغاء التثبيت</span>
+                                  <span>{L("إلغاء التثبيت", "Unpin")}</span>
                                 </>
                               ) : (
                                 <>
                                   <Pin className="h-3.5 w-3.5 text-[var(--accent)]" />
-                                  <span>تثبيت المحادثة</span>
+                                  <span>{L("تثبيت المحادثة", "Pin conversation")}</span>
                                 </>
                               )}
                             </button>
@@ -660,12 +680,12 @@ export default function CommunityMessagesPage() {
                             {c.isArchived ? (
                               <>
                                 <ArchiveRestore className="h-3.5 w-3.5 text-emerald-500" />
-                                <span>إلغاء الأرشفة</span>
+                                <span>{L("إلغاء الأرشفة", "Unarchive")}</span>
                               </>
                             ) : (
                               <>
                                 <Archive className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                                <span>أرشفة المحادثة</span>
+                                <span>{L("أرشفة المحادثة", "Archive conversation")}</span>
                               </>
                             )}
                           </button>
@@ -679,7 +699,7 @@ export default function CommunityMessagesPage() {
                             className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            <span>حذف المحادثة</span>
+                            <span>{L("حذف المحادثة", "Delete conversation")}</span>
                           </button>
                         </div>
                       )}
@@ -705,10 +725,13 @@ export default function CommunityMessagesPage() {
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-[16px] font-bold text-[var(--text)]">
-                    رسائلك المباشرة في نوشه
+                    {L("رسائلك المباشرة في نوشه", "Your Direct Messages on Nosha")}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                    ابدأ محادثة جانبية وشارك ملفاتك وملخصاتك بسهولة مع أصدقائك.
+                    {L(
+                      "ابدأ محادثة جانبية وشارك ملفاتك وملخصاتك بسهولة مع أصدقائك.",
+                      "Start a direct conversation and easily share your files and notes with friends.",
+                    )}
                   </p>
                 </div>
                 {canMessage && (
@@ -717,7 +740,7 @@ export default function CommunityMessagesPage() {
                     onClick={() => setNewChatOpen(true)}
                     className="inline-flex items-center justify-center rounded-xl bg-[var(--text)] text-[var(--bg)] px-5 py-2.5 text-xs font-bold hover:opacity-90 transition cursor-pointer"
                   >
-                    رسالة جديدة
+                    {L("رسالة جديدة", "New message")}
                   </button>
                 )}
               </div>
@@ -733,15 +756,15 @@ export default function CommunityMessagesPage() {
                       setActiveConvId(null);
                       setComposePeer(null);
                     }}
-                    aria-label="العودة للمحادثات"
+                    aria-label={L("العودة للمحادثات", "Back to conversations")}
                     className="md:hidden h-8 w-8 rounded-full flex items-center justify-center hover:bg-[var(--surface-hover)] cursor-pointer"
                   >
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className={`h-4 w-4 ${isAr ? "" : "rotate-180"}`} />
                   </button>
                   <CommunityAvatar user={currentPeerHeader} size={38} />
                   <div className="min-w-0">
                     <div className="text-sm font-bold truncate">
-                      {currentPeerHeader.name}
+                      {currentPeerHeader.name || L("مستخدم", "User")}
                     </div>
                     {currentPeerHeader.username && (
                       <Link
@@ -770,8 +793,8 @@ export default function CommunityMessagesPage() {
                         }
                         title={
                           activeConversationMeta.isPinned
-                            ? "إلغاء تثبيت المحادثة"
-                            : "تثبيت المحادثة"
+                            ? L("إلغاء تثبيت المحادثة", "Unpin conversation")
+                            : L("تثبيت المحادثة", "Pin conversation")
                         }
                         className={`h-8 w-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
                           activeConversationMeta.isPinned
@@ -793,8 +816,8 @@ export default function CommunityMessagesPage() {
                       }
                       title={
                         activeConversationMeta.isArchived
-                          ? "إلغاء الأرشفة"
-                          : "أرشفة المحادثة"
+                          ? L("إلغاء الأرشفة", "Unarchive")
+                          : L("أرشفة المحادثة", "Archive conversation")
                       }
                       className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] transition cursor-pointer"
                     >
@@ -808,7 +831,7 @@ export default function CommunityMessagesPage() {
                       type="button"
                       disabled={actionBusy}
                       onClick={() => setDeleteTargetConv(activeConversationMeta)}
-                      title="حذف المحادثة"
+                      title={L("حذف المحادثة", "Delete conversation")}
                       className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-500 transition cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -823,9 +846,14 @@ export default function CommunityMessagesPage() {
                   <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2 text-xs text-[var(--text-subtle)]">
                     <CommunityAvatar user={currentPeerHeader} size={56} />
                     <p className="font-semibold text-[var(--text)] pt-1">
-                      {currentPeerHeader.name}
+                      {currentPeerHeader.name || L("مستخدم", "User")}
                     </p>
-                    <p>ابدأ المحادثة بكتابة رسالة أو إرفاق ملف من مساحتك.</p>
+                    <p>
+                      {L(
+                        "ابدأ المحادثة بكتابة رسالة أو إرفاق ملف من مساحتك.",
+                        "Start the conversation by writing a message or attaching a file from your workspace.",
+                      )}
+                    </p>
                   </div>
                 ) : (
                   messages.map((m) => {
@@ -854,12 +882,12 @@ export default function CommunityMessagesPage() {
                                 {m.shareCard.targetType === "BLOCK" ? (
                                   <>
                                     <Layers className="h-3 w-3" />
-                                    <span>مقطع مستقل من نوشه</span>
+                                    <span>{L("مقطع مستقل من نوشه", "Standalone block from Nosha")}</span>
                                   </>
                                 ) : (
                                   <>
                                     <FileText className="h-3 w-3" />
-                                    <span>ملف من نوشه</span>
+                                    <span>{L("ملف من نوشه", "File from Nosha")}</span>
                                   </>
                                 )}
                               </div>
@@ -871,7 +899,7 @@ export default function CommunityMessagesPage() {
                                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--surface-hover)]"
                                   >
                                     <ExternalLink className="h-3 w-3" />
-                                    <span>معاينة</span>
+                                    <span>{L("معاينة", "Preview")}</span>
                                   </Link>
                                   {m.shareCard.allowDuplicate && (
                                     <button
@@ -885,22 +913,22 @@ export default function CommunityMessagesPage() {
                                       <Copy className="h-3 w-3" />
                                       <span>
                                         {duplicatingToken === m.shareCard.token
-                                          ? "جاري النسخ…"
-                                          : "نسخ لمساحتي"}
+                                          ? L("جاري النسخ…", "Duplicating…")
+                                          : L("نسخ لمساحتي", "Duplicate to workspace")}
                                       </span>
                                     </button>
                                   )}
                                 </div>
                               ) : (
                                 <div className="text-[10px] text-[var(--text-subtle)]">
-                                  تم تعطيل هذا الرابط
+                                  {L("تم تعطيل هذا الرابط", "This link has been disabled")}
                                 </div>
                               )}
                             </div>
                           )}
                         </div>
                         <span className="text-[10px] text-[var(--text-subtle)] mt-1 px-1">
-                          {formatRelativeTimeAr(m.createdAt)}
+                          {formatRelativeTimeAr(m.createdAt, lang)}
                         </span>
                       </div>
                     );
@@ -915,12 +943,13 @@ export default function CommunityMessagesPage() {
                   <span className="flex items-center gap-1.5 truncate">
                     <FileText className="h-3.5 w-3.5 text-[var(--accent)]" />
                     <span className="truncate font-medium">
-                      مرفق: {attachedPage.title || "بدون عنوان"}
+                      {L("مرفق", "Attached")}: {attachedPage.title || L("بدون عنوان", "Untitled")}
                     </span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setAttachedPage(null)}
+                    aria-label={L("إزالة المرفق", "Remove attachment")}
                     className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -932,11 +961,11 @@ export default function CommunityMessagesPage() {
               {pickerOpen && (
                 <div className="mx-4 sm:mx-6 mb-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 max-h-44 overflow-y-auto space-y-1 shadow-sm">
                   <div className="text-[11px] font-semibold text-[var(--text-muted)] px-1 pb-1">
-                    اختر ملفاً من نوشه لإرساله:
+                    {L("اختر ملفاً من نوشه لإرساله:", "Choose a Nosha file to send:")}
                   </div>
                   {myPages.length === 0 ? (
                     <div className="text-[11px] text-[var(--text-subtle)] px-1 py-2">
-                      لا توجد صفحات مزامنة متاحة حالياً.
+                      {L("لا توجد صفحات مزامنة متاحة حالياً.", "No synced pages available right now.")}
                     </div>
                   ) : (
                     myPages.map((p) => (
@@ -950,7 +979,7 @@ export default function CommunityMessagesPage() {
                         className="w-full text-start rounded-xl px-2.5 py-2 text-xs hover:bg-[var(--surface-hover)] truncate cursor-pointer flex items-center gap-2"
                       >
                         <FileText className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
-                        <span className="truncate">{p.title || "بدون عنوان"}</span>
+                        <span className="truncate">{p.title || L("بدون عنوان", "Untitled")}</span>
                       </button>
                     ))
                   )}
@@ -971,8 +1000,8 @@ export default function CommunityMessagesPage() {
                     <button
                       type="button"
                       onClick={openPagePicker}
-                      title="إرسال ملف من نوشه"
-                      aria-label="إرسال ملف من نوشه"
+                      title={L("إرسال ملف من نوشه", "Send a Nosha file")}
+                      aria-label={L("إرسال ملف من نوشه", "Send a Nosha file")}
                       className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0 transition"
                     >
                       <Paperclip className="h-4 w-4" />
@@ -981,23 +1010,26 @@ export default function CommunityMessagesPage() {
                       type="text"
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
-                      placeholder="اكتب رسالة…"
+                      placeholder={L("اكتب رسالة…", "Write a message…")}
                       className="flex-1 bg-transparent px-1 py-1.5 text-[13px] outline-none placeholder:text-[var(--text-subtle)]"
                     />
                     <button
                       type="submit"
                       disabled={sending || (!body.trim() && !attachedPage)}
-                      aria-label="إرسال"
+                      aria-label={L("إرسال", "Send")}
                       className="h-8 px-3.5 rounded-xl bg-[var(--text)] text-[var(--bg)] inline-flex items-center gap-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-35 cursor-pointer shrink-0 transition"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      <span>إرسال</span>
+                      <span>{L("إرسال", "Send")}</span>
                     </button>
                   </div>
                 </form>
               ) : (
                 <div className="px-5 py-3 border-t border-[var(--border)] text-center text-xs text-amber-600 dark:text-amber-400">
-                  حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل.
+                  {L(
+                    "حسابك في وضع التصفح فقط حالياً ولا يمكنك إرسال رسائل.",
+                    "Your account is currently in read-only mode and cannot send messages.",
+                  )}
                 </div>
               )}
             </>
@@ -1009,8 +1041,11 @@ export default function CommunityMessagesPage() {
       <NativeDialog
         open={newChatOpen}
         onClose={() => setNewChatOpen(false)}
-        title="رسالة جديدة"
-        subtitle="ابحث عن صديق بالاسم أو @username لبدء المحادثة"
+        title={L("رسالة جديدة", "New message")}
+        subtitle={L(
+          "ابحث عن صديق بالاسم أو @username لبدء المحادثة",
+          "Search for a friend by name or @username to start chatting",
+        )}
         maxWidthClass="max-w-md"
       >
         <div className="p-4 space-y-3">
@@ -1025,7 +1060,7 @@ export default function CommunityMessagesPage() {
                 setUserSearch(val);
                 if (!val.trim()) setUserMatches([]);
               }}
-              placeholder="ابحث بالاسم أو @username…"
+              placeholder={L("ابحث بالاسم أو @username…", "Search by name or @username…")}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] ps-9 pe-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
             />
           </div>
@@ -1033,15 +1068,15 @@ export default function CommunityMessagesPage() {
           <div className="max-h-64 overflow-y-auto space-y-1">
             {!userSearch.trim() ? (
               <p className="py-8 text-center text-xs text-[var(--text-subtle)]">
-                اكتب اسم المستخدم للبحث عنه.
+                {L("اكتب اسم المستخدم للبحث عنه.", "Type a username to search.")}
               </p>
             ) : searchingUsers ? (
               <p className="py-8 text-center text-xs text-[var(--text-muted)]">
-                جاري البحث…
+                {L("جاري البحث…", "Searching…")}
               </p>
             ) : userMatches.length === 0 ? (
               <p className="py-8 text-center text-xs text-[var(--text-muted)]">
-                لم يتم العثور على مستخدمين مطابقين.
+                {L("لم يتم العثور على مستخدمين مطابقين.", "No matching users found.")}
               </p>
             ) : (
               userMatches.map((u) => (
@@ -1071,13 +1106,16 @@ export default function CommunityMessagesPage() {
       <NativeDialog
         open={Boolean(deleteTargetConv)}
         onClose={() => !actionBusy && setDeleteTargetConv(null)}
-        title="حذف المحادثة"
+        title={L("حذف المحادثة", "Delete conversation")}
         subtitle={deleteTargetConv?.peer?.name || deleteTargetConv?.peer?.username}
         maxWidthClass="max-w-sm"
       >
         <div className="p-5 space-y-4">
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            سيتم حذف هذه المحادثة من قائمتك فقط (ولن تُحذف من عند الطرف الآخر).
+            {L(
+              "سيتم حذف هذه المحادثة من قائمتك فقط (ولن تُحذف من عند الطرف الآخر).",
+              "This conversation will only be deleted from your list (it will not be deleted for the other person).",
+            )}
           </p>
           <div className="flex items-center justify-end gap-2">
             <button
@@ -1087,7 +1125,7 @@ export default function CommunityMessagesPage() {
               onClick={() => setDeleteTargetConv(null)}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
             >
-              إلغاء
+              {L("إلغاء", "Cancel")}
             </button>
             <button
               type="button"
@@ -1095,7 +1133,7 @@ export default function CommunityMessagesPage() {
               onClick={() => void handleConfirmDeleteConv()}
               className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {actionBusy ? "جاري الحذف…" : "حذف المحادثة"}
+              {actionBusy ? L("جاري الحذف…", "Deleting…") : L("حذف المحادثة", "Delete conversation")}
             </button>
           </div>
         </div>

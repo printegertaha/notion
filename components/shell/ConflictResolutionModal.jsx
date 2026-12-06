@@ -1,7 +1,6 @@
 "use client";
 
 import { useApp } from "@/components/providers/AppProviders.jsx";
-import { getLocalDb } from "@/lib/local/db.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
 
 export default function ConflictResolutionModal() {
@@ -11,62 +10,8 @@ export default function ConflictResolutionModal() {
   const conflict = conflicts[0];
 
   async function resolve(strategy) {
-    const db = getLocalDb();
-    if (!db) return;
-
-    let chosenDoc = conflict.serverDoc;
-    if (strategy === "local") {
-      chosenDoc = conflict.localDoc;
-    } else if (strategy === "both") {
-      const serverBlocks = Array.isArray(conflict.serverDoc?.content)
-        ? conflict.serverDoc.content
-        : [];
-      const localBlocks = Array.isArray(conflict.localDoc?.content)
-        ? conflict.localDoc.content
-        : [];
-      const conflictSet = new Set(conflict.conflictingBlockIds || []);
-      const extraLocal = localBlocks
-        .filter((b) => b?.attrs?.id && conflictSet.has(b.attrs.id))
-        .map((b) => ({
-          ...b,
-          attrs: { ...(b.attrs || {}), id: crypto.randomUUID() },
-        }));
-      chosenDoc = {
-        type: "doc",
-        content: [...serverBlocks, ...extraLocal],
-      };
-    }
-
-    const existing = await db.pageDocuments.get(conflict.entityId);
-    await db.pageDocuments.put({
-      id: existing?.id || conflict.entityId,
-      pageId: conflict.entityId,
-      userId: user.id,
-      contentJson: chosenDoc,
-      schemaVersion: existing?.schemaVersion ?? 1,
-      serverVersion: conflict.serverVersion ?? existing?.serverVersion ?? 1,
-      updatedAt: new Date().toISOString(),
-    });
-
-    await syncEngine.enqueueOp(user.id, {
-      entityType: "page_document",
-      entityId: conflict.entityId,
-      opType: "upsert_document",
-      baseVersion: conflict.serverVersion ?? 1,
-      payload: {
-        pageId: conflict.entityId,
-        contentJson: chosenDoc,
-        forceOverwrite: true,
-      },
-    });
-
-    await db.conflicts.delete(conflict.id);
+    await syncEngine.resolveConflict(user.id, conflict.id, strategy);
     await refreshConflicts(user.id);
-    window.dispatchEvent(
-      new CustomEvent("nosha:doc-resolved", {
-        detail: { pageId: conflict.entityId, doc: chosenDoc },
-      }),
-    );
   }
 
   return (

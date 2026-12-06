@@ -46,6 +46,11 @@ import {
   resolveNotebookWidth,
 } from "@/lib/pages/notebookLayout.js";
 import { queueAndUploadAsset, resolveAssetUrl } from "@/lib/storage/uploader.js";
+import { subscribeUndoEvents } from "@/lib/local/undoManager.js";
+import {
+  applyBreadcrumbPatch,
+  shouldAcceptLoadedPage,
+} from "@/lib/editor/stabilityHelpers.js";
 import PageIcon from "@/components/common/PageIcon.jsx";
 import NoshaEditor from "@/components/editor/NoshaEditor.jsx";
 import BacklinksPanel from "@/components/page/BacklinksPanel.jsx";
@@ -120,6 +125,29 @@ export default function PageWorkspace({ pageId }) {
   const autoFocusedPageRef = useRef(null);
   const redirectingRef = useRef(false);
   const hadLoadedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const activePageIdRef = useRef(pageId);
+  const loadSeqRef = useRef(0);
+  const localMetaVersionRef = useRef(0);
+  const pendingLocalWritesRef = useRef(0);
+  const metaWriteQueueRef = useRef(Promise.resolve());
+  const isTitleComposingRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    activePageIdRef.current = pageId;
+    hadLoadedRef.current = false;
+    redirectingRef.current = false;
+    localMetaVersionRef.current = 0;
+    pendingLocalWritesRef.current = 0;
+    isTitleComposingRef.current = false;
+  }, [pageId]);
 
   const loadPage = useCallback(async () => {
     const uid = user?.id;
@@ -127,12 +155,23 @@ export default function PageWorkspace({ pageId }) {
     const db = getLocalDb();
     if (!db) return;
 
+    const seq = ++loadSeqRef.current;
+    const startLocalVersion = localMetaVersionRef.current;
+
     let [p, d, allPages, allDbs] = await Promise.all([
       db.pages.get(pageId),
       db.pageDocuments.get(pageId),
       db.pages.where("userId").equals(uid).toArray(),
       db.databases.where("userId").equals(uid).toArray(),
     ]);
+
+    if (
+      !mountedRef.current ||
+      seq !== loadSeqRef.current ||
+      activePageIdRef.current !== pageId
+    ) {
+      return;
+    }
 
     if (!p && (typeof navigator === "undefined" || navigator.onLine !== false)) {
       try {
@@ -159,6 +198,14 @@ export default function PageWorkspace({ pageId }) {
       }
     }
 
+    if (
+      !mountedRef.current ||
+      seq !== loadSeqRef.current ||
+      activePageIdRef.current !== pageId
+    ) {
+      return;
+    }
+
     if (p && p.userId === uid && p.deletedAt) {
       setPage(null);
       setDoc(null);
@@ -168,7 +215,9 @@ export default function PageWorkspace({ pageId }) {
       if (!redirectingRef.current) {
         redirectingRef.current = true;
         const nextRoute = await resolvePostDeleteRoute(uid, [pageId]);
-        router.replace(nextRoute);
+        if (mountedRef.current && activePageIdRef.current === pageId) {
+          router.replace(nextRoute);
+        }
       }
       return;
     }
@@ -183,7 +232,9 @@ export default function PageWorkspace({ pageId }) {
         if (!redirectingRef.current) {
           redirectingRef.current = true;
           const nextRoute = await resolvePostDeleteRoute(uid, [pageId]);
-          router.replace(nextRoute);
+          if (mountedRef.current && activePageIdRef.current === pageId) {
+            router.replace(nextRoute);
+          }
         }
         return;
       }
@@ -191,28 +242,73 @@ export default function PageWorkspace({ pageId }) {
       return;
     }
 
+    const decision = shouldAcceptLoadedPage({
+      requestSeq: seq,
+      latestSeq: loadSeqRef.current,
+      startLocalVersion,
+      currentLocalVersion: localMetaVersionRef.current,
+      pendingLocalWrites: pendingLocalWritesRef.current,
+      isTitleComposing: isTitleComposingRef.current,
+      hasExistingPage: hadLoadedRef.current,
+    });
+    if (!decision.accept) return;
+
+    const isInitialLoad = !hadLoadedRef.current;
     hadLoadedRef.current = true;
     redirectingRef.current = false;
     setNotFound(false);
-    setPage(p);
-    setDoc(d?.contentJson || createEmptyDoc());
+
+    if (decision.acceptPageMeta) {
+      setPage(p);
+      setDoc(d?.contentJson || createEmptyDoc());
+      setBreadcrumbs(getPageBreadcrumbs(allPages, pageId, allDbs));
+    } else {
+      if (isInitialLoad) {
+        setDoc(d?.contentJson || createEmptyDoc());
+      }
+      const nextBreadcrumbs = getPageBreadcrumbs(allPages, pageId, allDbs);
+      setBreadcrumbs((prev) => {
+        const liveCrumb = prev.find((b) => b.id === pageId);
+        if (!liveCrumb) return nextBreadcrumbs;
+        return applyBreadcrumbPatch(nextBreadcrumbs, pageId, {
+          title: liveCrumb.title,
+          icon: liveCrumb.icon,
+        });
+      });
+    }
+
     setSubpages(allPages.filter((x) => x.parentPageId === pageId && !x.deletedAt));
-    setBreadcrumbs(getPageBreadcrumbs(allPages, pageId, allDbs));
     trackRecentPage(uid, pageId);
 
-    if (p.cover?.assetId) {
-      resolveAssetUrl(p.cover.assetId).then((r) => {
-        if (r?.url) setCoverUrl(r.url);
-      });
-    } else {
-      setCoverUrl("");
-    }
-    if (p.icon?.type === "asset" && p.icon.assetId) {
-      resolveAssetUrl(p.icon.assetId).then((r) => {
-        if (r?.url) setIconImgUrl(r.url);
-      });
-    } else {
-      setIconImgUrl("");
+    if (decision.acceptPageMeta) {
+      if (p.cover?.assetId) {
+        resolveAssetUrl(p.cover.assetId).then((r) => {
+          if (
+            !mountedRef.current ||
+            seq !== loadSeqRef.current ||
+            activePageIdRef.current !== pageId
+          ) {
+            return;
+          }
+          if (r?.url) setCoverUrl(r.url);
+        });
+      } else {
+        setCoverUrl("");
+      }
+      if (p.icon?.type === "asset" && p.icon.assetId) {
+        resolveAssetUrl(p.icon.assetId).then((r) => {
+          if (
+            !mountedRef.current ||
+            seq !== loadSeqRef.current ||
+            activePageIdRef.current !== pageId
+          ) {
+            return;
+          }
+          if (r?.url) setIconImgUrl(r.url);
+        });
+      } else {
+        setIconImgUrl("");
+      }
     }
   }, [closeAllPopups, pageId, router, user]);
 
@@ -221,14 +317,40 @@ export default function PageWorkspace({ pageId }) {
       void loadPage();
     }, 0);
     const onDataChanged = () => {
+      if (pendingLocalWritesRef.current > 0) return;
       void loadPage();
     };
+    const onPageMerged = (ev) => {
+      if (ev?.detail?.pageId !== pageId || !ev?.detail?.page) return;
+      if (pendingLocalWritesRef.current > 0 || isTitleComposingRef.current) return;
+      setPage(ev.detail.page);
+      setBreadcrumbs((prev) =>
+        applyBreadcrumbPatch(prev, pageId, {
+          title: ev.detail.page.title,
+          icon: ev.detail.page.icon,
+        }),
+      );
+    };
     window.addEventListener("nosha:data-changed", onDataChanged);
+    window.addEventListener("nosha:page-merged", onPageMerged);
     return () => {
       clearTimeout(tid);
       window.removeEventListener("nosha:data-changed", onDataChanged);
+      window.removeEventListener("nosha:page-merged", onPageMerged);
     };
   }, [loadPage]);
+
+  useEffect(() => {
+    return subscribeUndoEvents((ev) => {
+      if (ev.kind !== "page_meta" || ev.entityId !== pageId || !ev.state) {
+        return;
+      }
+      if (isTitleComposingRef.current) return;
+      localMetaVersionRef.current += 1;
+      setPage((prev) => (prev ? { ...prev, ...ev.state } : prev));
+      setBreadcrumbs((prev) => applyBreadcrumbPatch(prev, pageId, ev.state));
+    });
+  }, [pageId]);
 
   useEffect(() => {
     if (!menuOpen && !emojiMenuOpen && !titleDirMenuOpen) return;
@@ -273,11 +395,33 @@ export default function PageWorkspace({ pageId }) {
     };
   }, [page?.id]);
 
-  async function patchPage(patch, recordUndo = true) {
-    if (!user?.id || !page) return;
-    const next = { ...page, ...patch };
-    setPage(next);
-    await updateLocalPageMeta(user.id, page.id, patch, { recordUndo });
+  function patchPage(patch, recordUndo = true) {
+    const uid = user?.id;
+    const targetPageId = page?.id || pageId;
+    if (!uid || !targetPageId) return Promise.resolve(null);
+
+    setPage((prev) => (prev ? { ...prev, ...patch } : prev));
+    if ("title" in patch || "icon" in patch) {
+      setBreadcrumbs((prev) => applyBreadcrumbPatch(prev, targetPageId, patch));
+    }
+
+    localMetaVersionRef.current += 1;
+    pendingLocalWritesRef.current += 1;
+
+    const writePromise = metaWriteQueueRef.current
+      .catch(() => {})
+      .then(() => updateLocalPageMeta(uid, targetPageId, patch, { recordUndo }))
+      .finally(() => {
+        if (activePageIdRef.current === targetPageId) {
+          pendingLocalWritesRef.current = Math.max(
+            0,
+            pendingLocalWritesRef.current - 1,
+          );
+        }
+      });
+
+    metaWriteQueueRef.current = writePromise;
+    return writePromise;
   }
 
   async function handleCoverUpload(e) {
@@ -395,11 +539,11 @@ export default function PageWorkspace({ pageId }) {
         onClick={() =>
           setShareModal({ open: true, targetType: "PAGE", blockId: null })
         }
-        title="مشاركة"
+        title={t.common.share}
         className="h-7 inline-flex items-center gap-1 rounded-[5px] px-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
       >
         <Share2 className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">مشاركة</span>
+        <span className="hidden sm:inline">{t.common.share}</span>
       </button>
 
       <button
@@ -1131,6 +1275,12 @@ export default function PageWorkspace({ pageId }) {
                   value={page.title || ""}
                   dir={page.titleDirection || "rtl"}
                   style={{ textAlign: page.titleAlignment || "right" }}
+                  onCompositionStart={() => {
+                    isTitleComposingRef.current = true;
+                  }}
+                  onCompositionEnd={() => {
+                    isTitleComposingRef.current = false;
+                  }}
                   onChange={(e) => {
                     setIsTyping(true);
                     patchPage({ title: e.target.value }, true);

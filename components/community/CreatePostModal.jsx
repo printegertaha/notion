@@ -7,7 +7,9 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 
 export default function CreatePostModal({ open, onClose }) {
-  const { user, refreshUser } = useApp();
+  const { user, refreshUser, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState("TEXT_POST");
@@ -66,11 +68,11 @@ export default function CreatePostModal({ open, onClose }) {
     e.preventDefault();
     setErrorMsg("");
     if (tab === "TEXT_POST" && !caption.trim()) {
-      setErrorMsg("اكتب نص البوست أولاً.");
+      setErrorMsg(L("اكتب نص البوست أولاً.", "Write your post text first."));
       return;
     }
     if (tab === "SHARED_PAGE" && !selectedPageId) {
-      setErrorMsg("اختر ملفاً من صفحاتك لمشاركته.");
+      setErrorMsg(L("اختر ملفاً من صفحاتك لمشاركته.", "Select one of your pages to share."));
       return;
     }
 
@@ -97,14 +99,23 @@ export default function CreatePostModal({ open, onClose }) {
       if (!res.ok) {
         setErrorMsg(
           json.error === "ACCOUNT_IS_SOLO"
-            ? "فعّل حسابك للمجتمع أولاً لتتمكن من النشر."
+            ? L(
+                "فعّل حسابك للمجتمع أولاً لتتمكن من النشر.",
+                "Enable your community profile first to publish.",
+              )
             : json.error === "POST_BANNED"
-              ? "حسابك محظور حالياً من رفع بوستات جديدة في المجتمع."
+              ? L(
+                  "حسابك محظور حالياً من رفع بوستات جديدة في المجتمع.",
+                  "Your account is currently banned from creating new posts.",
+                )
               : json.error === "MEDIA_READ_ONLY"
-                ? "حسابك في وضع التصفح فقط حالياً ولا يمكنك النشر."
+                ? L(
+                    "حسابك في وضع التصفح فقط حالياً ولا يمكنك النشر.",
+                    "Your account is in read-only mode and cannot post.",
+                  )
                 : json.error === "MEDIA_BANNED"
-                  ? "حسابك محظور من الميديا."
-                  : "تعذّر نشر المنشور حالياً.",
+                  ? L("حسابك محظور من الميديا.", "Your account is banned from Media.")
+                  : L("تعذّر نشر المنشور حالياً.", "Failed to publish post."),
         );
         return;
       }
@@ -126,7 +137,7 @@ export default function CreatePostModal({ open, onClose }) {
       setSelectedPageId("");
       onClose();
     } catch {
-      setErrorMsg("حدث خطأ في الاتصال.");
+      setErrorMsg(L("حدث خطأ في الاتصال.", "Connection error occurred."));
     } finally {
       setSubmitting(false);
     }
@@ -140,16 +151,18 @@ export default function CreatePostModal({ open, onClose }) {
       className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div
-        dir="rtl"
+        dir={isAr ? "rtl" : "ltr"}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
-          <h2 className="text-base font-bold">نشر جديد في مجتمع نوشه</h2>
+          <h2 className="text-base font-bold">
+            {L("نشر جديد في مجتمع نوشه", "New Post in Nosha Community")}
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={L("إغلاق", "Close")}
             className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -161,9 +174,17 @@ export default function CreatePostModal({ open, onClose }) {
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2.5 text-xs">
               <ShieldAlert className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
               <div className="space-y-2 flex-1">
-                <p className="font-semibold">حسابك حالياً في وضع «مذاكرة فقط»</p>
+                <p className="font-semibold">
+                  {L(
+                    "حسابك حالياً في وضع «مذاكرة فقط»",
+                    'Your account is currently in "Study Only" mode',
+                  )}
+                </p>
                 <p className="text-[var(--text-muted)]">
-                  للنشر في مجتمع نوشه، فعّل حسابك للظهور في المجتمع بضغطة واحدة.
+                  {L(
+                    "للنشر في مجتمع نوشه، فعّل حسابك للظهور في المجتمع بضغطة واحدة.",
+                    "To post in Nosha Community, enable your public profile with one click.",
+                  )}
                 </p>
                 <button
                   type="button"
@@ -171,7 +192,9 @@ export default function CreatePostModal({ open, onClose }) {
                   onClick={handleEnableCommunity}
                   className="rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
                 >
-                  {switchingPrivacy ? "جاري التفعيل…" : "تفعيل الحساب (عام) الآن"}
+                  {switchingPrivacy
+                    ? L("جاري التفعيل…", "Enabling…")
+                    : L("تفعيل الحساب (عام) الآن", "Enable Public Profile Now")}
                 </button>
               </div>
             </div>
@@ -189,7 +212,7 @@ export default function CreatePostModal({ open, onClose }) {
               }`}
             >
               <PenLine className="h-3.5 w-3.5" />
-              <span>بوست نصي سريع</span>
+              <span>{L("بوست نصي سريع", "Quick Text Post")}</span>
             </button>
             <button
               type="button"
@@ -201,22 +224,25 @@ export default function CreatePostModal({ open, onClose }) {
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>مشاركة ملف من نوشه</span>
+              <span>{L("مشاركة ملف من نوشه", "Share a Nosha Page")}</span>
             </button>
           </div>
 
           {tab === "SHARED_PAGE" && (
             <div className="space-y-2.5">
               <label className="block text-xs font-medium text-[var(--text-muted)]">
-                اختر الصفحة التي تريد نشرها
+                {L("اختر الصفحة التي تريد نشرها", "Choose a page to publish")}
               </label>
               {loadingPages ? (
                 <div className="text-xs text-[var(--text-muted)] py-3 text-center">
-                  جاري تحميل صفحاتك…
+                  {L("جاري تحميل صفحاتك…", "Loading your pages…")}
                 </div>
               ) : myPages.length === 0 ? (
                 <div className="text-xs text-[var(--text-muted)] py-3 text-center rounded-xl border border-dashed border-[var(--border)]">
-                  لا توجد صفحات مزامنة بعد. افتح أي صفحة واضغط Ctrl+S لمزامنتها أولاً.
+                  {L(
+                    "لا توجد صفحات مزامنة بعد. افتح أي صفحة واضغط Ctrl+S لمزامنتها أولاً.",
+                    "No synced pages yet. Open any page and press Ctrl+S to sync it first.",
+                  )}
                 </div>
               ) : (
                 <select
@@ -224,17 +250,24 @@ export default function CreatePostModal({ open, onClose }) {
                   onChange={(e) => setSelectedPageId(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                 >
-                  <option value="">— اختر صفحة من مساحتك —</option>
+                  <option value="">
+                    {L("— اختر صفحة من مساحتك —", "— Select a page from your workspace —")}
+                  </option>
                   {myPages.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.title || "بدون عنوان"}
+                      {p.title || L("بدون عنوان", "Untitled")}
                     </option>
                   ))}
                 </select>
               )}
 
               <label className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs cursor-pointer">
-                <span>السماح للطلاب بنسخ الملف إلى مساحتهم</span>
+                <span>
+                  {L(
+                    "السماح للطلاب بنسخ الملف إلى مساحتهم",
+                    "Allow students to duplicate this page to their workspace",
+                  )}
+                </span>
                 <input
                   type="checkbox"
                   checked={allowDuplicate}
@@ -252,8 +285,14 @@ export default function CreatePostModal({ open, onClose }) {
               onChange={(e) => setCaption(e.target.value)}
               placeholder={
                 tab === "TEXT_POST"
-                  ? "شارك فكرة، سؤال مذاكرة، أو نصيحة مفيدة للطلاب…"
-                  : "اكتب وصفاً مختصراً للملف وما الذي يغطيه…"
+                  ? L(
+                      "شارك فكرة، سؤال مذاكرة، أو نصيحة مفيدة للطلاب…",
+                      "Share an idea, study question, or helpful tip for students…",
+                    )
+                  : L(
+                      "اكتب وصفاً مختصراً للملف وما الذي يغطيه…",
+                      "Write a short description of the page and what it covers…",
+                    )
               }
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
             />
@@ -264,7 +303,10 @@ export default function CreatePostModal({ open, onClose }) {
               type="text"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
-              placeholder="وسوم اختيارية (مثال: رياضيات، برمجة، ملخصات)"
+              placeholder={L(
+                "وسوم اختيارية (مثال: رياضيات، برمجة، ملخصات)",
+                "Optional tags (e.g., math, coding, summaries)",
+              )}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs outline-none focus:border-[var(--accent)]"
             />
           </div>
@@ -281,7 +323,7 @@ export default function CreatePostModal({ open, onClose }) {
               onClick={onClose}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
             >
-              إلغاء
+              {L("إلغاء", "Cancel")}
             </button>
             <button
               type="submit"
@@ -289,7 +331,9 @@ export default function CreatePostModal({ open, onClose }) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{submitting ? "جاري النشر…" : "نشر الآن"}</span>
+              <span>
+                {submitting ? L("جاري النشر…", "Publishing…") : L("نشر الآن", "Publish Now")}
+              </span>
             </button>
           </div>
         </form>

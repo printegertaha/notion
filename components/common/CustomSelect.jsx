@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 
 /**
  * Clean, accessible custom select dropdown matching Nosha's surface/border tokens.
@@ -10,10 +11,12 @@ export default function CustomSelect({
   value,
   onChange,
   options = [],
-  placeholder = "اختر…",
+  placeholder,
   ariaLabel,
   className = "",
 }) {
+  const { lang } = useApp();
+  const resolvedPlaceholder = placeholder ?? (lang === "ar" ? "اختر…" : "Select…");
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const listId = useId();
@@ -53,7 +56,7 @@ export default function CustomSelect({
         className="w-full flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)] cursor-pointer transition"
       >
         <span className="truncate font-medium">
-          {selected ? selected.label : placeholder}
+          {selected ? selected.label : resolvedPlaceholder}
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-[var(--text-muted)] shrink-0 transition-transform duration-150 ${

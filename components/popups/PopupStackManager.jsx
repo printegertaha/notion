@@ -6,6 +6,8 @@ import { Info, Lock, Trash2, Unlock, X } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import { enqueueEntityWrite } from "@/lib/local/writeQueue.js";
+import { safeIdbWrite } from "@/lib/local/vault.js";
 import { deletePopupSubtreeLocal } from "@/lib/local/popupCleanup.js";
 import { pushUndoEntry } from "@/lib/local/undoManager.js";
 import { extractPlainTextFromDoc } from "@/lib/sync/mergeDocuments.js";
@@ -230,6 +232,26 @@ function PopupWindow({
     return () => cancelAnimationFrame(tid);
   }, []);
 
+  // Sync popup title when server merges or conflict resolves a popup document
+  useEffect(() => {
+    const onPopupUpdated = (ev) => {
+      const targetId = ev?.detail?.entityId || ev?.detail?.pageId;
+      if (ev?.detail?.entityType !== "popup_document" || targetId !== popup.id) {
+        return;
+      }
+      if (typeof ev.detail.title === "string" && ev.detail.title !== titleRef.current) {
+        titleRef.current = ev.detail.title;
+        setTitle(ev.detail.title);
+      }
+    };
+    window.addEventListener("nosha:doc-merged", onPopupUpdated);
+    window.addEventListener("nosha:doc-resolved", onPopupUpdated);
+    return () => {
+      window.removeEventListener("nosha:doc-merged", onPopupUpdated);
+      window.removeEventListener("nosha:doc-resolved", onPopupUpdated);
+    };
+  }, [popup.id]);
+
   // Keep popup clamped inside viewport on browser resize
   useEffect(() => {
     const onResize = () => {
@@ -319,56 +341,95 @@ function PopupWindow({
   async function savePopup(nextContent, { recordUndo = true, beforeDoc = null } = {}) {
     if (!userId) return;
     const latestTitle = titleRef.current;
-    const db = getLocalDb();
-    const existing = db ? await db.popupDocuments.get(popup.id) : popup;
-    const updated = {
-      ...(existing || popup),
-      userId,
-      title: latestTitle,
-      contentJson: nextContent,
-      searchText: extractPlainTextFromDoc(nextContent),
-      updatedAt: new Date().toISOString(),
-    };
-    if (db) {
-      await db.popupDocuments.put(updated);
-    }
-    if (recordUndo && beforeDoc) {
-      await pushUndoEntry(userId, {
-        kind: "popup_document",
+    let undoEntry = null;
+
+    await enqueueEntityWrite(`popup_document:${popup.id}`, async () => {
+      const db = getLocalDb();
+      const existing = db ? await db.popupDocuments.get(popup.id) : popup;
+      const baseVersion = existing?.serverVersion ?? 1;
+      const nextLocalRevision = (existing?.localRevision || 0) + 1;
+      const updated = {
+        ...(existing || popup),
+        userId,
+        title: latestTitle,
+        contentJson: nextContent,
+        searchText: extractPlainTextFromDoc(nextContent),
+        serverVersion: baseVersion,
+        localRevision: nextLocalRevision,
+        updatedAt: new Date().toISOString(),
+      };
+      if (db) {
+        await safeIdbWrite(userId, () => db.popupDocuments.put(updated));
+      }
+      if (recordUndo && beforeDoc) {
+        undoEntry = {
+          kind: "popup_document",
+          entityId: popup.id,
+          groupKey: `popup:${popup.id}`,
+          before: { title: existing?.title || latestTitle, contentJson: beforeDoc },
+          after: { title: latestTitle, contentJson: nextContent },
+        };
+      }
+      await syncEngine.enqueueOp(userId, {
+        entityType: "popup_document",
         entityId: popup.id,
-        groupKey: `popup:${popup.id}`,
-        before: { title: existing?.title || latestTitle, contentJson: beforeDoc },
-        after: { title: latestTitle, contentJson: nextContent },
+        opType: "upsert_popup",
+        baseVersion,
+        baseDoc: existing?.contentJson || null,
+        baseMeta: { title: existing?.title ?? "" },
+        localRevision: nextLocalRevision,
+        payload: updated,
       });
-    }
-    await syncEngine.enqueueOp(userId, {
-      entityType: "popup_document",
-      entityId: popup.id,
-      opType: "upsert_popup",
-      baseVersion: existing?.serverVersion ?? 1,
-      payload: updated,
+      syncEngine.broadcastLocalUpdate?.({
+        userId,
+        entityType: "popup_document",
+        entityId: popup.id,
+        localRevision: nextLocalRevision,
+      });
     });
+
+    if (undoEntry) {
+      await pushUndoEntry(userId, undoEntry);
+    }
   }
 
   async function saveTitle(nextTitle) {
     titleRef.current = nextTitle;
     setTitle(nextTitle);
     if (!userId) return;
-    const db = getLocalDb();
-    const existing = db ? await db.popupDocuments.get(popup.id) : popup;
-    const updated = {
-      ...(existing || popup),
-      userId,
-      title: nextTitle,
-      updatedAt: new Date().toISOString(),
-    };
-    if (db) await db.popupDocuments.put(updated);
-    await syncEngine.enqueueOp(userId, {
-      entityType: "popup_document",
-      entityId: popup.id,
-      opType: "upsert_popup",
-      baseVersion: existing?.serverVersion ?? 1,
-      payload: updated,
+
+    await enqueueEntityWrite(`popup_document:${popup.id}`, async () => {
+      const db = getLocalDb();
+      const existing = db ? await db.popupDocuments.get(popup.id) : popup;
+      const baseVersion = existing?.serverVersion ?? 1;
+      const nextLocalRevision = (existing?.localRevision || 0) + 1;
+      const updated = {
+        ...(existing || popup),
+        userId,
+        title: nextTitle,
+        serverVersion: baseVersion,
+        localRevision: nextLocalRevision,
+        updatedAt: new Date().toISOString(),
+      };
+      if (db) {
+        await safeIdbWrite(userId, () => db.popupDocuments.put(updated));
+      }
+      await syncEngine.enqueueOp(userId, {
+        entityType: "popup_document",
+        entityId: popup.id,
+        opType: "upsert_popup",
+        baseVersion,
+        baseDoc: existing?.contentJson || null,
+        baseMeta: { title: existing?.title ?? "" },
+        localRevision: nextLocalRevision,
+        payload: updated,
+      });
+      syncEngine.broadcastLocalUpdate?.({
+        userId,
+        entityType: "popup_document",
+        entityId: popup.id,
+        localRevision: nextLocalRevision,
+      });
     });
   }
 

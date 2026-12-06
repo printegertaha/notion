@@ -35,7 +35,9 @@ export default function PostCard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const { status: mediaStatus, openUserModeration } = useMediaStatus();
 
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -62,6 +64,11 @@ export default function PostCard({
     return () => document.removeEventListener("pointerdown", onOutside);
   }, [menuOpen]);
 
+  const author = post.author;
+  const profileUrl = author?.username
+    ? `/community/u/${encodeURIComponent(author.username)}`
+    : null;
+
   const canModerate = Boolean(post.canModerate || mediaStatus?.canModerate);
   const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin);
   const canReport = Boolean(user && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia);
@@ -71,11 +78,6 @@ export default function PostCard({
       canDeletePost ||
       (isSuperAdmin && author?.id && author.id !== user?.id && openUserModeration),
   );
-
-  const author = post.author;
-  const profileUrl = author?.username
-    ? `/community/u/${encodeURIComponent(author.username)}`
-    : null;
 
   function flash(msg) {
     setFeedback(msg);
@@ -112,7 +114,7 @@ export default function PostCard({
           ratingAvg: json.ratingAvg,
           ratingCount: json.ratingCount,
         });
-        flash(`تم تسجيل تقييمك (${stars}/5)`);
+        flash(L(`تم تسجيل تقييمك (${stars}/5)`, `Your rating was saved (${stars}/5)`));
       } else {
         onMutatePost?.(post.id, prev);
       }
@@ -170,18 +172,26 @@ export default function PostCard({
       if (!res.ok) {
         flash(
           json.error === "DUPLICATE_DISABLED"
-            ? "النسخ غير مفعل لهذا الملف"
-            : "تعذّر النسخ حالياً",
+            ? L("النسخ غير مفعل لهذا الملف", "Duplicating is disabled for this file")
+            : L("تعذّر النسخ حالياً", "Could not duplicate right now"),
         );
         return;
       }
       await importDuplicatedBundleToDexie(user.id, json);
       onMutatePost?.(post.id, { forksCount: (post.forksCount || 0) + 1 });
-      flash("تم النسخ لمساحتك!");
+      flash(L("تم النسخ لمساحتك!", "Duplicated to your workspace!"));
       setTimeout(() => router.push(`/page/${json.clonedRootPageId}`), 400);
     } finally {
       setDuplicating(false);
     }
+  }
+
+  async function handleCopyLink() {
+    if (!post.shareToken) return;
+    const url = `${window.location.origin}/s/${post.shareToken}`;
+    await navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1600);
   }
 
   async function handleDelete(reasonText = "") {
@@ -224,11 +234,11 @@ export default function PostCard({
                   href={profileUrl}
                   className="text-sm font-semibold hover:underline truncate"
                 >
-                  {author?.name || "مستخدم نوشه"}
+                  {author?.name || L("مستخدم نوشه", "Nosha User")}
                 </Link>
               ) : (
                 <span className="text-sm font-semibold truncate">
-                  {author?.name || "مستخدم نوشه"}
+                  {author?.name || L("مستخدم نوشه", "Nosha User")}
                 </span>
               )}
               {author?.username && (
@@ -238,7 +248,7 @@ export default function PostCard({
               )}
             </div>
             <div className="text-[11px] text-[var(--text-subtle)]">
-              {formatRelativeTimeAr(post.createdAt)}
+              {formatRelativeTimeAr(post.createdAt, lang)}
             </div>
           </div>
         </div>
@@ -248,7 +258,7 @@ export default function PostCard({
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="خيارات المنشور"
+              aria-label={L("خيارات المنشور", "Post options")}
               className="h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -265,7 +275,7 @@ export default function PostCard({
                     className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                   >
                     <Flag className="h-3.5 w-3.5 text-amber-500" />
-                    <span>إبلاغ عن المنشور</span>
+                    <span>{L("إبلاغ عن المنشور", "Report post")}</span>
                   </button>
                 )}
                 {isSuperAdmin &&
@@ -281,7 +291,7 @@ export default function PostCard({
                       className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                     >
                       <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      <span>إدارة الحساب…</span>
+                      <span>{L("إدارة الحساب…", "Manage account…")}</span>
                     </button>
                   )}
                 {canDeletePost && (
@@ -295,7 +305,7 @@ export default function PostCard({
                     className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>حذف المنشور</span>
+                    <span>{L("حذف المنشور", "Delete post")}</span>
                   </button>
                 )}
               </div>
@@ -332,17 +342,17 @@ export default function PostCard({
                   {post.type === "SHARED_BLOCK" ? (
                     <>
                       <Layers className="h-3 w-3" />
-                      <span>مقطع مستقل</span>
+                      <span>{L("مقطع مستقل", "Standalone block")}</span>
                     </>
                   ) : (
                     <>
                       <FileText className="h-3 w-3" />
-                      <span>ملف نوشه</span>
+                      <span>{L("ملف نوشه", "Nosha file")}</span>
                     </>
                   )}
                 </div>
                 <h3 className="text-sm font-bold text-[var(--text)] leading-snug">
-                  {post.title || "بدون عنوان"}
+                  {post.title || L("بدون عنوان", "Untitled")}
                 </h3>
               </div>
 
@@ -352,7 +362,7 @@ export default function PostCard({
                   className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1.5 text-xs font-medium transition"
                 >
                   <ExternalLink className="h-3 w-3" />
-                  <span>فتح</span>
+                  <span>{L("فتح", "Open")}</span>
                 </Link>
               )}
             </div>
@@ -403,7 +413,7 @@ export default function PostCard({
                 }`}
               />
               <span>
-                {post.ratingCount > 0 ? Number(post.ratingAvg || 0).toFixed(1) : "قيّم"}
+                {post.ratingCount > 0 ? Number(post.ratingAvg || 0).toFixed(1) : L("قيّم", "Rate")}
               </span>
               {post.ratingCount > 0 && (
                 <span className="text-[10px] opacity-75">({post.ratingCount})</span>
@@ -421,7 +431,7 @@ export default function PostCard({
                     type="button"
                     onMouseEnter={() => setHoverStar(s)}
                     onClick={() => handleRate(s)}
-                    aria-label={`تقييم ${s}`}
+                    aria-label={L(`تقييم ${s}`, `Rate ${s}`)}
                     className="p-1 hover:scale-110 transition cursor-pointer"
                   >
                     <Star
@@ -445,7 +455,7 @@ export default function PostCard({
           >
             <MessageCircle className="h-3.5 w-3.5" />
             <span>
-              {post.commentsCount > 0 ? post.commentsCount : "تعليق"}
+              {post.commentsCount > 0 ? post.commentsCount : L("تعليق", "Comment")}
             </span>
           </button>
 
@@ -457,8 +467,8 @@ export default function PostCard({
               onClick={handleDuplicate}
               title={
                 post.allowDuplicate || post.isOwner
-                  ? "نسخ الملف بالكامل إلى مساحتك"
-                  : "صاحب الملف لم يفعل خيار النسخ"
+                  ? L("نسخ الملف بالكامل إلى مساحتك", "Duplicate the full file to your workspace")
+                  : L("صاحب الملف لم يفعل خيار النسخ", "The author has disabled duplicating")
               }
               className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
                 post.allowDuplicate || post.isOwner
@@ -469,10 +479,10 @@ export default function PostCard({
               <Copy className="h-3.5 w-3.5" />
               <span>
                 {duplicating
-                  ? "جاري النسخ…"
+                  ? L("جاري النسخ…", "Duplicating…")
                   : post.forksCount > 0
-                    ? `نسخ (${post.forksCount})`
-                    : "نسخ لمساحتي"}
+                    ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                    : L("نسخ لمساحتي", "Duplicate")}
               </span>
             </button>
           )}
@@ -482,13 +492,8 @@ export default function PostCard({
           {post.shareToken && (
             <button
               type="button"
-              onClick={async () => {
-                const url = `${window.location.origin}/s/${post.shareToken}`;
-                await navigator.clipboard?.writeText(url).catch(() => {});
-                setCopiedLink(true);
-                setTimeout(() => setCopiedLink(false), 1600);
-              }}
-              title="نسخ رابط المشاركة"
+              onClick={handleCopyLink}
+              title={L("نسخ رابط المشاركة", "Copy share link")}
               className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] cursor-pointer"
             >
               {copiedLink ? (
@@ -502,7 +507,11 @@ export default function PostCard({
           <button
             type="button"
             onClick={handleBookmark}
-            title={post.isBookmarked ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}
+            title={
+              post.isBookmarked
+                ? L("إزالة من المحفوظات", "Remove from bookmarks")
+                : L("حفظ في المحفوظات", "Save to bookmarks")
+            }
             className={`h-8 w-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
               post.isBookmarked
                 ? "text-[var(--accent)] bg-[var(--accent-soft)]"
@@ -525,7 +534,23 @@ export default function PostCard({
         onClose={() => setCommentsOpen(false)}
         targetType="post"
         targetId={post.id}
-        targetTitle={post.title || post.caption || "منشور"}
+        targetTitle={post.title || post.caption || L("منشور", "Post")}
+        post={post}
+        postActions={{
+          onRate: handleRate,
+          onBookmark: handleBookmark,
+          onDuplicate: handleDuplicate,
+          onCopyLink: handleCopyLink,
+          duplicating,
+          copiedLink,
+          onOpenReport: canReport ? () => setReportDialogOpen(true) : null,
+          onOpenDelete: canDeletePost
+            ? () => {
+                setDeleteReason("");
+                setDeleteDialogOpen(true);
+              }
+            : null,
+        }}
         onCountChange={(count) => onMutatePost?.(post.id, { commentsCount: count })}
       />
 
@@ -534,31 +559,40 @@ export default function PostCard({
         onClose={() => setReportDialogOpen(false)}
         targetType="POST"
         postId={post.id}
-        targetPreview={post.title || post.caption || "منشور في المجتمع"}
+        targetPreview={post.title || post.caption || L("منشور في المجتمع", "Community post")}
       />
 
       <NativeDialog
         open={deleteDialogOpen}
         onClose={() => !deleting && setDeleteDialogOpen(false)}
-        title="حذف المنشور"
-        subtitle={post.title || post.caption?.slice(0, 80) || "منشور في المجتمع"}
+        title={L("حذف المنشور", "Delete post")}
+        subtitle={post.title || post.caption?.slice(0, 80) || L("منشور في المجتمع", "Community post")}
         maxWidthClass="max-w-md"
       >
         <div className="p-5 space-y-4">
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            سيتم حذف المنشور من المجتمع نهائياً (ويظل ملف المذاكرة الأصلي محفوظاً في مساحة صاحبه).
+            {L(
+              "سيتم حذف المنشور من المجتمع نهائياً (ويظل ملف المذاكرة الأصلي محفوظاً في مساحة صاحبه).",
+              "This post will be permanently deleted from the community (the original study file remains saved in its owner's workspace).",
+            )}
           </p>
           {canModerate && !post.isOwner && (
             <div className="space-y-1">
               <label className="text-xs font-semibold block">
-                سبب الحذف (يُحفظ في سجل الإجراءات — اختياري)
+                {L(
+                  "سبب الحذف (يُحفظ في سجل الإجراءات — اختياري)",
+                  "Deletion reason (logged in audit trail — optional)",
+                )}
               </label>
               <input
                 type="text"
                 maxLength={300}
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
-                placeholder="مثال: محتوى مخالف لقواعد المجتمع"
+                placeholder={L(
+                  "مثال: محتوى مخالف لقواعد المجتمع",
+                  "e.g. Content violates community guidelines",
+                )}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -571,7 +605,7 @@ export default function PostCard({
               onClick={() => setDeleteDialogOpen(false)}
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
             >
-              إلغاء
+              {L("إلغاء", "Cancel")}
             </button>
             <button
               type="button"
@@ -579,7 +613,7 @@ export default function PostCard({
               onClick={() => void handleDelete(deleteReason)}
               className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {deleting ? "جاري الحذف…" : "تأكيد الحذف"}
+              {deleting ? L("جاري الحذف…", "Deleting…") : L("تأكيد الحذف", "Confirm delete")}
             </button>
           </div>
         </div>

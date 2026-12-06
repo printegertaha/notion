@@ -32,7 +32,9 @@ import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
  */
 export default function WorkspaceInboxBell() {
   const router = useRouter();
-  const { user } = useApp();
+  const { user, lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
   const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(false);
@@ -132,14 +134,17 @@ export default function WorkspaceInboxBell() {
         ref={triggerRef}
         type="button"
         onClick={toggleOpen}
-        aria-label="صندوق الروابط والإشعارات"
-        title="صندوق الروابط والإشعارات"
+        aria-label={L("صندوق الروابط والإشعارات", "Links & Notifications Inbox")}
+        title={L("صندوق الروابط والإشعارات", "Links & Notifications Inbox")}
         className="relative h-7 w-7 flex items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors shrink-0"
       >
         <Bell className="h-4 w-4" />
         {totalUnread > 0 && (
           <span
-            aria-label={`${totalUnread} إشعار غير مقروء`}
+            aria-label={L(
+              `${totalUnread} إشعار غير مقروء`,
+              `${totalUnread} unread notification${totalUnread === 1 ? "" : "s"}`,
+            )}
             className="absolute top-1 end-1 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[var(--sidebar-bg,var(--surface))]"
           />
         )}
@@ -153,17 +158,20 @@ export default function WorkspaceInboxBell() {
             className="fixed inset-0 z-[140]"
           >
             <div
-              dir="rtl"
+              dir={isAr ? "rtl" : "ltr"}
               onClick={(e) => e.stopPropagation()}
               style={{ top: `${pos.top}px`, left: `${pos.left}px` }}
               className="fixed w-[340px] max-w-[calc(100vw-24px)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl overflow-hidden flex flex-col max-h-[70vh]"
             >
               {/* Header */}
               <div className="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between">
-                <span className="text-xs font-bold">صندوق الروابط والإشعارات</span>
+                <span className="text-xs font-bold">
+                  {L("صندوق الروابط والإشعارات", "Links & Notifications")}
+                </span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
+                  aria-label={L("إغلاق", "Close")}
                   className="h-6 w-6 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -181,7 +189,7 @@ export default function WorkspaceInboxBell() {
                       : "text-[var(--text-muted)]"
                   }`}
                 >
-                  الروابط والرسائل
+                  {L("الروابط والرسائل", "Links & Messages")}
                 </button>
                 <button
                   type="button"
@@ -192,7 +200,7 @@ export default function WorkspaceInboxBell() {
                       : "text-[var(--text-muted)]"
                   }`}
                 >
-                  إشعارات المجتمع
+                  {L("إشعارات المجتمع", "Community Activity")}
                 </button>
               </div>
 
@@ -200,13 +208,18 @@ export default function WorkspaceInboxBell() {
               <div className="flex-1 overflow-y-auto divide-y divide-[var(--border)]">
                 {loading ? (
                   <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                    جاري التحديث…
+                    {L("جاري التحديث…", "Updating…")}
                   </div>
                 ) : tab === "shared" ? (
                   conversations.length === 0 ? (
                     <div className="p-6 text-center text-xs text-[var(--text-muted)] space-y-1.5">
                       <Mail className="h-6 w-6 mx-auto text-[var(--text-subtle)]" />
-                      <p>لا توجد روابط أو رسائل واردة حالياً.</p>
+                      <p>
+                        {L(
+                          "لا توجد روابط أو رسائل واردة حالياً.",
+                          "No incoming links or messages right now.",
+                        )}
+                      </p>
                     </div>
                   ) : (
                     conversations.slice(0, 8).map((c) => (
@@ -218,7 +231,7 @@ export default function WorkspaceInboxBell() {
                               {c.peer?.name}
                             </div>
                             <div className="text-[10px] text-[var(--text-subtle)]">
-                              {formatRelativeTimeAr(c.lastMessageAt)}
+                              {formatRelativeTimeAr(c.lastMessageAt, lang)}
                             </div>
                           </div>
                           {c.unreadCount > 0 && (
@@ -238,7 +251,7 @@ export default function WorkspaceInboxBell() {
                                 className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[10px] font-medium hover:bg-[var(--surface-hover)]"
                               >
                                 <ExternalLink className="h-2.5 w-2.5" />
-                                <span>معاينة</span>
+                                <span>{L("معاينة", "Preview")}</span>
                               </Link>
                               {c.lastMessage.shareCard.allowDuplicate && (
                                 <button
@@ -251,7 +264,7 @@ export default function WorkspaceInboxBell() {
                                   <span>
                                     {duplicatingToken === c.lastMessage.shareCard.token
                                       ? "…"
-                                      : "نسخ لمساحتي"}
+                                      : L("نسخ لمساحتي", "Duplicate")}
                                   </span>
                                 </button>
                               )}
@@ -263,7 +276,7 @@ export default function WorkspaceInboxBell() {
                             onClick={() => setOpen(false)}
                             className="block text-xs text-[var(--text-muted)] truncate hover:text-[var(--text)]"
                           >
-                            {c.lastMessage?.body || "عرض المحادثة"}
+                            {c.lastMessage?.body || L("عرض المحادثة", "View conversation")}
                           </Link>
                         )}
                       </div>
@@ -271,7 +284,7 @@ export default function WorkspaceInboxBell() {
                   )
                 ) : notifications.length === 0 ? (
                   <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                    لا توجد إشعارات جديدة.
+                    {L("لا توجد إشعارات جديدة.", "No new notifications.")}
                   </div>
                 ) : (
                   notifications.slice(0, 10).map((n) => (
@@ -289,10 +302,10 @@ export default function WorkspaceInboxBell() {
                             onClick={() => setOpen(false)}
                             className="leading-snug block hover:underline text-[var(--text)]"
                           >
-                            {renderNotificationText(n)}
+                            {renderNotificationText(n, lang)}
                           </Link>
                           <div className="text-[10px] text-[var(--text-subtle)] mt-0.5">
-                            {formatRelativeTimeAr(n.createdAt)}
+                            {formatRelativeTimeAr(n.createdAt, lang)}
                           </div>
                         </div>
                       </div>
@@ -305,7 +318,7 @@ export default function WorkspaceInboxBell() {
                             className="inline-flex items-center gap-1 rounded-md bg-[var(--accent)] text-white px-2.5 py-1 text-[10px] font-medium cursor-pointer"
                           >
                             <Check className="h-3 w-3" />
-                            <span>قبول</span>
+                            <span>{L("قبول", "Accept")}</span>
                           </button>
                           <button
                             type="button"
@@ -313,7 +326,7 @@ export default function WorkspaceInboxBell() {
                             className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2.5 py-1 text-[10px] text-[var(--text-muted)] cursor-pointer"
                           >
                             <X className="h-3 w-3" />
-                            <span>رفض</span>
+                            <span>{L("رفض", "Decline")}</span>
                           </button>
                         </div>
                       )}
@@ -329,14 +342,14 @@ export default function WorkspaceInboxBell() {
                   onClick={() => setOpen(false)}
                   className="text-[var(--accent)] font-medium hover:underline"
                 >
-                  فتح كل الرسائل
+                  {L("فتح كل الرسائل", "View all messages")}
                 </Link>
                 <Link
                   href="/community/notifications"
                   onClick={() => setOpen(false)}
                   className="text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
                 >
-                  كل الإشعارات
+                  {L("كل الإشعارات", "All notifications")}
                 </Link>
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 
@@ -23,12 +24,21 @@ export default function MentionTextarea({
   onChange,
   placeholder = "",
   rows = 2,
+  autoGrow = true,
+  minLines,
+  maxLines,
+  padY = "0.5rem",
   maxLength = 2000,
   disabled = false,
   autoFocus = false,
+  focusAtEnd = false,
   className = "",
   onKeyDown,
 }) {
+  const { lang } = useApp();
+  const isAr = lang === "ar";
+  const L = (ar, en) => (isAr ? ar : en);
+
   const textareaRef = useRef(null);
   const containerRef = useRef(null);
 
@@ -36,6 +46,41 @@ export default function MentionTextarea({
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const resolvedMinLines = minLines ?? rows ?? 1;
+  const resolvedMaxLines = maxLines ?? resolvedMinLines * 5;
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || !autoGrow) return;
+    if (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content")) {
+      return;
+    }
+    el.style.height = "auto";
+    const cs = window.getComputedStyle(el);
+    const lineHeight = parseFloat(cs.lineHeight) || 20;
+    const verticalPad =
+      (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const verticalBorder =
+      (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    const minHeight = resolvedMinLines * lineHeight + verticalPad + verticalBorder;
+    const maxHeight = resolvedMaxLines * lineHeight + verticalPad + verticalBorder;
+    const clamped = Math.min(Math.max(el.scrollHeight, minHeight), maxHeight);
+    el.style.height = `${clamped}px`;
+  }, [autoGrow, resolvedMaxLines, resolvedMinLines, value]);
+
+  useEffect(() => {
+    if (!autoFocus || !focusAtEnd) return undefined;
+    const frameId = requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [autoFocus, focusAtEnd]);
 
   const mentionQuery = activeMention?.query ?? null;
 
@@ -127,6 +172,7 @@ export default function MentionTextarea({
       }
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         setDismissed(true);
         return;
       }
@@ -143,6 +189,15 @@ export default function MentionTextarea({
         disabled={disabled}
         autoFocus={autoFocus}
         value={value}
+        style={
+          autoGrow
+            ? {
+                "--mt-min-lines": resolvedMinLines,
+                "--mt-max-lines": resolvedMaxLines,
+                "--mt-pad-y": padY,
+              }
+            : undefined
+        }
         onChange={(e) => {
           onChange?.(e.target.value);
           syncMentionFromTarget(e.target);
@@ -160,18 +215,18 @@ export default function MentionTextarea({
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className={className}
+        className={`${autoGrow ? "mention-autogrow-textarea " : ""}${className}`}
       />
 
       {isDropdownActive && (suggestions.length > 0 || isFetching) && (
         <div
           role="listbox"
-          aria-label="اقتراحات الإشارة"
+          aria-label={L("اقتراحات الإشارة", "Mention suggestions")}
           className="absolute bottom-full mb-1.5 start-0 z-40 w-full max-w-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden"
         >
           {isFetching && suggestions.length === 0 ? (
             <div className="px-3 py-2 text-[11px] text-[var(--text-muted)]">
-              جاري البحث عن الحسابات…
+              {L("جاري البحث عن الحسابات…", "Searching accounts…")}
             </div>
           ) : (
             <div className="max-h-52 overflow-y-auto divide-y divide-[var(--border)]/60">
@@ -195,7 +250,7 @@ export default function MentionTextarea({
                   >
                     <CommunityAvatar user={u} size={26} />
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold truncate">{u.name || "مستخدم"}</div>
+                      <div className="font-semibold truncate">{u.name || L("مستخدم", "User")}</div>
                       <div dir="ltr" className="text-[11px] text-[var(--text-subtle)] truncate">
                         @{u.username}
                       </div>
