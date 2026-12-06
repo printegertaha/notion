@@ -28,7 +28,7 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import { createLocalDatabase } from "@/lib/local/actions.js";
 import { convertBlockNodeType } from "@/lib/contextMenu/helpers.js";
-import { filterSlashCommands } from "@/lib/editor/slashCommands.js";
+import { filterSlashCommands, SLASH_CATEGORY_ORDER } from "@/lib/editor/slashCommands.js";
 
 function HeadingGlyph({ level, toggle = false }) {
   return (
@@ -566,7 +566,7 @@ export default function SlashCommandMenu({
   if (!editor || !trigger || typeof document === "undefined") return null;
 
   const isFiltered = qLower.length > 0;
-  const categoriesOrder = ["basic", "media", "advanced", "pages"];
+  const categoriesOrder = SLASH_CATEGORY_ORDER;
 
   return createPortal(
     <div

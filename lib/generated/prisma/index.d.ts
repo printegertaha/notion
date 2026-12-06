@@ -169,6 +169,16 @@ export type IssueReportImage = $Result.DefaultSelection<Prisma.$IssueReportImage
  */
 export type CommunityComment = $Result.DefaultSelection<Prisma.$CommunityCommentPayload>
 /**
+ * Model CommentEditHistory
+ * 
+ */
+export type CommentEditHistory = $Result.DefaultSelection<Prisma.$CommentEditHistoryPayload>
+/**
+ * Model ContentReport
+ * 
+ */
+export type ContentReport = $Result.DefaultSelection<Prisma.$ContentReportPayload>
+/**
  * Model MediaRestriction
  * 
  */
@@ -252,10 +262,42 @@ export const NotificationType: {
   FOLLOW_REQUEST: 'FOLLOW_REQUEST',
   FOLLOW_ACCEPTED: 'FOLLOW_ACCEPTED',
   NEW_RATING: 'NEW_RATING',
-  NEW_FORK: 'NEW_FORK'
+  NEW_FORK: 'NEW_FORK',
+  COMMENT_REPLY: 'COMMENT_REPLY',
+  COMMENT_MENTION: 'COMMENT_MENTION',
+  CONTENT_REPORT: 'CONTENT_REPORT'
 };
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
+export const ReportTargetType: {
+  COMMENT: 'COMMENT',
+  POST: 'POST'
+};
+
+export type ReportTargetType = (typeof ReportTargetType)[keyof typeof ReportTargetType]
+
+
+export const ReportReason: {
+  SPAM: 'SPAM',
+  ABUSE: 'ABUSE',
+  HARASSMENT: 'HARASSMENT',
+  MISINFORMATION: 'MISINFORMATION',
+  OTHER: 'OTHER'
+};
+
+export type ReportReason = (typeof ReportReason)[keyof typeof ReportReason]
+
+
+export const ReportStatus: {
+  PENDING: 'PENDING',
+  REVIEWED: 'REVIEWED',
+  RESOLVED: 'RESOLVED',
+  DISMISSED: 'DISMISSED'
+};
+
+export type ReportStatus = (typeof ReportStatus)[keyof typeof ReportStatus]
 
 
 export const UserRole: {
@@ -313,6 +355,18 @@ export const ViewTargetType: typeof $Enums.ViewTargetType
 export type NotificationType = $Enums.NotificationType
 
 export const NotificationType: typeof $Enums.NotificationType
+
+export type ReportTargetType = $Enums.ReportTargetType
+
+export const ReportTargetType: typeof $Enums.ReportTargetType
+
+export type ReportReason = $Enums.ReportReason
+
+export const ReportReason: typeof $Enums.ReportReason
+
+export type ReportStatus = $Enums.ReportStatus
+
+export const ReportStatus: typeof $Enums.ReportStatus
 
 export type UserRole = $Enums.UserRole
 
@@ -756,6 +810,26 @@ export class PrismaClient<
     * ```
     */
   get communityComment(): Prisma.CommunityCommentDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.commentEditHistory`: Exposes CRUD operations for the **CommentEditHistory** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more CommentEditHistories
+    * const commentEditHistories = await prisma.commentEditHistory.findMany()
+    * ```
+    */
+  get commentEditHistory(): Prisma.CommentEditHistoryDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.contentReport`: Exposes CRUD operations for the **ContentReport** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ContentReports
+    * const contentReports = await prisma.contentReport.findMany()
+    * ```
+    */
+  get contentReport(): Prisma.ContentReportDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.mediaRestriction`: Exposes CRUD operations for the **MediaRestriction** model.
@@ -1274,6 +1348,8 @@ export namespace Prisma {
     IssueReport: 'IssueReport',
     IssueReportImage: 'IssueReportImage',
     CommunityComment: 'CommunityComment',
+    CommentEditHistory: 'CommentEditHistory',
+    ContentReport: 'ContentReport',
     MediaRestriction: 'MediaRestriction',
     UserDevice: 'UserDevice',
     BannedDevice: 'BannedDevice',
@@ -1293,7 +1369,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "rateLimitBucket" | "page" | "pageDocument" | "popupDocument" | "database" | "databaseProperty" | "databaseView" | "databaseRelationValue" | "asset" | "assetReference" | "pageLink" | "pageVersion" | "syncOpLog" | "shareLink" | "communityPost" | "follow" | "rating" | "bookmark" | "forkRecord" | "viewEvent" | "conversation" | "directMessage" | "notification" | "issueReport" | "issueReportImage" | "communityComment" | "mediaRestriction" | "userDevice" | "bannedDevice" | "adminAuditLog"
+      modelProps: "user" | "session" | "account" | "verification" | "rateLimit" | "rateLimitBucket" | "page" | "pageDocument" | "popupDocument" | "database" | "databaseProperty" | "databaseView" | "databaseRelationValue" | "asset" | "assetReference" | "pageLink" | "pageVersion" | "syncOpLog" | "shareLink" | "communityPost" | "follow" | "rating" | "bookmark" | "forkRecord" | "viewEvent" | "conversation" | "directMessage" | "notification" | "issueReport" | "issueReportImage" | "communityComment" | "commentEditHistory" | "contentReport" | "mediaRestriction" | "userDevice" | "bannedDevice" | "adminAuditLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3591,6 +3667,154 @@ export namespace Prisma {
           }
         }
       }
+      CommentEditHistory: {
+        payload: Prisma.$CommentEditHistoryPayload<ExtArgs>
+        fields: Prisma.CommentEditHistoryFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.CommentEditHistoryFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.CommentEditHistoryFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          findFirst: {
+            args: Prisma.CommentEditHistoryFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.CommentEditHistoryFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          findMany: {
+            args: Prisma.CommentEditHistoryFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>[]
+          }
+          create: {
+            args: Prisma.CommentEditHistoryCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          createMany: {
+            args: Prisma.CommentEditHistoryCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.CommentEditHistoryCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>[]
+          }
+          delete: {
+            args: Prisma.CommentEditHistoryDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          update: {
+            args: Prisma.CommentEditHistoryUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          deleteMany: {
+            args: Prisma.CommentEditHistoryDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.CommentEditHistoryUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.CommentEditHistoryUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>[]
+          }
+          upsert: {
+            args: Prisma.CommentEditHistoryUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$CommentEditHistoryPayload>
+          }
+          aggregate: {
+            args: Prisma.CommentEditHistoryAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateCommentEditHistory>
+          }
+          groupBy: {
+            args: Prisma.CommentEditHistoryGroupByArgs<ExtArgs>
+            result: $Utils.Optional<CommentEditHistoryGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.CommentEditHistoryCountArgs<ExtArgs>
+            result: $Utils.Optional<CommentEditHistoryCountAggregateOutputType> | number
+          }
+        }
+      }
+      ContentReport: {
+        payload: Prisma.$ContentReportPayload<ExtArgs>
+        fields: Prisma.ContentReportFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ContentReportFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ContentReportFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          findFirst: {
+            args: Prisma.ContentReportFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ContentReportFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          findMany: {
+            args: Prisma.ContentReportFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>[]
+          }
+          create: {
+            args: Prisma.ContentReportCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          createMany: {
+            args: Prisma.ContentReportCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ContentReportCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>[]
+          }
+          delete: {
+            args: Prisma.ContentReportDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          update: {
+            args: Prisma.ContentReportUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          deleteMany: {
+            args: Prisma.ContentReportDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ContentReportUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ContentReportUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>[]
+          }
+          upsert: {
+            args: Prisma.ContentReportUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ContentReportPayload>
+          }
+          aggregate: {
+            args: Prisma.ContentReportAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateContentReport>
+          }
+          groupBy: {
+            args: Prisma.ContentReportGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ContentReportGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ContentReportCountArgs<ExtArgs>
+            result: $Utils.Optional<ContentReportCountAggregateOutputType> | number
+          }
+        }
+      }
       MediaRestriction: {
         payload: Prisma.$MediaRestrictionPayload<ExtArgs>
         fields: Prisma.MediaRestrictionFieldRefs
@@ -4041,6 +4265,8 @@ export namespace Prisma {
     issueReport?: IssueReportOmit
     issueReportImage?: IssueReportImageOmit
     communityComment?: CommunityCommentOmit
+    commentEditHistory?: CommentEditHistoryOmit
+    contentReport?: ContentReportOmit
     mediaRestriction?: MediaRestrictionOmit
     userDevice?: UserDeviceOmit
     bannedDevice?: BannedDeviceOmit
@@ -4155,6 +4381,9 @@ export namespace Prisma {
     issueReports: number
     issuesResolved: number
     communityComments: number
+    commentEdits: number
+    contentReportsFiled: number
+    contentReportsReviewed: number
     mediaRestrictions: number
     restrictionsCreated: number
     restrictionsRevoked: number
@@ -4194,6 +4423,9 @@ export namespace Prisma {
     issueReports?: boolean | UserCountOutputTypeCountIssueReportsArgs
     issuesResolved?: boolean | UserCountOutputTypeCountIssuesResolvedArgs
     communityComments?: boolean | UserCountOutputTypeCountCommunityCommentsArgs
+    commentEdits?: boolean | UserCountOutputTypeCountCommentEditsArgs
+    contentReportsFiled?: boolean | UserCountOutputTypeCountContentReportsFiledArgs
+    contentReportsReviewed?: boolean | UserCountOutputTypeCountContentReportsReviewedArgs
     mediaRestrictions?: boolean | UserCountOutputTypeCountMediaRestrictionsArgs
     restrictionsCreated?: boolean | UserCountOutputTypeCountRestrictionsCreatedArgs
     restrictionsRevoked?: boolean | UserCountOutputTypeCountRestrictionsRevokedArgs
@@ -4421,6 +4653,27 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountCommunityCommentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CommunityCommentWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountCommentEditsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentEditHistoryWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountContentReportsFiledArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContentReportWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountContentReportsReviewedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContentReportWhereInput
   }
 
   /**
@@ -4787,6 +5040,7 @@ export namespace Prisma {
     bookmarks: number
     forkRecords: number
     comments: number
+    reports: number
   }
 
   export type CommunityPostCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4794,6 +5048,7 @@ export namespace Prisma {
     bookmarks?: boolean | CommunityPostCountOutputTypeCountBookmarksArgs
     forkRecords?: boolean | CommunityPostCountOutputTypeCountForkRecordsArgs
     comments?: boolean | CommunityPostCountOutputTypeCountCommentsArgs
+    reports?: boolean | CommunityPostCountOutputTypeCountReportsArgs
   }
 
   // Custom InputTypes
@@ -4833,6 +5088,13 @@ export namespace Prisma {
    */
   export type CommunityPostCountOutputTypeCountCommentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CommunityCommentWhereInput
+  }
+
+  /**
+   * CommunityPostCountOutputType without action
+   */
+  export type CommunityPostCountOutputTypeCountReportsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContentReportWhereInput
   }
 
 
@@ -4904,6 +5166,55 @@ export namespace Prisma {
    */
   export type IssueReportCountOutputTypeCountCommentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: CommunityCommentWhereInput
+  }
+
+
+  /**
+   * Count Type CommunityCommentCountOutputType
+   */
+
+  export type CommunityCommentCountOutputType = {
+    replies: number
+    editHistory: number
+    reports: number
+  }
+
+  export type CommunityCommentCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    replies?: boolean | CommunityCommentCountOutputTypeCountRepliesArgs
+    editHistory?: boolean | CommunityCommentCountOutputTypeCountEditHistoryArgs
+    reports?: boolean | CommunityCommentCountOutputTypeCountReportsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * CommunityCommentCountOutputType without action
+   */
+  export type CommunityCommentCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommunityCommentCountOutputType
+     */
+    select?: CommunityCommentCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * CommunityCommentCountOutputType without action
+   */
+  export type CommunityCommentCountOutputTypeCountRepliesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommunityCommentWhereInput
+  }
+
+  /**
+   * CommunityCommentCountOutputType without action
+   */
+  export type CommunityCommentCountOutputTypeCountEditHistoryArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentEditHistoryWhereInput
+  }
+
+  /**
+   * CommunityCommentCountOutputType without action
+   */
+  export type CommunityCommentCountOutputTypeCountReportsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContentReportWhereInput
   }
 
 
@@ -5275,6 +5586,9 @@ export namespace Prisma {
     issueReports?: boolean | User$issueReportsArgs<ExtArgs>
     issuesResolved?: boolean | User$issuesResolvedArgs<ExtArgs>
     communityComments?: boolean | User$communityCommentsArgs<ExtArgs>
+    commentEdits?: boolean | User$commentEditsArgs<ExtArgs>
+    contentReportsFiled?: boolean | User$contentReportsFiledArgs<ExtArgs>
+    contentReportsReviewed?: boolean | User$contentReportsReviewedArgs<ExtArgs>
     mediaRestrictions?: boolean | User$mediaRestrictionsArgs<ExtArgs>
     restrictionsCreated?: boolean | User$restrictionsCreatedArgs<ExtArgs>
     restrictionsRevoked?: boolean | User$restrictionsRevokedArgs<ExtArgs>
@@ -5388,6 +5702,9 @@ export namespace Prisma {
     issueReports?: boolean | User$issueReportsArgs<ExtArgs>
     issuesResolved?: boolean | User$issuesResolvedArgs<ExtArgs>
     communityComments?: boolean | User$communityCommentsArgs<ExtArgs>
+    commentEdits?: boolean | User$commentEditsArgs<ExtArgs>
+    contentReportsFiled?: boolean | User$contentReportsFiledArgs<ExtArgs>
+    contentReportsReviewed?: boolean | User$contentReportsReviewedArgs<ExtArgs>
     mediaRestrictions?: boolean | User$mediaRestrictionsArgs<ExtArgs>
     restrictionsCreated?: boolean | User$restrictionsCreatedArgs<ExtArgs>
     restrictionsRevoked?: boolean | User$restrictionsRevokedArgs<ExtArgs>
@@ -5432,6 +5749,9 @@ export namespace Prisma {
       issueReports: Prisma.$IssueReportPayload<ExtArgs>[]
       issuesResolved: Prisma.$IssueReportPayload<ExtArgs>[]
       communityComments: Prisma.$CommunityCommentPayload<ExtArgs>[]
+      commentEdits: Prisma.$CommentEditHistoryPayload<ExtArgs>[]
+      contentReportsFiled: Prisma.$ContentReportPayload<ExtArgs>[]
+      contentReportsReviewed: Prisma.$ContentReportPayload<ExtArgs>[]
       mediaRestrictions: Prisma.$MediaRestrictionPayload<ExtArgs>[]
       restrictionsCreated: Prisma.$MediaRestrictionPayload<ExtArgs>[]
       restrictionsRevoked: Prisma.$MediaRestrictionPayload<ExtArgs>[]
@@ -5885,6 +6205,9 @@ export namespace Prisma {
     issueReports<T extends User$issueReportsArgs<ExtArgs> = {}>(args?: Subset<T, User$issueReportsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$IssueReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     issuesResolved<T extends User$issuesResolvedArgs<ExtArgs> = {}>(args?: Subset<T, User$issuesResolvedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$IssueReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     communityComments<T extends User$communityCommentsArgs<ExtArgs> = {}>(args?: Subset<T, User$communityCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    commentEdits<T extends User$commentEditsArgs<ExtArgs> = {}>(args?: Subset<T, User$commentEditsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    contentReportsFiled<T extends User$contentReportsFiledArgs<ExtArgs> = {}>(args?: Subset<T, User$contentReportsFiledArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    contentReportsReviewed<T extends User$contentReportsReviewedArgs<ExtArgs> = {}>(args?: Subset<T, User$contentReportsReviewedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     mediaRestrictions<T extends User$mediaRestrictionsArgs<ExtArgs> = {}>(args?: Subset<T, User$mediaRestrictionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaRestrictionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     restrictionsCreated<T extends User$restrictionsCreatedArgs<ExtArgs> = {}>(args?: Subset<T, User$restrictionsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaRestrictionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     restrictionsRevoked<T extends User$restrictionsRevokedArgs<ExtArgs> = {}>(args?: Subset<T, User$restrictionsRevokedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MediaRestrictionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -7051,6 +7374,78 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CommunityCommentScalarFieldEnum | CommunityCommentScalarFieldEnum[]
+  }
+
+  /**
+   * User.commentEdits
+   */
+  export type User$commentEditsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    where?: CommentEditHistoryWhereInput
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    cursor?: CommentEditHistoryWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CommentEditHistoryScalarFieldEnum | CommentEditHistoryScalarFieldEnum[]
+  }
+
+  /**
+   * User.contentReportsFiled
+   */
+  export type User$contentReportsFiledArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    where?: ContentReportWhereInput
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    cursor?: ContentReportWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
+  }
+
+  /**
+   * User.contentReportsReviewed
+   */
+  export type User$contentReportsReviewedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    where?: ContentReportWhereInput
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    cursor?: ContentReportWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
   }
 
   /**
@@ -28897,6 +29292,7 @@ export namespace Prisma {
     bookmarks?: boolean | CommunityPost$bookmarksArgs<ExtArgs>
     forkRecords?: boolean | CommunityPost$forkRecordsArgs<ExtArgs>
     comments?: boolean | CommunityPost$commentsArgs<ExtArgs>
+    reports?: boolean | CommunityPost$reportsArgs<ExtArgs>
     _count?: boolean | CommunityPostCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["communityPost"]>
 
@@ -28984,6 +29380,7 @@ export namespace Prisma {
     bookmarks?: boolean | CommunityPost$bookmarksArgs<ExtArgs>
     forkRecords?: boolean | CommunityPost$forkRecordsArgs<ExtArgs>
     comments?: boolean | CommunityPost$commentsArgs<ExtArgs>
+    reports?: boolean | CommunityPost$reportsArgs<ExtArgs>
     _count?: boolean | CommunityPostCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CommunityPostIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -29007,6 +29404,7 @@ export namespace Prisma {
       bookmarks: Prisma.$BookmarkPayload<ExtArgs>[]
       forkRecords: Prisma.$ForkRecordPayload<ExtArgs>[]
       comments: Prisma.$CommunityCommentPayload<ExtArgs>[]
+      reports: Prisma.$ContentReportPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -29430,6 +29828,7 @@ export namespace Prisma {
     bookmarks<T extends CommunityPost$bookmarksArgs<ExtArgs> = {}>(args?: Subset<T, CommunityPost$bookmarksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BookmarkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     forkRecords<T extends CommunityPost$forkRecordsArgs<ExtArgs> = {}>(args?: Subset<T, CommunityPost$forkRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ForkRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     comments<T extends CommunityPost$commentsArgs<ExtArgs> = {}>(args?: Subset<T, CommunityPost$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reports<T extends CommunityPost$reportsArgs<ExtArgs> = {}>(args?: Subset<T, CommunityPost$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -30011,6 +30410,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: CommunityCommentScalarFieldEnum | CommunityCommentScalarFieldEnum[]
+  }
+
+  /**
+   * CommunityPost.reports
+   */
+  export type CommunityPost$reportsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    where?: ContentReportWhereInput
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    cursor?: ContentReportWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
   }
 
   /**
@@ -41569,7 +41992,10 @@ export namespace Prisma {
     authorId: string | null
     postId: string | null
     issueId: string | null
+    parentId: string | null
     body: string | null
+    isEdited: boolean | null
+    editedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -41579,7 +42005,10 @@ export namespace Prisma {
     authorId: string | null
     postId: string | null
     issueId: string | null
+    parentId: string | null
     body: string | null
+    isEdited: boolean | null
+    editedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -41589,7 +42018,10 @@ export namespace Prisma {
     authorId: number
     postId: number
     issueId: number
+    parentId: number
     body: number
+    isEdited: number
+    editedAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -41601,7 +42033,10 @@ export namespace Prisma {
     authorId?: true
     postId?: true
     issueId?: true
+    parentId?: true
     body?: true
+    isEdited?: true
+    editedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -41611,7 +42046,10 @@ export namespace Prisma {
     authorId?: true
     postId?: true
     issueId?: true
+    parentId?: true
     body?: true
+    isEdited?: true
+    editedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -41621,7 +42059,10 @@ export namespace Prisma {
     authorId?: true
     postId?: true
     issueId?: true
+    parentId?: true
     body?: true
+    isEdited?: true
+    editedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -41704,7 +42145,10 @@ export namespace Prisma {
     authorId: string
     postId: string | null
     issueId: string | null
+    parentId: string | null
     body: string
+    isEdited: boolean
+    editedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: CommunityCommentCountAggregateOutputType | null
@@ -41731,12 +42175,20 @@ export namespace Prisma {
     authorId?: boolean
     postId?: boolean
     issueId?: boolean
+    parentId?: boolean
     body?: boolean
+    isEdited?: boolean
+    editedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
+    replies?: boolean | CommunityComment$repliesArgs<ExtArgs>
+    editHistory?: boolean | CommunityComment$editHistoryArgs<ExtArgs>
+    reports?: boolean | CommunityComment$reportsArgs<ExtArgs>
+    _count?: boolean | CommunityCommentCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["communityComment"]>
 
   export type CommunityCommentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -41744,12 +42196,16 @@ export namespace Prisma {
     authorId?: boolean
     postId?: boolean
     issueId?: boolean
+    parentId?: boolean
     body?: boolean
+    isEdited?: boolean
+    editedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
   }, ExtArgs["result"]["communityComment"]>
 
   export type CommunityCommentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -41757,12 +42213,16 @@ export namespace Prisma {
     authorId?: boolean
     postId?: boolean
     issueId?: boolean
+    parentId?: boolean
     body?: boolean
+    isEdited?: boolean
+    editedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
   }, ExtArgs["result"]["communityComment"]>
 
   export type CommunityCommentSelectScalar = {
@@ -41770,26 +42230,36 @@ export namespace Prisma {
     authorId?: boolean
     postId?: boolean
     issueId?: boolean
+    parentId?: boolean
     body?: boolean
+    isEdited?: boolean
+    editedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type CommunityCommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "postId" | "issueId" | "body" | "createdAt" | "updatedAt", ExtArgs["result"]["communityComment"]>
+  export type CommunityCommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "postId" | "issueId" | "parentId" | "body" | "isEdited" | "editedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["communityComment"]>
   export type CommunityCommentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
+    replies?: boolean | CommunityComment$repliesArgs<ExtArgs>
+    editHistory?: boolean | CommunityComment$editHistoryArgs<ExtArgs>
+    reports?: boolean | CommunityComment$reportsArgs<ExtArgs>
+    _count?: boolean | CommunityCommentCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type CommunityCommentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
   }
   export type CommunityCommentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     author?: boolean | UserDefaultArgs<ExtArgs>
     post?: boolean | CommunityComment$postArgs<ExtArgs>
     issue?: boolean | CommunityComment$issueArgs<ExtArgs>
+    parent?: boolean | CommunityComment$parentArgs<ExtArgs>
   }
 
   export type $CommunityCommentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -41798,13 +42268,20 @@ export namespace Prisma {
       author: Prisma.$UserPayload<ExtArgs>
       post: Prisma.$CommunityPostPayload<ExtArgs> | null
       issue: Prisma.$IssueReportPayload<ExtArgs> | null
+      parent: Prisma.$CommunityCommentPayload<ExtArgs> | null
+      replies: Prisma.$CommunityCommentPayload<ExtArgs>[]
+      editHistory: Prisma.$CommentEditHistoryPayload<ExtArgs>[]
+      reports: Prisma.$ContentReportPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       authorId: string
       postId: string | null
       issueId: string | null
+      parentId: string | null
       body: string
+      isEdited: boolean
+      editedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["communityComment"]>
@@ -42204,6 +42681,10 @@ export namespace Prisma {
     author<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     post<T extends CommunityComment$postArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$postArgs<ExtArgs>>): Prisma__CommunityPostClient<$Result.GetResult<Prisma.$CommunityPostPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     issue<T extends CommunityComment$issueArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$issueArgs<ExtArgs>>): Prisma__IssueReportClient<$Result.GetResult<Prisma.$IssueReportPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    parent<T extends CommunityComment$parentArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$parentArgs<ExtArgs>>): Prisma__CommunityCommentClient<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    replies<T extends CommunityComment$repliesArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$repliesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    editHistory<T extends CommunityComment$editHistoryArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$editHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reports<T extends CommunityComment$reportsArgs<ExtArgs> = {}>(args?: Subset<T, CommunityComment$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -42237,7 +42718,10 @@ export namespace Prisma {
     readonly authorId: FieldRef<"CommunityComment", 'String'>
     readonly postId: FieldRef<"CommunityComment", 'String'>
     readonly issueId: FieldRef<"CommunityComment", 'String'>
+    readonly parentId: FieldRef<"CommunityComment", 'String'>
     readonly body: FieldRef<"CommunityComment", 'String'>
+    readonly isEdited: FieldRef<"CommunityComment", 'Boolean'>
+    readonly editedAt: FieldRef<"CommunityComment", 'DateTime'>
     readonly createdAt: FieldRef<"CommunityComment", 'DateTime'>
     readonly updatedAt: FieldRef<"CommunityComment", 'DateTime'>
   }
@@ -42679,6 +43163,97 @@ export namespace Prisma {
   }
 
   /**
+   * CommunityComment.parent
+   */
+  export type CommunityComment$parentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommunityComment
+     */
+    select?: CommunityCommentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommunityComment
+     */
+    omit?: CommunityCommentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommunityCommentInclude<ExtArgs> | null
+    where?: CommunityCommentWhereInput
+  }
+
+  /**
+   * CommunityComment.replies
+   */
+  export type CommunityComment$repliesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommunityComment
+     */
+    select?: CommunityCommentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommunityComment
+     */
+    omit?: CommunityCommentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommunityCommentInclude<ExtArgs> | null
+    where?: CommunityCommentWhereInput
+    orderBy?: CommunityCommentOrderByWithRelationInput | CommunityCommentOrderByWithRelationInput[]
+    cursor?: CommunityCommentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CommunityCommentScalarFieldEnum | CommunityCommentScalarFieldEnum[]
+  }
+
+  /**
+   * CommunityComment.editHistory
+   */
+  export type CommunityComment$editHistoryArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    where?: CommentEditHistoryWhereInput
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    cursor?: CommentEditHistoryWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: CommentEditHistoryScalarFieldEnum | CommentEditHistoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommunityComment.reports
+   */
+  export type CommunityComment$reportsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    where?: ContentReportWhereInput
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    cursor?: ContentReportWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
+  }
+
+  /**
    * CommunityComment without action
    */
   export type CommunityCommentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -42694,6 +43269,2325 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: CommunityCommentInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model CommentEditHistory
+   */
+
+  export type AggregateCommentEditHistory = {
+    _count: CommentEditHistoryCountAggregateOutputType | null
+    _min: CommentEditHistoryMinAggregateOutputType | null
+    _max: CommentEditHistoryMaxAggregateOutputType | null
+  }
+
+  export type CommentEditHistoryMinAggregateOutputType = {
+    id: string | null
+    commentId: string | null
+    editorId: string | null
+    previousBody: string | null
+    editedAt: Date | null
+  }
+
+  export type CommentEditHistoryMaxAggregateOutputType = {
+    id: string | null
+    commentId: string | null
+    editorId: string | null
+    previousBody: string | null
+    editedAt: Date | null
+  }
+
+  export type CommentEditHistoryCountAggregateOutputType = {
+    id: number
+    commentId: number
+    editorId: number
+    previousBody: number
+    editedAt: number
+    _all: number
+  }
+
+
+  export type CommentEditHistoryMinAggregateInputType = {
+    id?: true
+    commentId?: true
+    editorId?: true
+    previousBody?: true
+    editedAt?: true
+  }
+
+  export type CommentEditHistoryMaxAggregateInputType = {
+    id?: true
+    commentId?: true
+    editorId?: true
+    previousBody?: true
+    editedAt?: true
+  }
+
+  export type CommentEditHistoryCountAggregateInputType = {
+    id?: true
+    commentId?: true
+    editorId?: true
+    previousBody?: true
+    editedAt?: true
+    _all?: true
+  }
+
+  export type CommentEditHistoryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentEditHistory to aggregate.
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentEditHistories to fetch.
+     */
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: CommentEditHistoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentEditHistories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentEditHistories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned CommentEditHistories
+    **/
+    _count?: true | CommentEditHistoryCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: CommentEditHistoryMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: CommentEditHistoryMaxAggregateInputType
+  }
+
+  export type GetCommentEditHistoryAggregateType<T extends CommentEditHistoryAggregateArgs> = {
+        [P in keyof T & keyof AggregateCommentEditHistory]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateCommentEditHistory[P]>
+      : GetScalarType<T[P], AggregateCommentEditHistory[P]>
+  }
+
+
+
+
+  export type CommentEditHistoryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: CommentEditHistoryWhereInput
+    orderBy?: CommentEditHistoryOrderByWithAggregationInput | CommentEditHistoryOrderByWithAggregationInput[]
+    by: CommentEditHistoryScalarFieldEnum[] | CommentEditHistoryScalarFieldEnum
+    having?: CommentEditHistoryScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: CommentEditHistoryCountAggregateInputType | true
+    _min?: CommentEditHistoryMinAggregateInputType
+    _max?: CommentEditHistoryMaxAggregateInputType
+  }
+
+  export type CommentEditHistoryGroupByOutputType = {
+    id: string
+    commentId: string
+    editorId: string
+    previousBody: string
+    editedAt: Date
+    _count: CommentEditHistoryCountAggregateOutputType | null
+    _min: CommentEditHistoryMinAggregateOutputType | null
+    _max: CommentEditHistoryMaxAggregateOutputType | null
+  }
+
+  type GetCommentEditHistoryGroupByPayload<T extends CommentEditHistoryGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<CommentEditHistoryGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof CommentEditHistoryGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], CommentEditHistoryGroupByOutputType[P]>
+            : GetScalarType<T[P], CommentEditHistoryGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type CommentEditHistorySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    commentId?: boolean
+    editorId?: boolean
+    previousBody?: boolean
+    editedAt?: boolean
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentEditHistory"]>
+
+  export type CommentEditHistorySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    commentId?: boolean
+    editorId?: boolean
+    previousBody?: boolean
+    editedAt?: boolean
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentEditHistory"]>
+
+  export type CommentEditHistorySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    commentId?: boolean
+    editorId?: boolean
+    previousBody?: boolean
+    editedAt?: boolean
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["commentEditHistory"]>
+
+  export type CommentEditHistorySelectScalar = {
+    id?: boolean
+    commentId?: boolean
+    editorId?: boolean
+    previousBody?: boolean
+    editedAt?: boolean
+  }
+
+  export type CommentEditHistoryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "commentId" | "editorId" | "previousBody" | "editedAt", ExtArgs["result"]["commentEditHistory"]>
+  export type CommentEditHistoryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type CommentEditHistoryIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type CommentEditHistoryIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    comment?: boolean | CommunityCommentDefaultArgs<ExtArgs>
+    editor?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $CommentEditHistoryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "CommentEditHistory"
+    objects: {
+      comment: Prisma.$CommunityCommentPayload<ExtArgs>
+      editor: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      commentId: string
+      editorId: string
+      previousBody: string
+      editedAt: Date
+    }, ExtArgs["result"]["commentEditHistory"]>
+    composites: {}
+  }
+
+  type CommentEditHistoryGetPayload<S extends boolean | null | undefined | CommentEditHistoryDefaultArgs> = $Result.GetResult<Prisma.$CommentEditHistoryPayload, S>
+
+  type CommentEditHistoryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<CommentEditHistoryFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: CommentEditHistoryCountAggregateInputType | true
+    }
+
+  export interface CommentEditHistoryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['CommentEditHistory'], meta: { name: 'CommentEditHistory' } }
+    /**
+     * Find zero or one CommentEditHistory that matches the filter.
+     * @param {CommentEditHistoryFindUniqueArgs} args - Arguments to find a CommentEditHistory
+     * @example
+     * // Get one CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends CommentEditHistoryFindUniqueArgs>(args: SelectSubset<T, CommentEditHistoryFindUniqueArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one CommentEditHistory that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {CommentEditHistoryFindUniqueOrThrowArgs} args - Arguments to find a CommentEditHistory
+     * @example
+     * // Get one CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends CommentEditHistoryFindUniqueOrThrowArgs>(args: SelectSubset<T, CommentEditHistoryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentEditHistory that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryFindFirstArgs} args - Arguments to find a CommentEditHistory
+     * @example
+     * // Get one CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends CommentEditHistoryFindFirstArgs>(args?: SelectSubset<T, CommentEditHistoryFindFirstArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first CommentEditHistory that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryFindFirstOrThrowArgs} args - Arguments to find a CommentEditHistory
+     * @example
+     * // Get one CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends CommentEditHistoryFindFirstOrThrowArgs>(args?: SelectSubset<T, CommentEditHistoryFindFirstOrThrowArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more CommentEditHistories that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all CommentEditHistories
+     * const commentEditHistories = await prisma.commentEditHistory.findMany()
+     * 
+     * // Get first 10 CommentEditHistories
+     * const commentEditHistories = await prisma.commentEditHistory.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const commentEditHistoryWithIdOnly = await prisma.commentEditHistory.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends CommentEditHistoryFindManyArgs>(args?: SelectSubset<T, CommentEditHistoryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a CommentEditHistory.
+     * @param {CommentEditHistoryCreateArgs} args - Arguments to create a CommentEditHistory.
+     * @example
+     * // Create one CommentEditHistory
+     * const CommentEditHistory = await prisma.commentEditHistory.create({
+     *   data: {
+     *     // ... data to create a CommentEditHistory
+     *   }
+     * })
+     * 
+     */
+    create<T extends CommentEditHistoryCreateArgs>(args: SelectSubset<T, CommentEditHistoryCreateArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many CommentEditHistories.
+     * @param {CommentEditHistoryCreateManyArgs} args - Arguments to create many CommentEditHistories.
+     * @example
+     * // Create many CommentEditHistories
+     * const commentEditHistory = await prisma.commentEditHistory.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends CommentEditHistoryCreateManyArgs>(args?: SelectSubset<T, CommentEditHistoryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many CommentEditHistories and returns the data saved in the database.
+     * @param {CommentEditHistoryCreateManyAndReturnArgs} args - Arguments to create many CommentEditHistories.
+     * @example
+     * // Create many CommentEditHistories
+     * const commentEditHistory = await prisma.commentEditHistory.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many CommentEditHistories and only return the `id`
+     * const commentEditHistoryWithIdOnly = await prisma.commentEditHistory.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends CommentEditHistoryCreateManyAndReturnArgs>(args?: SelectSubset<T, CommentEditHistoryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a CommentEditHistory.
+     * @param {CommentEditHistoryDeleteArgs} args - Arguments to delete one CommentEditHistory.
+     * @example
+     * // Delete one CommentEditHistory
+     * const CommentEditHistory = await prisma.commentEditHistory.delete({
+     *   where: {
+     *     // ... filter to delete one CommentEditHistory
+     *   }
+     * })
+     * 
+     */
+    delete<T extends CommentEditHistoryDeleteArgs>(args: SelectSubset<T, CommentEditHistoryDeleteArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one CommentEditHistory.
+     * @param {CommentEditHistoryUpdateArgs} args - Arguments to update one CommentEditHistory.
+     * @example
+     * // Update one CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends CommentEditHistoryUpdateArgs>(args: SelectSubset<T, CommentEditHistoryUpdateArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more CommentEditHistories.
+     * @param {CommentEditHistoryDeleteManyArgs} args - Arguments to filter CommentEditHistories to delete.
+     * @example
+     * // Delete a few CommentEditHistories
+     * const { count } = await prisma.commentEditHistory.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends CommentEditHistoryDeleteManyArgs>(args?: SelectSubset<T, CommentEditHistoryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentEditHistories.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many CommentEditHistories
+     * const commentEditHistory = await prisma.commentEditHistory.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends CommentEditHistoryUpdateManyArgs>(args: SelectSubset<T, CommentEditHistoryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more CommentEditHistories and returns the data updated in the database.
+     * @param {CommentEditHistoryUpdateManyAndReturnArgs} args - Arguments to update many CommentEditHistories.
+     * @example
+     * // Update many CommentEditHistories
+     * const commentEditHistory = await prisma.commentEditHistory.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more CommentEditHistories and only return the `id`
+     * const commentEditHistoryWithIdOnly = await prisma.commentEditHistory.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends CommentEditHistoryUpdateManyAndReturnArgs>(args: SelectSubset<T, CommentEditHistoryUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one CommentEditHistory.
+     * @param {CommentEditHistoryUpsertArgs} args - Arguments to update or create a CommentEditHistory.
+     * @example
+     * // Update or create a CommentEditHistory
+     * const commentEditHistory = await prisma.commentEditHistory.upsert({
+     *   create: {
+     *     // ... data to create a CommentEditHistory
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the CommentEditHistory we want to update
+     *   }
+     * })
+     */
+    upsert<T extends CommentEditHistoryUpsertArgs>(args: SelectSubset<T, CommentEditHistoryUpsertArgs<ExtArgs>>): Prisma__CommentEditHistoryClient<$Result.GetResult<Prisma.$CommentEditHistoryPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of CommentEditHistories.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryCountArgs} args - Arguments to filter CommentEditHistories to count.
+     * @example
+     * // Count the number of CommentEditHistories
+     * const count = await prisma.commentEditHistory.count({
+     *   where: {
+     *     // ... the filter for the CommentEditHistories we want to count
+     *   }
+     * })
+    **/
+    count<T extends CommentEditHistoryCountArgs>(
+      args?: Subset<T, CommentEditHistoryCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], CommentEditHistoryCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a CommentEditHistory.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends CommentEditHistoryAggregateArgs>(args: Subset<T, CommentEditHistoryAggregateArgs>): Prisma.PrismaPromise<GetCommentEditHistoryAggregateType<T>>
+
+    /**
+     * Group by CommentEditHistory.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {CommentEditHistoryGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends CommentEditHistoryGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: CommentEditHistoryGroupByArgs['orderBy'] }
+        : { orderBy?: CommentEditHistoryGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, CommentEditHistoryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetCommentEditHistoryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the CommentEditHistory model
+   */
+  readonly fields: CommentEditHistoryFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for CommentEditHistory.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__CommentEditHistoryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    comment<T extends CommunityCommentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CommunityCommentDefaultArgs<ExtArgs>>): Prisma__CommunityCommentClient<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    editor<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the CommentEditHistory model
+   */
+  interface CommentEditHistoryFieldRefs {
+    readonly id: FieldRef<"CommentEditHistory", 'String'>
+    readonly commentId: FieldRef<"CommentEditHistory", 'String'>
+    readonly editorId: FieldRef<"CommentEditHistory", 'String'>
+    readonly previousBody: FieldRef<"CommentEditHistory", 'String'>
+    readonly editedAt: FieldRef<"CommentEditHistory", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * CommentEditHistory findUnique
+   */
+  export type CommentEditHistoryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentEditHistory to fetch.
+     */
+    where: CommentEditHistoryWhereUniqueInput
+  }
+
+  /**
+   * CommentEditHistory findUniqueOrThrow
+   */
+  export type CommentEditHistoryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentEditHistory to fetch.
+     */
+    where: CommentEditHistoryWhereUniqueInput
+  }
+
+  /**
+   * CommentEditHistory findFirst
+   */
+  export type CommentEditHistoryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentEditHistory to fetch.
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentEditHistories to fetch.
+     */
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentEditHistories.
+     */
+    cursor?: CommentEditHistoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentEditHistories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentEditHistories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentEditHistories.
+     */
+    distinct?: CommentEditHistoryScalarFieldEnum | CommentEditHistoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentEditHistory findFirstOrThrow
+   */
+  export type CommentEditHistoryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentEditHistory to fetch.
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentEditHistories to fetch.
+     */
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for CommentEditHistories.
+     */
+    cursor?: CommentEditHistoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentEditHistories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentEditHistories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentEditHistories.
+     */
+    distinct?: CommentEditHistoryScalarFieldEnum | CommentEditHistoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentEditHistory findMany
+   */
+  export type CommentEditHistoryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter, which CommentEditHistories to fetch.
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of CommentEditHistories to fetch.
+     */
+    orderBy?: CommentEditHistoryOrderByWithRelationInput | CommentEditHistoryOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing CommentEditHistories.
+     */
+    cursor?: CommentEditHistoryWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` CommentEditHistories from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` CommentEditHistories.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of CommentEditHistories.
+     */
+    distinct?: CommentEditHistoryScalarFieldEnum | CommentEditHistoryScalarFieldEnum[]
+  }
+
+  /**
+   * CommentEditHistory create
+   */
+  export type CommentEditHistoryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * The data needed to create a CommentEditHistory.
+     */
+    data: XOR<CommentEditHistoryCreateInput, CommentEditHistoryUncheckedCreateInput>
+  }
+
+  /**
+   * CommentEditHistory createMany
+   */
+  export type CommentEditHistoryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many CommentEditHistories.
+     */
+    data: CommentEditHistoryCreateManyInput | CommentEditHistoryCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * CommentEditHistory createManyAndReturn
+   */
+  export type CommentEditHistoryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * The data used to create many CommentEditHistories.
+     */
+    data: CommentEditHistoryCreateManyInput | CommentEditHistoryCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentEditHistory update
+   */
+  export type CommentEditHistoryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * The data needed to update a CommentEditHistory.
+     */
+    data: XOR<CommentEditHistoryUpdateInput, CommentEditHistoryUncheckedUpdateInput>
+    /**
+     * Choose, which CommentEditHistory to update.
+     */
+    where: CommentEditHistoryWhereUniqueInput
+  }
+
+  /**
+   * CommentEditHistory updateMany
+   */
+  export type CommentEditHistoryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update CommentEditHistories.
+     */
+    data: XOR<CommentEditHistoryUpdateManyMutationInput, CommentEditHistoryUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentEditHistories to update
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * Limit how many CommentEditHistories to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentEditHistory updateManyAndReturn
+   */
+  export type CommentEditHistoryUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * The data used to update CommentEditHistories.
+     */
+    data: XOR<CommentEditHistoryUpdateManyMutationInput, CommentEditHistoryUncheckedUpdateManyInput>
+    /**
+     * Filter which CommentEditHistories to update
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * Limit how many CommentEditHistories to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * CommentEditHistory upsert
+   */
+  export type CommentEditHistoryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * The filter to search for the CommentEditHistory to update in case it exists.
+     */
+    where: CommentEditHistoryWhereUniqueInput
+    /**
+     * In case the CommentEditHistory found by the `where` argument doesn't exist, create a new CommentEditHistory with this data.
+     */
+    create: XOR<CommentEditHistoryCreateInput, CommentEditHistoryUncheckedCreateInput>
+    /**
+     * In case the CommentEditHistory was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<CommentEditHistoryUpdateInput, CommentEditHistoryUncheckedUpdateInput>
+  }
+
+  /**
+   * CommentEditHistory delete
+   */
+  export type CommentEditHistoryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+    /**
+     * Filter which CommentEditHistory to delete.
+     */
+    where: CommentEditHistoryWhereUniqueInput
+  }
+
+  /**
+   * CommentEditHistory deleteMany
+   */
+  export type CommentEditHistoryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which CommentEditHistories to delete
+     */
+    where?: CommentEditHistoryWhereInput
+    /**
+     * Limit how many CommentEditHistories to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * CommentEditHistory without action
+   */
+  export type CommentEditHistoryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommentEditHistory
+     */
+    select?: CommentEditHistorySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommentEditHistory
+     */
+    omit?: CommentEditHistoryOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommentEditHistoryInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ContentReport
+   */
+
+  export type AggregateContentReport = {
+    _count: ContentReportCountAggregateOutputType | null
+    _min: ContentReportMinAggregateOutputType | null
+    _max: ContentReportMaxAggregateOutputType | null
+  }
+
+  export type ContentReportMinAggregateOutputType = {
+    id: string | null
+    reporterId: string | null
+    targetType: $Enums.ReportTargetType | null
+    commentId: string | null
+    postId: string | null
+    reason: $Enums.ReportReason | null
+    details: string | null
+    status: $Enums.ReportStatus | null
+    reviewedById: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ContentReportMaxAggregateOutputType = {
+    id: string | null
+    reporterId: string | null
+    targetType: $Enums.ReportTargetType | null
+    commentId: string | null
+    postId: string | null
+    reason: $Enums.ReportReason | null
+    details: string | null
+    status: $Enums.ReportStatus | null
+    reviewedById: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ContentReportCountAggregateOutputType = {
+    id: number
+    reporterId: number
+    targetType: number
+    commentId: number
+    postId: number
+    reason: number
+    details: number
+    status: number
+    reviewedById: number
+    reviewedAt: number
+    reviewNote: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ContentReportMinAggregateInputType = {
+    id?: true
+    reporterId?: true
+    targetType?: true
+    commentId?: true
+    postId?: true
+    reason?: true
+    details?: true
+    status?: true
+    reviewedById?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ContentReportMaxAggregateInputType = {
+    id?: true
+    reporterId?: true
+    targetType?: true
+    commentId?: true
+    postId?: true
+    reason?: true
+    details?: true
+    status?: true
+    reviewedById?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ContentReportCountAggregateInputType = {
+    id?: true
+    reporterId?: true
+    targetType?: true
+    commentId?: true
+    postId?: true
+    reason?: true
+    details?: true
+    status?: true
+    reviewedById?: true
+    reviewedAt?: true
+    reviewNote?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ContentReportAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ContentReport to aggregate.
+     */
+    where?: ContentReportWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ContentReports to fetch.
+     */
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ContentReportWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ContentReports from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ContentReports.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ContentReports
+    **/
+    _count?: true | ContentReportCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ContentReportMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ContentReportMaxAggregateInputType
+  }
+
+  export type GetContentReportAggregateType<T extends ContentReportAggregateArgs> = {
+        [P in keyof T & keyof AggregateContentReport]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateContentReport[P]>
+      : GetScalarType<T[P], AggregateContentReport[P]>
+  }
+
+
+
+
+  export type ContentReportGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ContentReportWhereInput
+    orderBy?: ContentReportOrderByWithAggregationInput | ContentReportOrderByWithAggregationInput[]
+    by: ContentReportScalarFieldEnum[] | ContentReportScalarFieldEnum
+    having?: ContentReportScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ContentReportCountAggregateInputType | true
+    _min?: ContentReportMinAggregateInputType
+    _max?: ContentReportMaxAggregateInputType
+  }
+
+  export type ContentReportGroupByOutputType = {
+    id: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId: string | null
+    postId: string | null
+    reason: $Enums.ReportReason
+    details: string | null
+    status: $Enums.ReportStatus
+    reviewedById: string | null
+    reviewedAt: Date | null
+    reviewNote: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: ContentReportCountAggregateOutputType | null
+    _min: ContentReportMinAggregateOutputType | null
+    _max: ContentReportMaxAggregateOutputType | null
+  }
+
+  type GetContentReportGroupByPayload<T extends ContentReportGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ContentReportGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ContentReportGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ContentReportGroupByOutputType[P]>
+            : GetScalarType<T[P], ContentReportGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ContentReportSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    reporterId?: boolean
+    targetType?: boolean
+    commentId?: boolean
+    postId?: boolean
+    reason?: boolean
+    details?: boolean
+    status?: boolean
+    reviewedById?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }, ExtArgs["result"]["contentReport"]>
+
+  export type ContentReportSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    reporterId?: boolean
+    targetType?: boolean
+    commentId?: boolean
+    postId?: boolean
+    reason?: boolean
+    details?: boolean
+    status?: boolean
+    reviewedById?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }, ExtArgs["result"]["contentReport"]>
+
+  export type ContentReportSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    reporterId?: boolean
+    targetType?: boolean
+    commentId?: boolean
+    postId?: boolean
+    reason?: boolean
+    details?: boolean
+    status?: boolean
+    reviewedById?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }, ExtArgs["result"]["contentReport"]>
+
+  export type ContentReportSelectScalar = {
+    id?: boolean
+    reporterId?: boolean
+    targetType?: boolean
+    commentId?: boolean
+    postId?: boolean
+    reason?: boolean
+    details?: boolean
+    status?: boolean
+    reviewedById?: boolean
+    reviewedAt?: boolean
+    reviewNote?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ContentReportOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "reporterId" | "targetType" | "commentId" | "postId" | "reason" | "details" | "status" | "reviewedById" | "reviewedAt" | "reviewNote" | "createdAt" | "updatedAt", ExtArgs["result"]["contentReport"]>
+  export type ContentReportInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }
+  export type ContentReportIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }
+  export type ContentReportIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    reporter?: boolean | UserDefaultArgs<ExtArgs>
+    reviewedBy?: boolean | ContentReport$reviewedByArgs<ExtArgs>
+    comment?: boolean | ContentReport$commentArgs<ExtArgs>
+    post?: boolean | ContentReport$postArgs<ExtArgs>
+  }
+
+  export type $ContentReportPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ContentReport"
+    objects: {
+      reporter: Prisma.$UserPayload<ExtArgs>
+      reviewedBy: Prisma.$UserPayload<ExtArgs> | null
+      comment: Prisma.$CommunityCommentPayload<ExtArgs> | null
+      post: Prisma.$CommunityPostPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      reporterId: string
+      targetType: $Enums.ReportTargetType
+      commentId: string | null
+      postId: string | null
+      reason: $Enums.ReportReason
+      details: string | null
+      status: $Enums.ReportStatus
+      reviewedById: string | null
+      reviewedAt: Date | null
+      reviewNote: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["contentReport"]>
+    composites: {}
+  }
+
+  type ContentReportGetPayload<S extends boolean | null | undefined | ContentReportDefaultArgs> = $Result.GetResult<Prisma.$ContentReportPayload, S>
+
+  type ContentReportCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ContentReportFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ContentReportCountAggregateInputType | true
+    }
+
+  export interface ContentReportDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ContentReport'], meta: { name: 'ContentReport' } }
+    /**
+     * Find zero or one ContentReport that matches the filter.
+     * @param {ContentReportFindUniqueArgs} args - Arguments to find a ContentReport
+     * @example
+     * // Get one ContentReport
+     * const contentReport = await prisma.contentReport.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ContentReportFindUniqueArgs>(args: SelectSubset<T, ContentReportFindUniqueArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ContentReport that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ContentReportFindUniqueOrThrowArgs} args - Arguments to find a ContentReport
+     * @example
+     * // Get one ContentReport
+     * const contentReport = await prisma.contentReport.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ContentReportFindUniqueOrThrowArgs>(args: SelectSubset<T, ContentReportFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ContentReport that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportFindFirstArgs} args - Arguments to find a ContentReport
+     * @example
+     * // Get one ContentReport
+     * const contentReport = await prisma.contentReport.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ContentReportFindFirstArgs>(args?: SelectSubset<T, ContentReportFindFirstArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ContentReport that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportFindFirstOrThrowArgs} args - Arguments to find a ContentReport
+     * @example
+     * // Get one ContentReport
+     * const contentReport = await prisma.contentReport.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ContentReportFindFirstOrThrowArgs>(args?: SelectSubset<T, ContentReportFindFirstOrThrowArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ContentReports that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ContentReports
+     * const contentReports = await prisma.contentReport.findMany()
+     * 
+     * // Get first 10 ContentReports
+     * const contentReports = await prisma.contentReport.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const contentReportWithIdOnly = await prisma.contentReport.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ContentReportFindManyArgs>(args?: SelectSubset<T, ContentReportFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ContentReport.
+     * @param {ContentReportCreateArgs} args - Arguments to create a ContentReport.
+     * @example
+     * // Create one ContentReport
+     * const ContentReport = await prisma.contentReport.create({
+     *   data: {
+     *     // ... data to create a ContentReport
+     *   }
+     * })
+     * 
+     */
+    create<T extends ContentReportCreateArgs>(args: SelectSubset<T, ContentReportCreateArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ContentReports.
+     * @param {ContentReportCreateManyArgs} args - Arguments to create many ContentReports.
+     * @example
+     * // Create many ContentReports
+     * const contentReport = await prisma.contentReport.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ContentReportCreateManyArgs>(args?: SelectSubset<T, ContentReportCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ContentReports and returns the data saved in the database.
+     * @param {ContentReportCreateManyAndReturnArgs} args - Arguments to create many ContentReports.
+     * @example
+     * // Create many ContentReports
+     * const contentReport = await prisma.contentReport.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ContentReports and only return the `id`
+     * const contentReportWithIdOnly = await prisma.contentReport.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ContentReportCreateManyAndReturnArgs>(args?: SelectSubset<T, ContentReportCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ContentReport.
+     * @param {ContentReportDeleteArgs} args - Arguments to delete one ContentReport.
+     * @example
+     * // Delete one ContentReport
+     * const ContentReport = await prisma.contentReport.delete({
+     *   where: {
+     *     // ... filter to delete one ContentReport
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ContentReportDeleteArgs>(args: SelectSubset<T, ContentReportDeleteArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ContentReport.
+     * @param {ContentReportUpdateArgs} args - Arguments to update one ContentReport.
+     * @example
+     * // Update one ContentReport
+     * const contentReport = await prisma.contentReport.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ContentReportUpdateArgs>(args: SelectSubset<T, ContentReportUpdateArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ContentReports.
+     * @param {ContentReportDeleteManyArgs} args - Arguments to filter ContentReports to delete.
+     * @example
+     * // Delete a few ContentReports
+     * const { count } = await prisma.contentReport.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ContentReportDeleteManyArgs>(args?: SelectSubset<T, ContentReportDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ContentReports.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ContentReports
+     * const contentReport = await prisma.contentReport.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ContentReportUpdateManyArgs>(args: SelectSubset<T, ContentReportUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ContentReports and returns the data updated in the database.
+     * @param {ContentReportUpdateManyAndReturnArgs} args - Arguments to update many ContentReports.
+     * @example
+     * // Update many ContentReports
+     * const contentReport = await prisma.contentReport.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ContentReports and only return the `id`
+     * const contentReportWithIdOnly = await prisma.contentReport.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ContentReportUpdateManyAndReturnArgs>(args: SelectSubset<T, ContentReportUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ContentReport.
+     * @param {ContentReportUpsertArgs} args - Arguments to update or create a ContentReport.
+     * @example
+     * // Update or create a ContentReport
+     * const contentReport = await prisma.contentReport.upsert({
+     *   create: {
+     *     // ... data to create a ContentReport
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ContentReport we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ContentReportUpsertArgs>(args: SelectSubset<T, ContentReportUpsertArgs<ExtArgs>>): Prisma__ContentReportClient<$Result.GetResult<Prisma.$ContentReportPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ContentReports.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportCountArgs} args - Arguments to filter ContentReports to count.
+     * @example
+     * // Count the number of ContentReports
+     * const count = await prisma.contentReport.count({
+     *   where: {
+     *     // ... the filter for the ContentReports we want to count
+     *   }
+     * })
+    **/
+    count<T extends ContentReportCountArgs>(
+      args?: Subset<T, ContentReportCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ContentReportCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ContentReport.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ContentReportAggregateArgs>(args: Subset<T, ContentReportAggregateArgs>): Prisma.PrismaPromise<GetContentReportAggregateType<T>>
+
+    /**
+     * Group by ContentReport.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ContentReportGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ContentReportGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ContentReportGroupByArgs['orderBy'] }
+        : { orderBy?: ContentReportGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ContentReportGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetContentReportGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ContentReport model
+   */
+  readonly fields: ContentReportFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ContentReport.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ContentReportClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    reporter<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    reviewedBy<T extends ContentReport$reviewedByArgs<ExtArgs> = {}>(args?: Subset<T, ContentReport$reviewedByArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    comment<T extends ContentReport$commentArgs<ExtArgs> = {}>(args?: Subset<T, ContentReport$commentArgs<ExtArgs>>): Prisma__CommunityCommentClient<$Result.GetResult<Prisma.$CommunityCommentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    post<T extends ContentReport$postArgs<ExtArgs> = {}>(args?: Subset<T, ContentReport$postArgs<ExtArgs>>): Prisma__CommunityPostClient<$Result.GetResult<Prisma.$CommunityPostPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ContentReport model
+   */
+  interface ContentReportFieldRefs {
+    readonly id: FieldRef<"ContentReport", 'String'>
+    readonly reporterId: FieldRef<"ContentReport", 'String'>
+    readonly targetType: FieldRef<"ContentReport", 'ReportTargetType'>
+    readonly commentId: FieldRef<"ContentReport", 'String'>
+    readonly postId: FieldRef<"ContentReport", 'String'>
+    readonly reason: FieldRef<"ContentReport", 'ReportReason'>
+    readonly details: FieldRef<"ContentReport", 'String'>
+    readonly status: FieldRef<"ContentReport", 'ReportStatus'>
+    readonly reviewedById: FieldRef<"ContentReport", 'String'>
+    readonly reviewedAt: FieldRef<"ContentReport", 'DateTime'>
+    readonly reviewNote: FieldRef<"ContentReport", 'String'>
+    readonly createdAt: FieldRef<"ContentReport", 'DateTime'>
+    readonly updatedAt: FieldRef<"ContentReport", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ContentReport findUnique
+   */
+  export type ContentReportFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter, which ContentReport to fetch.
+     */
+    where: ContentReportWhereUniqueInput
+  }
+
+  /**
+   * ContentReport findUniqueOrThrow
+   */
+  export type ContentReportFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter, which ContentReport to fetch.
+     */
+    where: ContentReportWhereUniqueInput
+  }
+
+  /**
+   * ContentReport findFirst
+   */
+  export type ContentReportFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter, which ContentReport to fetch.
+     */
+    where?: ContentReportWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ContentReports to fetch.
+     */
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ContentReports.
+     */
+    cursor?: ContentReportWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ContentReports from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ContentReports.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ContentReports.
+     */
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
+  }
+
+  /**
+   * ContentReport findFirstOrThrow
+   */
+  export type ContentReportFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter, which ContentReport to fetch.
+     */
+    where?: ContentReportWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ContentReports to fetch.
+     */
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ContentReports.
+     */
+    cursor?: ContentReportWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ContentReports from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ContentReports.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ContentReports.
+     */
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
+  }
+
+  /**
+   * ContentReport findMany
+   */
+  export type ContentReportFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter, which ContentReports to fetch.
+     */
+    where?: ContentReportWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ContentReports to fetch.
+     */
+    orderBy?: ContentReportOrderByWithRelationInput | ContentReportOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ContentReports.
+     */
+    cursor?: ContentReportWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ContentReports from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ContentReports.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ContentReports.
+     */
+    distinct?: ContentReportScalarFieldEnum | ContentReportScalarFieldEnum[]
+  }
+
+  /**
+   * ContentReport create
+   */
+  export type ContentReportCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ContentReport.
+     */
+    data: XOR<ContentReportCreateInput, ContentReportUncheckedCreateInput>
+  }
+
+  /**
+   * ContentReport createMany
+   */
+  export type ContentReportCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ContentReports.
+     */
+    data: ContentReportCreateManyInput | ContentReportCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ContentReport createManyAndReturn
+   */
+  export type ContentReportCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * The data used to create many ContentReports.
+     */
+    data: ContentReportCreateManyInput | ContentReportCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ContentReport update
+   */
+  export type ContentReportUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ContentReport.
+     */
+    data: XOR<ContentReportUpdateInput, ContentReportUncheckedUpdateInput>
+    /**
+     * Choose, which ContentReport to update.
+     */
+    where: ContentReportWhereUniqueInput
+  }
+
+  /**
+   * ContentReport updateMany
+   */
+  export type ContentReportUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ContentReports.
+     */
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyInput>
+    /**
+     * Filter which ContentReports to update
+     */
+    where?: ContentReportWhereInput
+    /**
+     * Limit how many ContentReports to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ContentReport updateManyAndReturn
+   */
+  export type ContentReportUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * The data used to update ContentReports.
+     */
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyInput>
+    /**
+     * Filter which ContentReports to update
+     */
+    where?: ContentReportWhereInput
+    /**
+     * Limit how many ContentReports to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ContentReport upsert
+   */
+  export type ContentReportUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ContentReport to update in case it exists.
+     */
+    where: ContentReportWhereUniqueInput
+    /**
+     * In case the ContentReport found by the `where` argument doesn't exist, create a new ContentReport with this data.
+     */
+    create: XOR<ContentReportCreateInput, ContentReportUncheckedCreateInput>
+    /**
+     * In case the ContentReport was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ContentReportUpdateInput, ContentReportUncheckedUpdateInput>
+  }
+
+  /**
+   * ContentReport delete
+   */
+  export type ContentReportDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
+    /**
+     * Filter which ContentReport to delete.
+     */
+    where: ContentReportWhereUniqueInput
+  }
+
+  /**
+   * ContentReport deleteMany
+   */
+  export type ContentReportDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ContentReports to delete
+     */
+    where?: ContentReportWhereInput
+    /**
+     * Limit how many ContentReports to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ContentReport.reviewedBy
+   */
+  export type ContentReport$reviewedByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * ContentReport.comment
+   */
+  export type ContentReport$commentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommunityComment
+     */
+    select?: CommunityCommentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommunityComment
+     */
+    omit?: CommunityCommentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommunityCommentInclude<ExtArgs> | null
+    where?: CommunityCommentWhereInput
+  }
+
+  /**
+   * ContentReport.post
+   */
+  export type ContentReport$postArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the CommunityPost
+     */
+    select?: CommunityPostSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the CommunityPost
+     */
+    omit?: CommunityPostOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: CommunityPostInclude<ExtArgs> | null
+    where?: CommunityPostWhereInput
+  }
+
+  /**
+   * ContentReport without action
+   */
+  export type ContentReportDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ContentReport
+     */
+    select?: ContentReportSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ContentReport
+     */
+    omit?: ContentReportOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ContentReportInclude<ExtArgs> | null
   }
 
 
@@ -48172,12 +51066,45 @@ export namespace Prisma {
     authorId: 'authorId',
     postId: 'postId',
     issueId: 'issueId',
+    parentId: 'parentId',
     body: 'body',
+    isEdited: 'isEdited',
+    editedAt: 'editedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
 
   export type CommunityCommentScalarFieldEnum = (typeof CommunityCommentScalarFieldEnum)[keyof typeof CommunityCommentScalarFieldEnum]
+
+
+  export const CommentEditHistoryScalarFieldEnum: {
+    id: 'id',
+    commentId: 'commentId',
+    editorId: 'editorId',
+    previousBody: 'previousBody',
+    editedAt: 'editedAt'
+  };
+
+  export type CommentEditHistoryScalarFieldEnum = (typeof CommentEditHistoryScalarFieldEnum)[keyof typeof CommentEditHistoryScalarFieldEnum]
+
+
+  export const ContentReportScalarFieldEnum: {
+    id: 'id',
+    reporterId: 'reporterId',
+    targetType: 'targetType',
+    commentId: 'commentId',
+    postId: 'postId',
+    reason: 'reason',
+    details: 'details',
+    status: 'status',
+    reviewedById: 'reviewedById',
+    reviewedAt: 'reviewedAt',
+    reviewNote: 'reviewNote',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ContentReportScalarFieldEnum = (typeof ContentReportScalarFieldEnum)[keyof typeof ContentReportScalarFieldEnum]
 
 
   export const MediaRestrictionScalarFieldEnum: {
@@ -48544,6 +51471,48 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'ReportTargetType'
+   */
+  export type EnumReportTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportTargetType'>
+    
+
+
+  /**
+   * Reference to a field of type 'ReportTargetType[]'
+   */
+  export type ListEnumReportTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportTargetType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ReportReason'
+   */
+  export type EnumReportReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportReason'>
+    
+
+
+  /**
+   * Reference to a field of type 'ReportReason[]'
+   */
+  export type ListEnumReportReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportReason[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ReportStatus'
+   */
+  export type EnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'ReportStatus[]'
+   */
+  export type ListEnumReportStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'MediaRestrictionType'
    */
   export type EnumMediaRestrictionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MediaRestrictionType'>
@@ -48615,6 +51584,9 @@ export namespace Prisma {
     issueReports?: IssueReportListRelationFilter
     issuesResolved?: IssueReportListRelationFilter
     communityComments?: CommunityCommentListRelationFilter
+    commentEdits?: CommentEditHistoryListRelationFilter
+    contentReportsFiled?: ContentReportListRelationFilter
+    contentReportsReviewed?: ContentReportListRelationFilter
     mediaRestrictions?: MediaRestrictionListRelationFilter
     restrictionsCreated?: MediaRestrictionListRelationFilter
     restrictionsRevoked?: MediaRestrictionListRelationFilter
@@ -48675,6 +51647,9 @@ export namespace Prisma {
     issueReports?: IssueReportOrderByRelationAggregateInput
     issuesResolved?: IssueReportOrderByRelationAggregateInput
     communityComments?: CommunityCommentOrderByRelationAggregateInput
+    commentEdits?: CommentEditHistoryOrderByRelationAggregateInput
+    contentReportsFiled?: ContentReportOrderByRelationAggregateInput
+    contentReportsReviewed?: ContentReportOrderByRelationAggregateInput
     mediaRestrictions?: MediaRestrictionOrderByRelationAggregateInput
     restrictionsCreated?: MediaRestrictionOrderByRelationAggregateInput
     restrictionsRevoked?: MediaRestrictionOrderByRelationAggregateInput
@@ -48738,6 +51713,9 @@ export namespace Prisma {
     issueReports?: IssueReportListRelationFilter
     issuesResolved?: IssueReportListRelationFilter
     communityComments?: CommunityCommentListRelationFilter
+    commentEdits?: CommentEditHistoryListRelationFilter
+    contentReportsFiled?: ContentReportListRelationFilter
+    contentReportsReviewed?: ContentReportListRelationFilter
     mediaRestrictions?: MediaRestrictionListRelationFilter
     restrictionsCreated?: MediaRestrictionListRelationFilter
     restrictionsRevoked?: MediaRestrictionListRelationFilter
@@ -50417,6 +53395,7 @@ export namespace Prisma {
     bookmarks?: BookmarkListRelationFilter
     forkRecords?: ForkRecordListRelationFilter
     comments?: CommunityCommentListRelationFilter
+    reports?: ContentReportListRelationFilter
   }
 
   export type CommunityPostOrderByWithRelationInput = {
@@ -50447,6 +53426,7 @@ export namespace Prisma {
     bookmarks?: BookmarkOrderByRelationAggregateInput
     forkRecords?: ForkRecordOrderByRelationAggregateInput
     comments?: CommunityCommentOrderByRelationAggregateInput
+    reports?: ContentReportOrderByRelationAggregateInput
   }
 
   export type CommunityPostWhereUniqueInput = Prisma.AtLeast<{
@@ -50480,6 +53460,7 @@ export namespace Prisma {
     bookmarks?: BookmarkListRelationFilter
     forkRecords?: ForkRecordListRelationFilter
     comments?: CommunityCommentListRelationFilter
+    reports?: ContentReportListRelationFilter
   }, "id">
 
   export type CommunityPostOrderByWithAggregationInput = {
@@ -51307,12 +54288,19 @@ export namespace Prisma {
     authorId?: StringFilter<"CommunityComment"> | string
     postId?: StringNullableFilter<"CommunityComment"> | string | null
     issueId?: StringNullableFilter<"CommunityComment"> | string | null
+    parentId?: StringNullableFilter<"CommunityComment"> | string | null
     body?: StringFilter<"CommunityComment"> | string
+    isEdited?: BoolFilter<"CommunityComment"> | boolean
+    editedAt?: DateTimeNullableFilter<"CommunityComment"> | Date | string | null
     createdAt?: DateTimeFilter<"CommunityComment"> | Date | string
     updatedAt?: DateTimeFilter<"CommunityComment"> | Date | string
     author?: XOR<UserScalarRelationFilter, UserWhereInput>
     post?: XOR<CommunityPostNullableScalarRelationFilter, CommunityPostWhereInput> | null
     issue?: XOR<IssueReportNullableScalarRelationFilter, IssueReportWhereInput> | null
+    parent?: XOR<CommunityCommentNullableScalarRelationFilter, CommunityCommentWhereInput> | null
+    replies?: CommunityCommentListRelationFilter
+    editHistory?: CommentEditHistoryListRelationFilter
+    reports?: ContentReportListRelationFilter
   }
 
   export type CommunityCommentOrderByWithRelationInput = {
@@ -51320,12 +54308,19 @@ export namespace Prisma {
     authorId?: SortOrder
     postId?: SortOrderInput | SortOrder
     issueId?: SortOrderInput | SortOrder
+    parentId?: SortOrderInput | SortOrder
     body?: SortOrder
+    isEdited?: SortOrder
+    editedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     author?: UserOrderByWithRelationInput
     post?: CommunityPostOrderByWithRelationInput
     issue?: IssueReportOrderByWithRelationInput
+    parent?: CommunityCommentOrderByWithRelationInput
+    replies?: CommunityCommentOrderByRelationAggregateInput
+    editHistory?: CommentEditHistoryOrderByRelationAggregateInput
+    reports?: ContentReportOrderByRelationAggregateInput
   }
 
   export type CommunityCommentWhereUniqueInput = Prisma.AtLeast<{
@@ -51336,12 +54331,19 @@ export namespace Prisma {
     authorId?: StringFilter<"CommunityComment"> | string
     postId?: StringNullableFilter<"CommunityComment"> | string | null
     issueId?: StringNullableFilter<"CommunityComment"> | string | null
+    parentId?: StringNullableFilter<"CommunityComment"> | string | null
     body?: StringFilter<"CommunityComment"> | string
+    isEdited?: BoolFilter<"CommunityComment"> | boolean
+    editedAt?: DateTimeNullableFilter<"CommunityComment"> | Date | string | null
     createdAt?: DateTimeFilter<"CommunityComment"> | Date | string
     updatedAt?: DateTimeFilter<"CommunityComment"> | Date | string
     author?: XOR<UserScalarRelationFilter, UserWhereInput>
     post?: XOR<CommunityPostNullableScalarRelationFilter, CommunityPostWhereInput> | null
     issue?: XOR<IssueReportNullableScalarRelationFilter, IssueReportWhereInput> | null
+    parent?: XOR<CommunityCommentNullableScalarRelationFilter, CommunityCommentWhereInput> | null
+    replies?: CommunityCommentListRelationFilter
+    editHistory?: CommentEditHistoryListRelationFilter
+    reports?: ContentReportListRelationFilter
   }, "id">
 
   export type CommunityCommentOrderByWithAggregationInput = {
@@ -51349,7 +54351,10 @@ export namespace Prisma {
     authorId?: SortOrder
     postId?: SortOrderInput | SortOrder
     issueId?: SortOrderInput | SortOrder
+    parentId?: SortOrderInput | SortOrder
     body?: SortOrder
+    isEdited?: SortOrder
+    editedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: CommunityCommentCountOrderByAggregateInput
@@ -51365,9 +54370,174 @@ export namespace Prisma {
     authorId?: StringWithAggregatesFilter<"CommunityComment"> | string
     postId?: StringNullableWithAggregatesFilter<"CommunityComment"> | string | null
     issueId?: StringNullableWithAggregatesFilter<"CommunityComment"> | string | null
+    parentId?: StringNullableWithAggregatesFilter<"CommunityComment"> | string | null
     body?: StringWithAggregatesFilter<"CommunityComment"> | string
+    isEdited?: BoolWithAggregatesFilter<"CommunityComment"> | boolean
+    editedAt?: DateTimeNullableWithAggregatesFilter<"CommunityComment"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"CommunityComment"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"CommunityComment"> | Date | string
+  }
+
+  export type CommentEditHistoryWhereInput = {
+    AND?: CommentEditHistoryWhereInput | CommentEditHistoryWhereInput[]
+    OR?: CommentEditHistoryWhereInput[]
+    NOT?: CommentEditHistoryWhereInput | CommentEditHistoryWhereInput[]
+    id?: StringFilter<"CommentEditHistory"> | string
+    commentId?: StringFilter<"CommentEditHistory"> | string
+    editorId?: StringFilter<"CommentEditHistory"> | string
+    previousBody?: StringFilter<"CommentEditHistory"> | string
+    editedAt?: DateTimeFilter<"CommentEditHistory"> | Date | string
+    comment?: XOR<CommunityCommentScalarRelationFilter, CommunityCommentWhereInput>
+    editor?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type CommentEditHistoryOrderByWithRelationInput = {
+    id?: SortOrder
+    commentId?: SortOrder
+    editorId?: SortOrder
+    previousBody?: SortOrder
+    editedAt?: SortOrder
+    comment?: CommunityCommentOrderByWithRelationInput
+    editor?: UserOrderByWithRelationInput
+  }
+
+  export type CommentEditHistoryWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: CommentEditHistoryWhereInput | CommentEditHistoryWhereInput[]
+    OR?: CommentEditHistoryWhereInput[]
+    NOT?: CommentEditHistoryWhereInput | CommentEditHistoryWhereInput[]
+    commentId?: StringFilter<"CommentEditHistory"> | string
+    editorId?: StringFilter<"CommentEditHistory"> | string
+    previousBody?: StringFilter<"CommentEditHistory"> | string
+    editedAt?: DateTimeFilter<"CommentEditHistory"> | Date | string
+    comment?: XOR<CommunityCommentScalarRelationFilter, CommunityCommentWhereInput>
+    editor?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type CommentEditHistoryOrderByWithAggregationInput = {
+    id?: SortOrder
+    commentId?: SortOrder
+    editorId?: SortOrder
+    previousBody?: SortOrder
+    editedAt?: SortOrder
+    _count?: CommentEditHistoryCountOrderByAggregateInput
+    _max?: CommentEditHistoryMaxOrderByAggregateInput
+    _min?: CommentEditHistoryMinOrderByAggregateInput
+  }
+
+  export type CommentEditHistoryScalarWhereWithAggregatesInput = {
+    AND?: CommentEditHistoryScalarWhereWithAggregatesInput | CommentEditHistoryScalarWhereWithAggregatesInput[]
+    OR?: CommentEditHistoryScalarWhereWithAggregatesInput[]
+    NOT?: CommentEditHistoryScalarWhereWithAggregatesInput | CommentEditHistoryScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"CommentEditHistory"> | string
+    commentId?: StringWithAggregatesFilter<"CommentEditHistory"> | string
+    editorId?: StringWithAggregatesFilter<"CommentEditHistory"> | string
+    previousBody?: StringWithAggregatesFilter<"CommentEditHistory"> | string
+    editedAt?: DateTimeWithAggregatesFilter<"CommentEditHistory"> | Date | string
+  }
+
+  export type ContentReportWhereInput = {
+    AND?: ContentReportWhereInput | ContentReportWhereInput[]
+    OR?: ContentReportWhereInput[]
+    NOT?: ContentReportWhereInput | ContentReportWhereInput[]
+    id?: StringFilter<"ContentReport"> | string
+    reporterId?: StringFilter<"ContentReport"> | string
+    targetType?: EnumReportTargetTypeFilter<"ContentReport"> | $Enums.ReportTargetType
+    commentId?: StringNullableFilter<"ContentReport"> | string | null
+    postId?: StringNullableFilter<"ContentReport"> | string | null
+    reason?: EnumReportReasonFilter<"ContentReport"> | $Enums.ReportReason
+    details?: StringNullableFilter<"ContentReport"> | string | null
+    status?: EnumReportStatusFilter<"ContentReport"> | $Enums.ReportStatus
+    reviewedById?: StringNullableFilter<"ContentReport"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"ContentReport"> | Date | string | null
+    reviewNote?: StringNullableFilter<"ContentReport"> | string | null
+    createdAt?: DateTimeFilter<"ContentReport"> | Date | string
+    updatedAt?: DateTimeFilter<"ContentReport"> | Date | string
+    reporter?: XOR<UserScalarRelationFilter, UserWhereInput>
+    reviewedBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    comment?: XOR<CommunityCommentNullableScalarRelationFilter, CommunityCommentWhereInput> | null
+    post?: XOR<CommunityPostNullableScalarRelationFilter, CommunityPostWhereInput> | null
+  }
+
+  export type ContentReportOrderByWithRelationInput = {
+    id?: SortOrder
+    reporterId?: SortOrder
+    targetType?: SortOrder
+    commentId?: SortOrderInput | SortOrder
+    postId?: SortOrderInput | SortOrder
+    reason?: SortOrder
+    details?: SortOrderInput | SortOrder
+    status?: SortOrder
+    reviewedById?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    reporter?: UserOrderByWithRelationInput
+    reviewedBy?: UserOrderByWithRelationInput
+    comment?: CommunityCommentOrderByWithRelationInput
+    post?: CommunityPostOrderByWithRelationInput
+  }
+
+  export type ContentReportWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ContentReportWhereInput | ContentReportWhereInput[]
+    OR?: ContentReportWhereInput[]
+    NOT?: ContentReportWhereInput | ContentReportWhereInput[]
+    reporterId?: StringFilter<"ContentReport"> | string
+    targetType?: EnumReportTargetTypeFilter<"ContentReport"> | $Enums.ReportTargetType
+    commentId?: StringNullableFilter<"ContentReport"> | string | null
+    postId?: StringNullableFilter<"ContentReport"> | string | null
+    reason?: EnumReportReasonFilter<"ContentReport"> | $Enums.ReportReason
+    details?: StringNullableFilter<"ContentReport"> | string | null
+    status?: EnumReportStatusFilter<"ContentReport"> | $Enums.ReportStatus
+    reviewedById?: StringNullableFilter<"ContentReport"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"ContentReport"> | Date | string | null
+    reviewNote?: StringNullableFilter<"ContentReport"> | string | null
+    createdAt?: DateTimeFilter<"ContentReport"> | Date | string
+    updatedAt?: DateTimeFilter<"ContentReport"> | Date | string
+    reporter?: XOR<UserScalarRelationFilter, UserWhereInput>
+    reviewedBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    comment?: XOR<CommunityCommentNullableScalarRelationFilter, CommunityCommentWhereInput> | null
+    post?: XOR<CommunityPostNullableScalarRelationFilter, CommunityPostWhereInput> | null
+  }, "id">
+
+  export type ContentReportOrderByWithAggregationInput = {
+    id?: SortOrder
+    reporterId?: SortOrder
+    targetType?: SortOrder
+    commentId?: SortOrderInput | SortOrder
+    postId?: SortOrderInput | SortOrder
+    reason?: SortOrder
+    details?: SortOrderInput | SortOrder
+    status?: SortOrder
+    reviewedById?: SortOrderInput | SortOrder
+    reviewedAt?: SortOrderInput | SortOrder
+    reviewNote?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ContentReportCountOrderByAggregateInput
+    _max?: ContentReportMaxOrderByAggregateInput
+    _min?: ContentReportMinOrderByAggregateInput
+  }
+
+  export type ContentReportScalarWhereWithAggregatesInput = {
+    AND?: ContentReportScalarWhereWithAggregatesInput | ContentReportScalarWhereWithAggregatesInput[]
+    OR?: ContentReportScalarWhereWithAggregatesInput[]
+    NOT?: ContentReportScalarWhereWithAggregatesInput | ContentReportScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ContentReport"> | string
+    reporterId?: StringWithAggregatesFilter<"ContentReport"> | string
+    targetType?: EnumReportTargetTypeWithAggregatesFilter<"ContentReport"> | $Enums.ReportTargetType
+    commentId?: StringNullableWithAggregatesFilter<"ContentReport"> | string | null
+    postId?: StringNullableWithAggregatesFilter<"ContentReport"> | string | null
+    reason?: EnumReportReasonWithAggregatesFilter<"ContentReport"> | $Enums.ReportReason
+    details?: StringNullableWithAggregatesFilter<"ContentReport"> | string | null
+    status?: EnumReportStatusWithAggregatesFilter<"ContentReport"> | $Enums.ReportStatus
+    reviewedById?: StringNullableWithAggregatesFilter<"ContentReport"> | string | null
+    reviewedAt?: DateTimeNullableWithAggregatesFilter<"ContentReport"> | Date | string | null
+    reviewNote?: StringNullableWithAggregatesFilter<"ContentReport"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"ContentReport"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ContentReport"> | Date | string
   }
 
   export type MediaRestrictionWhereInput = {
@@ -51896,6 +55066,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -51956,6 +55129,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -52016,6 +55192,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -52076,6 +55255,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -53911,6 +57093,7 @@ export namespace Prisma {
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateInput = {
@@ -53938,6 +57121,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUpdateInput = {
@@ -53965,6 +57149,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateInput = {
@@ -53992,6 +57177,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostCreateManyInput = {
@@ -54813,11 +57999,17 @@ export namespace Prisma {
   export type CommunityCommentCreateInput = {
     id?: string
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     author: UserCreateNestedOneWithoutCommunityCommentsInput
     post?: CommunityPostCreateNestedOneWithoutCommentsInput
     issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentUncheckedCreateInput = {
@@ -54825,19 +58017,31 @@ export namespace Prisma {
     authorId: string
     postId?: string | null
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
     post?: CommunityPostUpdateOneWithoutCommentsNestedInput
     issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateInput = {
@@ -54845,9 +58049,15 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentCreateManyInput = {
@@ -54855,7 +58065,10 @@ export namespace Prisma {
     authorId: string
     postId?: string | null
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -54863,6 +58076,8 @@ export namespace Prisma {
   export type CommunityCommentUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -54872,7 +58087,172 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryCreateInput = {
+    id?: string
+    previousBody: string
+    editedAt?: Date | string
+    comment: CommunityCommentCreateNestedOneWithoutEditHistoryInput
+    editor: UserCreateNestedOneWithoutCommentEditsInput
+  }
+
+  export type CommentEditHistoryUncheckedCreateInput = {
+    id?: string
+    commentId: string
+    editorId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type CommentEditHistoryUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    comment?: CommunityCommentUpdateOneRequiredWithoutEditHistoryNestedInput
+    editor?: UserUpdateOneRequiredWithoutCommentEditsNestedInput
+  }
+
+  export type CommentEditHistoryUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    commentId?: StringFieldUpdateOperationsInput | string
+    editorId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryCreateManyInput = {
+    id?: string
+    commentId: string
+    editorId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type CommentEditHistoryUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    commentId?: StringFieldUpdateOperationsInput | string
+    editorId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportCreateInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reporter: UserCreateNestedOneWithoutContentReportsFiledInput
+    reviewedBy?: UserCreateNestedOneWithoutContentReportsReviewedInput
+    comment?: CommunityCommentCreateNestedOneWithoutReportsInput
+    post?: CommunityPostCreateNestedOneWithoutReportsInput
+  }
+
+  export type ContentReportUncheckedCreateInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reporter?: UserUpdateOneRequiredWithoutContentReportsFiledNestedInput
+    reviewedBy?: UserUpdateOneWithoutContentReportsReviewedNestedInput
+    comment?: CommunityCommentUpdateOneWithoutReportsNestedInput
+    post?: CommunityPostUpdateOneWithoutReportsNestedInput
+  }
+
+  export type ContentReportUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportCreateManyInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -55687,6 +59067,18 @@ export namespace Prisma {
     none?: CommunityCommentWhereInput
   }
 
+  export type CommentEditHistoryListRelationFilter = {
+    every?: CommentEditHistoryWhereInput
+    some?: CommentEditHistoryWhereInput
+    none?: CommentEditHistoryWhereInput
+  }
+
+  export type ContentReportListRelationFilter = {
+    every?: ContentReportWhereInput
+    some?: ContentReportWhereInput
+    none?: ContentReportWhereInput
+  }
+
   export type MediaRestrictionListRelationFilter = {
     every?: MediaRestrictionWhereInput
     some?: MediaRestrictionWhereInput
@@ -55803,6 +59195,14 @@ export namespace Prisma {
   }
 
   export type CommunityCommentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type CommentEditHistoryOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ContentReportOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -57719,12 +61119,20 @@ export namespace Prisma {
     isNot?: IssueReportWhereInput | null
   }
 
+  export type CommunityCommentNullableScalarRelationFilter = {
+    is?: CommunityCommentWhereInput | null
+    isNot?: CommunityCommentWhereInput | null
+  }
+
   export type CommunityCommentCountOrderByAggregateInput = {
     id?: SortOrder
     authorId?: SortOrder
     postId?: SortOrder
     issueId?: SortOrder
+    parentId?: SortOrder
     body?: SortOrder
+    isEdited?: SortOrder
+    editedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -57734,7 +61142,10 @@ export namespace Prisma {
     authorId?: SortOrder
     postId?: SortOrder
     issueId?: SortOrder
+    parentId?: SortOrder
     body?: SortOrder
+    isEdited?: SortOrder
+    editedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -57744,9 +61155,140 @@ export namespace Prisma {
     authorId?: SortOrder
     postId?: SortOrder
     issueId?: SortOrder
+    parentId?: SortOrder
     body?: SortOrder
+    isEdited?: SortOrder
+    editedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type CommunityCommentScalarRelationFilter = {
+    is?: CommunityCommentWhereInput
+    isNot?: CommunityCommentWhereInput
+  }
+
+  export type CommentEditHistoryCountOrderByAggregateInput = {
+    id?: SortOrder
+    commentId?: SortOrder
+    editorId?: SortOrder
+    previousBody?: SortOrder
+    editedAt?: SortOrder
+  }
+
+  export type CommentEditHistoryMaxOrderByAggregateInput = {
+    id?: SortOrder
+    commentId?: SortOrder
+    editorId?: SortOrder
+    previousBody?: SortOrder
+    editedAt?: SortOrder
+  }
+
+  export type CommentEditHistoryMinOrderByAggregateInput = {
+    id?: SortOrder
+    commentId?: SortOrder
+    editorId?: SortOrder
+    previousBody?: SortOrder
+    editedAt?: SortOrder
+  }
+
+  export type EnumReportTargetTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportTargetType | EnumReportTargetTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportTargetTypeFilter<$PrismaModel> | $Enums.ReportTargetType
+  }
+
+  export type EnumReportReasonFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportReason | EnumReportReasonFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportReasonFilter<$PrismaModel> | $Enums.ReportReason
+  }
+
+  export type EnumReportStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportStatus | EnumReportStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportStatusFilter<$PrismaModel> | $Enums.ReportStatus
+  }
+
+  export type ContentReportCountOrderByAggregateInput = {
+    id?: SortOrder
+    reporterId?: SortOrder
+    targetType?: SortOrder
+    commentId?: SortOrder
+    postId?: SortOrder
+    reason?: SortOrder
+    details?: SortOrder
+    status?: SortOrder
+    reviewedById?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ContentReportMaxOrderByAggregateInput = {
+    id?: SortOrder
+    reporterId?: SortOrder
+    targetType?: SortOrder
+    commentId?: SortOrder
+    postId?: SortOrder
+    reason?: SortOrder
+    details?: SortOrder
+    status?: SortOrder
+    reviewedById?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ContentReportMinOrderByAggregateInput = {
+    id?: SortOrder
+    reporterId?: SortOrder
+    targetType?: SortOrder
+    commentId?: SortOrder
+    postId?: SortOrder
+    reason?: SortOrder
+    details?: SortOrder
+    status?: SortOrder
+    reviewedById?: SortOrder
+    reviewedAt?: SortOrder
+    reviewNote?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumReportTargetTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportTargetType | EnumReportTargetTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportTargetTypeWithAggregatesFilter<$PrismaModel> | $Enums.ReportTargetType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportTargetTypeFilter<$PrismaModel>
+    _max?: NestedEnumReportTargetTypeFilter<$PrismaModel>
+  }
+
+  export type EnumReportReasonWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportReason | EnumReportReasonFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportReasonWithAggregatesFilter<$PrismaModel> | $Enums.ReportReason
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportReasonFilter<$PrismaModel>
+    _max?: NestedEnumReportReasonFilter<$PrismaModel>
+  }
+
+  export type EnumReportStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportStatus | EnumReportStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportStatusWithAggregatesFilter<$PrismaModel> | $Enums.ReportStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportStatusFilter<$PrismaModel>
+    _max?: NestedEnumReportStatusFilter<$PrismaModel>
   }
 
   export type EnumMediaRestrictionTypeFilter<$PrismaModel = never> = {
@@ -58228,6 +61770,27 @@ export namespace Prisma {
     connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
   }
 
+  export type CommentEditHistoryCreateNestedManyWithoutEditorInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput> | CommentEditHistoryCreateWithoutEditorInput[] | CommentEditHistoryUncheckedCreateWithoutEditorInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutEditorInput | CommentEditHistoryCreateOrConnectWithoutEditorInput[]
+    createMany?: CommentEditHistoryCreateManyEditorInputEnvelope
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+  }
+
+  export type ContentReportCreateNestedManyWithoutReporterInput = {
+    create?: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput> | ContentReportCreateWithoutReporterInput[] | ContentReportUncheckedCreateWithoutReporterInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReporterInput | ContentReportCreateOrConnectWithoutReporterInput[]
+    createMany?: ContentReportCreateManyReporterInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
+  export type ContentReportCreateNestedManyWithoutReviewedByInput = {
+    create?: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput> | ContentReportCreateWithoutReviewedByInput[] | ContentReportUncheckedCreateWithoutReviewedByInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReviewedByInput | ContentReportCreateOrConnectWithoutReviewedByInput[]
+    createMany?: ContentReportCreateManyReviewedByInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
   export type MediaRestrictionCreateNestedManyWithoutUserInput = {
     create?: XOR<MediaRestrictionCreateWithoutUserInput, MediaRestrictionUncheckedCreateWithoutUserInput> | MediaRestrictionCreateWithoutUserInput[] | MediaRestrictionUncheckedCreateWithoutUserInput[]
     connectOrCreate?: MediaRestrictionCreateOrConnectWithoutUserInput | MediaRestrictionCreateOrConnectWithoutUserInput[]
@@ -58478,6 +62041,27 @@ export namespace Prisma {
     connectOrCreate?: CommunityCommentCreateOrConnectWithoutAuthorInput | CommunityCommentCreateOrConnectWithoutAuthorInput[]
     createMany?: CommunityCommentCreateManyAuthorInputEnvelope
     connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+  }
+
+  export type CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput> | CommentEditHistoryCreateWithoutEditorInput[] | CommentEditHistoryUncheckedCreateWithoutEditorInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutEditorInput | CommentEditHistoryCreateOrConnectWithoutEditorInput[]
+    createMany?: CommentEditHistoryCreateManyEditorInputEnvelope
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+  }
+
+  export type ContentReportUncheckedCreateNestedManyWithoutReporterInput = {
+    create?: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput> | ContentReportCreateWithoutReporterInput[] | ContentReportUncheckedCreateWithoutReporterInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReporterInput | ContentReportCreateOrConnectWithoutReporterInput[]
+    createMany?: ContentReportCreateManyReporterInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
+  export type ContentReportUncheckedCreateNestedManyWithoutReviewedByInput = {
+    create?: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput> | ContentReportCreateWithoutReviewedByInput[] | ContentReportUncheckedCreateWithoutReviewedByInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReviewedByInput | ContentReportCreateOrConnectWithoutReviewedByInput[]
+    createMany?: ContentReportCreateManyReviewedByInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
   }
 
   export type MediaRestrictionUncheckedCreateNestedManyWithoutUserInput = {
@@ -58976,6 +62560,48 @@ export namespace Prisma {
     update?: CommunityCommentUpdateWithWhereUniqueWithoutAuthorInput | CommunityCommentUpdateWithWhereUniqueWithoutAuthorInput[]
     updateMany?: CommunityCommentUpdateManyWithWhereWithoutAuthorInput | CommunityCommentUpdateManyWithWhereWithoutAuthorInput[]
     deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
+  }
+
+  export type CommentEditHistoryUpdateManyWithoutEditorNestedInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput> | CommentEditHistoryCreateWithoutEditorInput[] | CommentEditHistoryUncheckedCreateWithoutEditorInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutEditorInput | CommentEditHistoryCreateOrConnectWithoutEditorInput[]
+    upsert?: CommentEditHistoryUpsertWithWhereUniqueWithoutEditorInput | CommentEditHistoryUpsertWithWhereUniqueWithoutEditorInput[]
+    createMany?: CommentEditHistoryCreateManyEditorInputEnvelope
+    set?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    disconnect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    delete?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    update?: CommentEditHistoryUpdateWithWhereUniqueWithoutEditorInput | CommentEditHistoryUpdateWithWhereUniqueWithoutEditorInput[]
+    updateMany?: CommentEditHistoryUpdateManyWithWhereWithoutEditorInput | CommentEditHistoryUpdateManyWithWhereWithoutEditorInput[]
+    deleteMany?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+  }
+
+  export type ContentReportUpdateManyWithoutReporterNestedInput = {
+    create?: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput> | ContentReportCreateWithoutReporterInput[] | ContentReportUncheckedCreateWithoutReporterInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReporterInput | ContentReportCreateOrConnectWithoutReporterInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutReporterInput | ContentReportUpsertWithWhereUniqueWithoutReporterInput[]
+    createMany?: ContentReportCreateManyReporterInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutReporterInput | ContentReportUpdateWithWhereUniqueWithoutReporterInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutReporterInput | ContentReportUpdateManyWithWhereWithoutReporterInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+  }
+
+  export type ContentReportUpdateManyWithoutReviewedByNestedInput = {
+    create?: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput> | ContentReportCreateWithoutReviewedByInput[] | ContentReportUncheckedCreateWithoutReviewedByInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReviewedByInput | ContentReportCreateOrConnectWithoutReviewedByInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutReviewedByInput | ContentReportUpsertWithWhereUniqueWithoutReviewedByInput[]
+    createMany?: ContentReportCreateManyReviewedByInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutReviewedByInput | ContentReportUpdateWithWhereUniqueWithoutReviewedByInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutReviewedByInput | ContentReportUpdateManyWithWhereWithoutReviewedByInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
   }
 
   export type MediaRestrictionUpdateManyWithoutUserNestedInput = {
@@ -59480,6 +63106,48 @@ export namespace Prisma {
     update?: CommunityCommentUpdateWithWhereUniqueWithoutAuthorInput | CommunityCommentUpdateWithWhereUniqueWithoutAuthorInput[]
     updateMany?: CommunityCommentUpdateManyWithWhereWithoutAuthorInput | CommunityCommentUpdateManyWithWhereWithoutAuthorInput[]
     deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
+  }
+
+  export type CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput> | CommentEditHistoryCreateWithoutEditorInput[] | CommentEditHistoryUncheckedCreateWithoutEditorInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutEditorInput | CommentEditHistoryCreateOrConnectWithoutEditorInput[]
+    upsert?: CommentEditHistoryUpsertWithWhereUniqueWithoutEditorInput | CommentEditHistoryUpsertWithWhereUniqueWithoutEditorInput[]
+    createMany?: CommentEditHistoryCreateManyEditorInputEnvelope
+    set?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    disconnect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    delete?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    update?: CommentEditHistoryUpdateWithWhereUniqueWithoutEditorInput | CommentEditHistoryUpdateWithWhereUniqueWithoutEditorInput[]
+    updateMany?: CommentEditHistoryUpdateManyWithWhereWithoutEditorInput | CommentEditHistoryUpdateManyWithWhereWithoutEditorInput[]
+    deleteMany?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutReporterNestedInput = {
+    create?: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput> | ContentReportCreateWithoutReporterInput[] | ContentReportUncheckedCreateWithoutReporterInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReporterInput | ContentReportCreateOrConnectWithoutReporterInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutReporterInput | ContentReportUpsertWithWhereUniqueWithoutReporterInput[]
+    createMany?: ContentReportCreateManyReporterInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutReporterInput | ContentReportUpdateWithWhereUniqueWithoutReporterInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutReporterInput | ContentReportUpdateManyWithWhereWithoutReporterInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput = {
+    create?: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput> | ContentReportCreateWithoutReviewedByInput[] | ContentReportUncheckedCreateWithoutReviewedByInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutReviewedByInput | ContentReportCreateOrConnectWithoutReviewedByInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutReviewedByInput | ContentReportUpsertWithWhereUniqueWithoutReviewedByInput[]
+    createMany?: ContentReportCreateManyReviewedByInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutReviewedByInput | ContentReportUpdateWithWhereUniqueWithoutReviewedByInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutReviewedByInput | ContentReportUpdateManyWithWhereWithoutReviewedByInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
   }
 
   export type MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput = {
@@ -60904,6 +64572,13 @@ export namespace Prisma {
     connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
   }
 
+  export type ContentReportCreateNestedManyWithoutPostInput = {
+    create?: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput> | ContentReportCreateWithoutPostInput[] | ContentReportUncheckedCreateWithoutPostInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutPostInput | ContentReportCreateOrConnectWithoutPostInput[]
+    createMany?: ContentReportCreateManyPostInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
   export type RatingUncheckedCreateNestedManyWithoutPostInput = {
     create?: XOR<RatingCreateWithoutPostInput, RatingUncheckedCreateWithoutPostInput> | RatingCreateWithoutPostInput[] | RatingUncheckedCreateWithoutPostInput[]
     connectOrCreate?: RatingCreateOrConnectWithoutPostInput | RatingCreateOrConnectWithoutPostInput[]
@@ -60930,6 +64605,13 @@ export namespace Prisma {
     connectOrCreate?: CommunityCommentCreateOrConnectWithoutPostInput | CommunityCommentCreateOrConnectWithoutPostInput[]
     createMany?: CommunityCommentCreateManyPostInputEnvelope
     connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+  }
+
+  export type ContentReportUncheckedCreateNestedManyWithoutPostInput = {
+    create?: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput> | ContentReportCreateWithoutPostInput[] | ContentReportUncheckedCreateWithoutPostInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutPostInput | ContentReportCreateOrConnectWithoutPostInput[]
+    createMany?: ContentReportCreateManyPostInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
   }
 
   export type EnumPostTypeFieldUpdateOperationsInput = {
@@ -61025,6 +64707,20 @@ export namespace Prisma {
     deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
   }
 
+  export type ContentReportUpdateManyWithoutPostNestedInput = {
+    create?: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput> | ContentReportCreateWithoutPostInput[] | ContentReportUncheckedCreateWithoutPostInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutPostInput | ContentReportCreateOrConnectWithoutPostInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutPostInput | ContentReportUpsertWithWhereUniqueWithoutPostInput[]
+    createMany?: ContentReportCreateManyPostInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutPostInput | ContentReportUpdateWithWhereUniqueWithoutPostInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutPostInput | ContentReportUpdateManyWithWhereWithoutPostInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+  }
+
   export type RatingUncheckedUpdateManyWithoutPostNestedInput = {
     create?: XOR<RatingCreateWithoutPostInput, RatingUncheckedCreateWithoutPostInput> | RatingCreateWithoutPostInput[] | RatingUncheckedCreateWithoutPostInput[]
     connectOrCreate?: RatingCreateOrConnectWithoutPostInput | RatingCreateOrConnectWithoutPostInput[]
@@ -61079,6 +64775,20 @@ export namespace Prisma {
     update?: CommunityCommentUpdateWithWhereUniqueWithoutPostInput | CommunityCommentUpdateWithWhereUniqueWithoutPostInput[]
     updateMany?: CommunityCommentUpdateManyWithWhereWithoutPostInput | CommunityCommentUpdateManyWithWhereWithoutPostInput[]
     deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutPostNestedInput = {
+    create?: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput> | ContentReportCreateWithoutPostInput[] | ContentReportUncheckedCreateWithoutPostInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutPostInput | ContentReportCreateOrConnectWithoutPostInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutPostInput | ContentReportUpsertWithWhereUniqueWithoutPostInput[]
+    createMany?: ContentReportCreateManyPostInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutPostInput | ContentReportUpdateWithWhereUniqueWithoutPostInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutPostInput | ContentReportUpdateManyWithWhereWithoutPostInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
   }
 
   export type UserCreateNestedOneWithoutFollowingInput = {
@@ -61613,6 +65323,54 @@ export namespace Prisma {
     connect?: IssueReportWhereUniqueInput
   }
 
+  export type CommunityCommentCreateNestedOneWithoutRepliesInput = {
+    create?: XOR<CommunityCommentCreateWithoutRepliesInput, CommunityCommentUncheckedCreateWithoutRepliesInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutRepliesInput
+    connect?: CommunityCommentWhereUniqueInput
+  }
+
+  export type CommunityCommentCreateNestedManyWithoutParentInput = {
+    create?: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput> | CommunityCommentCreateWithoutParentInput[] | CommunityCommentUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutParentInput | CommunityCommentCreateOrConnectWithoutParentInput[]
+    createMany?: CommunityCommentCreateManyParentInputEnvelope
+    connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+  }
+
+  export type CommentEditHistoryCreateNestedManyWithoutCommentInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput> | CommentEditHistoryCreateWithoutCommentInput[] | CommentEditHistoryUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutCommentInput | CommentEditHistoryCreateOrConnectWithoutCommentInput[]
+    createMany?: CommentEditHistoryCreateManyCommentInputEnvelope
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+  }
+
+  export type ContentReportCreateNestedManyWithoutCommentInput = {
+    create?: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput> | ContentReportCreateWithoutCommentInput[] | ContentReportUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutCommentInput | ContentReportCreateOrConnectWithoutCommentInput[]
+    createMany?: ContentReportCreateManyCommentInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
+  export type CommunityCommentUncheckedCreateNestedManyWithoutParentInput = {
+    create?: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput> | CommunityCommentCreateWithoutParentInput[] | CommunityCommentUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutParentInput | CommunityCommentCreateOrConnectWithoutParentInput[]
+    createMany?: CommunityCommentCreateManyParentInputEnvelope
+    connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+  }
+
+  export type CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput> | CommentEditHistoryCreateWithoutCommentInput[] | CommentEditHistoryUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutCommentInput | CommentEditHistoryCreateOrConnectWithoutCommentInput[]
+    createMany?: CommentEditHistoryCreateManyCommentInputEnvelope
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+  }
+
+  export type ContentReportUncheckedCreateNestedManyWithoutCommentInput = {
+    create?: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput> | ContentReportCreateWithoutCommentInput[] | ContentReportUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutCommentInput | ContentReportCreateOrConnectWithoutCommentInput[]
+    createMany?: ContentReportCreateManyCommentInputEnvelope
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+  }
+
   export type UserUpdateOneRequiredWithoutCommunityCommentsNestedInput = {
     create?: XOR<UserCreateWithoutCommunityCommentsInput, UserUncheckedCreateWithoutCommunityCommentsInput>
     connectOrCreate?: UserCreateOrConnectWithoutCommunityCommentsInput
@@ -61639,6 +65397,202 @@ export namespace Prisma {
     delete?: IssueReportWhereInput | boolean
     connect?: IssueReportWhereUniqueInput
     update?: XOR<XOR<IssueReportUpdateToOneWithWhereWithoutCommentsInput, IssueReportUpdateWithoutCommentsInput>, IssueReportUncheckedUpdateWithoutCommentsInput>
+  }
+
+  export type CommunityCommentUpdateOneWithoutRepliesNestedInput = {
+    create?: XOR<CommunityCommentCreateWithoutRepliesInput, CommunityCommentUncheckedCreateWithoutRepliesInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutRepliesInput
+    upsert?: CommunityCommentUpsertWithoutRepliesInput
+    disconnect?: CommunityCommentWhereInput | boolean
+    delete?: CommunityCommentWhereInput | boolean
+    connect?: CommunityCommentWhereUniqueInput
+    update?: XOR<XOR<CommunityCommentUpdateToOneWithWhereWithoutRepliesInput, CommunityCommentUpdateWithoutRepliesInput>, CommunityCommentUncheckedUpdateWithoutRepliesInput>
+  }
+
+  export type CommunityCommentUpdateManyWithoutParentNestedInput = {
+    create?: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput> | CommunityCommentCreateWithoutParentInput[] | CommunityCommentUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutParentInput | CommunityCommentCreateOrConnectWithoutParentInput[]
+    upsert?: CommunityCommentUpsertWithWhereUniqueWithoutParentInput | CommunityCommentUpsertWithWhereUniqueWithoutParentInput[]
+    createMany?: CommunityCommentCreateManyParentInputEnvelope
+    set?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    disconnect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    delete?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    update?: CommunityCommentUpdateWithWhereUniqueWithoutParentInput | CommunityCommentUpdateWithWhereUniqueWithoutParentInput[]
+    updateMany?: CommunityCommentUpdateManyWithWhereWithoutParentInput | CommunityCommentUpdateManyWithWhereWithoutParentInput[]
+    deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
+  }
+
+  export type CommentEditHistoryUpdateManyWithoutCommentNestedInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput> | CommentEditHistoryCreateWithoutCommentInput[] | CommentEditHistoryUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutCommentInput | CommentEditHistoryCreateOrConnectWithoutCommentInput[]
+    upsert?: CommentEditHistoryUpsertWithWhereUniqueWithoutCommentInput | CommentEditHistoryUpsertWithWhereUniqueWithoutCommentInput[]
+    createMany?: CommentEditHistoryCreateManyCommentInputEnvelope
+    set?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    disconnect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    delete?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    update?: CommentEditHistoryUpdateWithWhereUniqueWithoutCommentInput | CommentEditHistoryUpdateWithWhereUniqueWithoutCommentInput[]
+    updateMany?: CommentEditHistoryUpdateManyWithWhereWithoutCommentInput | CommentEditHistoryUpdateManyWithWhereWithoutCommentInput[]
+    deleteMany?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+  }
+
+  export type ContentReportUpdateManyWithoutCommentNestedInput = {
+    create?: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput> | ContentReportCreateWithoutCommentInput[] | ContentReportUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutCommentInput | ContentReportCreateOrConnectWithoutCommentInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutCommentInput | ContentReportUpsertWithWhereUniqueWithoutCommentInput[]
+    createMany?: ContentReportCreateManyCommentInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutCommentInput | ContentReportUpdateWithWhereUniqueWithoutCommentInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutCommentInput | ContentReportUpdateManyWithWhereWithoutCommentInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+  }
+
+  export type CommunityCommentUncheckedUpdateManyWithoutParentNestedInput = {
+    create?: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput> | CommunityCommentCreateWithoutParentInput[] | CommunityCommentUncheckedCreateWithoutParentInput[]
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutParentInput | CommunityCommentCreateOrConnectWithoutParentInput[]
+    upsert?: CommunityCommentUpsertWithWhereUniqueWithoutParentInput | CommunityCommentUpsertWithWhereUniqueWithoutParentInput[]
+    createMany?: CommunityCommentCreateManyParentInputEnvelope
+    set?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    disconnect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    delete?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    connect?: CommunityCommentWhereUniqueInput | CommunityCommentWhereUniqueInput[]
+    update?: CommunityCommentUpdateWithWhereUniqueWithoutParentInput | CommunityCommentUpdateWithWhereUniqueWithoutParentInput[]
+    updateMany?: CommunityCommentUpdateManyWithWhereWithoutParentInput | CommunityCommentUpdateManyWithWhereWithoutParentInput[]
+    deleteMany?: CommunityCommentScalarWhereInput | CommunityCommentScalarWhereInput[]
+  }
+
+  export type CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput = {
+    create?: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput> | CommentEditHistoryCreateWithoutCommentInput[] | CommentEditHistoryUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: CommentEditHistoryCreateOrConnectWithoutCommentInput | CommentEditHistoryCreateOrConnectWithoutCommentInput[]
+    upsert?: CommentEditHistoryUpsertWithWhereUniqueWithoutCommentInput | CommentEditHistoryUpsertWithWhereUniqueWithoutCommentInput[]
+    createMany?: CommentEditHistoryCreateManyCommentInputEnvelope
+    set?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    disconnect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    delete?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    connect?: CommentEditHistoryWhereUniqueInput | CommentEditHistoryWhereUniqueInput[]
+    update?: CommentEditHistoryUpdateWithWhereUniqueWithoutCommentInput | CommentEditHistoryUpdateWithWhereUniqueWithoutCommentInput[]
+    updateMany?: CommentEditHistoryUpdateManyWithWhereWithoutCommentInput | CommentEditHistoryUpdateManyWithWhereWithoutCommentInput[]
+    deleteMany?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutCommentNestedInput = {
+    create?: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput> | ContentReportCreateWithoutCommentInput[] | ContentReportUncheckedCreateWithoutCommentInput[]
+    connectOrCreate?: ContentReportCreateOrConnectWithoutCommentInput | ContentReportCreateOrConnectWithoutCommentInput[]
+    upsert?: ContentReportUpsertWithWhereUniqueWithoutCommentInput | ContentReportUpsertWithWhereUniqueWithoutCommentInput[]
+    createMany?: ContentReportCreateManyCommentInputEnvelope
+    set?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    disconnect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    delete?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    connect?: ContentReportWhereUniqueInput | ContentReportWhereUniqueInput[]
+    update?: ContentReportUpdateWithWhereUniqueWithoutCommentInput | ContentReportUpdateWithWhereUniqueWithoutCommentInput[]
+    updateMany?: ContentReportUpdateManyWithWhereWithoutCommentInput | ContentReportUpdateManyWithWhereWithoutCommentInput[]
+    deleteMany?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+  }
+
+  export type CommunityCommentCreateNestedOneWithoutEditHistoryInput = {
+    create?: XOR<CommunityCommentCreateWithoutEditHistoryInput, CommunityCommentUncheckedCreateWithoutEditHistoryInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutEditHistoryInput
+    connect?: CommunityCommentWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutCommentEditsInput = {
+    create?: XOR<UserCreateWithoutCommentEditsInput, UserUncheckedCreateWithoutCommentEditsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutCommentEditsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type CommunityCommentUpdateOneRequiredWithoutEditHistoryNestedInput = {
+    create?: XOR<CommunityCommentCreateWithoutEditHistoryInput, CommunityCommentUncheckedCreateWithoutEditHistoryInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutEditHistoryInput
+    upsert?: CommunityCommentUpsertWithoutEditHistoryInput
+    connect?: CommunityCommentWhereUniqueInput
+    update?: XOR<XOR<CommunityCommentUpdateToOneWithWhereWithoutEditHistoryInput, CommunityCommentUpdateWithoutEditHistoryInput>, CommunityCommentUncheckedUpdateWithoutEditHistoryInput>
+  }
+
+  export type UserUpdateOneRequiredWithoutCommentEditsNestedInput = {
+    create?: XOR<UserCreateWithoutCommentEditsInput, UserUncheckedCreateWithoutCommentEditsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutCommentEditsInput
+    upsert?: UserUpsertWithoutCommentEditsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutCommentEditsInput, UserUpdateWithoutCommentEditsInput>, UserUncheckedUpdateWithoutCommentEditsInput>
+  }
+
+  export type UserCreateNestedOneWithoutContentReportsFiledInput = {
+    create?: XOR<UserCreateWithoutContentReportsFiledInput, UserUncheckedCreateWithoutContentReportsFiledInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContentReportsFiledInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutContentReportsReviewedInput = {
+    create?: XOR<UserCreateWithoutContentReportsReviewedInput, UserUncheckedCreateWithoutContentReportsReviewedInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContentReportsReviewedInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type CommunityCommentCreateNestedOneWithoutReportsInput = {
+    create?: XOR<CommunityCommentCreateWithoutReportsInput, CommunityCommentUncheckedCreateWithoutReportsInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutReportsInput
+    connect?: CommunityCommentWhereUniqueInput
+  }
+
+  export type CommunityPostCreateNestedOneWithoutReportsInput = {
+    create?: XOR<CommunityPostCreateWithoutReportsInput, CommunityPostUncheckedCreateWithoutReportsInput>
+    connectOrCreate?: CommunityPostCreateOrConnectWithoutReportsInput
+    connect?: CommunityPostWhereUniqueInput
+  }
+
+  export type EnumReportTargetTypeFieldUpdateOperationsInput = {
+    set?: $Enums.ReportTargetType
+  }
+
+  export type EnumReportReasonFieldUpdateOperationsInput = {
+    set?: $Enums.ReportReason
+  }
+
+  export type EnumReportStatusFieldUpdateOperationsInput = {
+    set?: $Enums.ReportStatus
+  }
+
+  export type UserUpdateOneRequiredWithoutContentReportsFiledNestedInput = {
+    create?: XOR<UserCreateWithoutContentReportsFiledInput, UserUncheckedCreateWithoutContentReportsFiledInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContentReportsFiledInput
+    upsert?: UserUpsertWithoutContentReportsFiledInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutContentReportsFiledInput, UserUpdateWithoutContentReportsFiledInput>, UserUncheckedUpdateWithoutContentReportsFiledInput>
+  }
+
+  export type UserUpdateOneWithoutContentReportsReviewedNestedInput = {
+    create?: XOR<UserCreateWithoutContentReportsReviewedInput, UserUncheckedCreateWithoutContentReportsReviewedInput>
+    connectOrCreate?: UserCreateOrConnectWithoutContentReportsReviewedInput
+    upsert?: UserUpsertWithoutContentReportsReviewedInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutContentReportsReviewedInput, UserUpdateWithoutContentReportsReviewedInput>, UserUncheckedUpdateWithoutContentReportsReviewedInput>
+  }
+
+  export type CommunityCommentUpdateOneWithoutReportsNestedInput = {
+    create?: XOR<CommunityCommentCreateWithoutReportsInput, CommunityCommentUncheckedCreateWithoutReportsInput>
+    connectOrCreate?: CommunityCommentCreateOrConnectWithoutReportsInput
+    upsert?: CommunityCommentUpsertWithoutReportsInput
+    disconnect?: CommunityCommentWhereInput | boolean
+    delete?: CommunityCommentWhereInput | boolean
+    connect?: CommunityCommentWhereUniqueInput
+    update?: XOR<XOR<CommunityCommentUpdateToOneWithWhereWithoutReportsInput, CommunityCommentUpdateWithoutReportsInput>, CommunityCommentUncheckedUpdateWithoutReportsInput>
+  }
+
+  export type CommunityPostUpdateOneWithoutReportsNestedInput = {
+    create?: XOR<CommunityPostCreateWithoutReportsInput, CommunityPostUncheckedCreateWithoutReportsInput>
+    connectOrCreate?: CommunityPostCreateOrConnectWithoutReportsInput
+    upsert?: CommunityPostUpsertWithoutReportsInput
+    disconnect?: CommunityPostWhereInput | boolean
+    delete?: CommunityPostWhereInput | boolean
+    connect?: CommunityPostWhereUniqueInput
+    update?: XOR<XOR<CommunityPostUpdateToOneWithWhereWithoutReportsInput, CommunityPostUpdateWithoutReportsInput>, CommunityPostUncheckedUpdateWithoutReportsInput>
   }
 
   export type UserCreateNestedOneWithoutMediaRestrictionsInput = {
@@ -62180,6 +66134,57 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumIssueStatusFilter<$PrismaModel>
     _max?: NestedEnumIssueStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumReportTargetTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportTargetType | EnumReportTargetTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportTargetTypeFilter<$PrismaModel> | $Enums.ReportTargetType
+  }
+
+  export type NestedEnumReportReasonFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportReason | EnumReportReasonFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportReasonFilter<$PrismaModel> | $Enums.ReportReason
+  }
+
+  export type NestedEnumReportStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportStatus | EnumReportStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportStatusFilter<$PrismaModel> | $Enums.ReportStatus
+  }
+
+  export type NestedEnumReportTargetTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportTargetType | EnumReportTargetTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportTargetType[] | ListEnumReportTargetTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportTargetTypeWithAggregatesFilter<$PrismaModel> | $Enums.ReportTargetType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportTargetTypeFilter<$PrismaModel>
+    _max?: NestedEnumReportTargetTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumReportReasonWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportReason | EnumReportReasonFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportReason[] | ListEnumReportReasonFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportReasonWithAggregatesFilter<$PrismaModel> | $Enums.ReportReason
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportReasonFilter<$PrismaModel>
+    _max?: NestedEnumReportReasonFilter<$PrismaModel>
+  }
+
+  export type NestedEnumReportStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ReportStatus | EnumReportStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ReportStatus[] | ListEnumReportStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumReportStatusWithAggregatesFilter<$PrismaModel> | $Enums.ReportStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumReportStatusFilter<$PrismaModel>
+    _max?: NestedEnumReportStatusFilter<$PrismaModel>
   }
 
   export type NestedEnumMediaRestrictionTypeFilter<$PrismaModel = never> = {
@@ -62751,6 +66756,7 @@ export namespace Prisma {
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutAuthorInput = {
@@ -62777,6 +66783,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutAuthorInput = {
@@ -63272,19 +67279,31 @@ export namespace Prisma {
   export type CommunityCommentCreateWithoutAuthorInput = {
     id?: string
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     post?: CommunityPostCreateNestedOneWithoutCommentsInput
     issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentUncheckedCreateWithoutAuthorInput = {
     id?: string
     postId?: string | null
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentCreateOrConnectWithoutAuthorInput = {
@@ -63294,6 +67313,110 @@ export namespace Prisma {
 
   export type CommunityCommentCreateManyAuthorInputEnvelope = {
     data: CommunityCommentCreateManyAuthorInput | CommunityCommentCreateManyAuthorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CommentEditHistoryCreateWithoutEditorInput = {
+    id?: string
+    previousBody: string
+    editedAt?: Date | string
+    comment: CommunityCommentCreateNestedOneWithoutEditHistoryInput
+  }
+
+  export type CommentEditHistoryUncheckedCreateWithoutEditorInput = {
+    id?: string
+    commentId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type CommentEditHistoryCreateOrConnectWithoutEditorInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    create: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput>
+  }
+
+  export type CommentEditHistoryCreateManyEditorInputEnvelope = {
+    data: CommentEditHistoryCreateManyEditorInput | CommentEditHistoryCreateManyEditorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ContentReportCreateWithoutReporterInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reviewedBy?: UserCreateNestedOneWithoutContentReportsReviewedInput
+    comment?: CommunityCommentCreateNestedOneWithoutReportsInput
+    post?: CommunityPostCreateNestedOneWithoutReportsInput
+  }
+
+  export type ContentReportUncheckedCreateWithoutReporterInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateOrConnectWithoutReporterInput = {
+    where: ContentReportWhereUniqueInput
+    create: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput>
+  }
+
+  export type ContentReportCreateManyReporterInputEnvelope = {
+    data: ContentReportCreateManyReporterInput | ContentReportCreateManyReporterInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ContentReportCreateWithoutReviewedByInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reporter: UserCreateNestedOneWithoutContentReportsFiledInput
+    comment?: CommunityCommentCreateNestedOneWithoutReportsInput
+    post?: CommunityPostCreateNestedOneWithoutReportsInput
+  }
+
+  export type ContentReportUncheckedCreateWithoutReviewedByInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateOrConnectWithoutReviewedByInput = {
+    where: ContentReportWhereUniqueInput
+    create: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput>
+  }
+
+  export type ContentReportCreateManyReviewedByInputEnvelope = {
+    data: ContentReportCreateManyReviewedByInput | ContentReportCreateManyReviewedByInput[]
     skipDuplicates?: boolean
   }
 
@@ -64434,9 +68557,90 @@ export namespace Prisma {
     authorId?: StringFilter<"CommunityComment"> | string
     postId?: StringNullableFilter<"CommunityComment"> | string | null
     issueId?: StringNullableFilter<"CommunityComment"> | string | null
+    parentId?: StringNullableFilter<"CommunityComment"> | string | null
     body?: StringFilter<"CommunityComment"> | string
+    isEdited?: BoolFilter<"CommunityComment"> | boolean
+    editedAt?: DateTimeNullableFilter<"CommunityComment"> | Date | string | null
     createdAt?: DateTimeFilter<"CommunityComment"> | Date | string
     updatedAt?: DateTimeFilter<"CommunityComment"> | Date | string
+  }
+
+  export type CommentEditHistoryUpsertWithWhereUniqueWithoutEditorInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    update: XOR<CommentEditHistoryUpdateWithoutEditorInput, CommentEditHistoryUncheckedUpdateWithoutEditorInput>
+    create: XOR<CommentEditHistoryCreateWithoutEditorInput, CommentEditHistoryUncheckedCreateWithoutEditorInput>
+  }
+
+  export type CommentEditHistoryUpdateWithWhereUniqueWithoutEditorInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    data: XOR<CommentEditHistoryUpdateWithoutEditorInput, CommentEditHistoryUncheckedUpdateWithoutEditorInput>
+  }
+
+  export type CommentEditHistoryUpdateManyWithWhereWithoutEditorInput = {
+    where: CommentEditHistoryScalarWhereInput
+    data: XOR<CommentEditHistoryUpdateManyMutationInput, CommentEditHistoryUncheckedUpdateManyWithoutEditorInput>
+  }
+
+  export type CommentEditHistoryScalarWhereInput = {
+    AND?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+    OR?: CommentEditHistoryScalarWhereInput[]
+    NOT?: CommentEditHistoryScalarWhereInput | CommentEditHistoryScalarWhereInput[]
+    id?: StringFilter<"CommentEditHistory"> | string
+    commentId?: StringFilter<"CommentEditHistory"> | string
+    editorId?: StringFilter<"CommentEditHistory"> | string
+    previousBody?: StringFilter<"CommentEditHistory"> | string
+    editedAt?: DateTimeFilter<"CommentEditHistory"> | Date | string
+  }
+
+  export type ContentReportUpsertWithWhereUniqueWithoutReporterInput = {
+    where: ContentReportWhereUniqueInput
+    update: XOR<ContentReportUpdateWithoutReporterInput, ContentReportUncheckedUpdateWithoutReporterInput>
+    create: XOR<ContentReportCreateWithoutReporterInput, ContentReportUncheckedCreateWithoutReporterInput>
+  }
+
+  export type ContentReportUpdateWithWhereUniqueWithoutReporterInput = {
+    where: ContentReportWhereUniqueInput
+    data: XOR<ContentReportUpdateWithoutReporterInput, ContentReportUncheckedUpdateWithoutReporterInput>
+  }
+
+  export type ContentReportUpdateManyWithWhereWithoutReporterInput = {
+    where: ContentReportScalarWhereInput
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyWithoutReporterInput>
+  }
+
+  export type ContentReportScalarWhereInput = {
+    AND?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+    OR?: ContentReportScalarWhereInput[]
+    NOT?: ContentReportScalarWhereInput | ContentReportScalarWhereInput[]
+    id?: StringFilter<"ContentReport"> | string
+    reporterId?: StringFilter<"ContentReport"> | string
+    targetType?: EnumReportTargetTypeFilter<"ContentReport"> | $Enums.ReportTargetType
+    commentId?: StringNullableFilter<"ContentReport"> | string | null
+    postId?: StringNullableFilter<"ContentReport"> | string | null
+    reason?: EnumReportReasonFilter<"ContentReport"> | $Enums.ReportReason
+    details?: StringNullableFilter<"ContentReport"> | string | null
+    status?: EnumReportStatusFilter<"ContentReport"> | $Enums.ReportStatus
+    reviewedById?: StringNullableFilter<"ContentReport"> | string | null
+    reviewedAt?: DateTimeNullableFilter<"ContentReport"> | Date | string | null
+    reviewNote?: StringNullableFilter<"ContentReport"> | string | null
+    createdAt?: DateTimeFilter<"ContentReport"> | Date | string
+    updatedAt?: DateTimeFilter<"ContentReport"> | Date | string
+  }
+
+  export type ContentReportUpsertWithWhereUniqueWithoutReviewedByInput = {
+    where: ContentReportWhereUniqueInput
+    update: XOR<ContentReportUpdateWithoutReviewedByInput, ContentReportUncheckedUpdateWithoutReviewedByInput>
+    create: XOR<ContentReportCreateWithoutReviewedByInput, ContentReportUncheckedCreateWithoutReviewedByInput>
+  }
+
+  export type ContentReportUpdateWithWhereUniqueWithoutReviewedByInput = {
+    where: ContentReportWhereUniqueInput
+    data: XOR<ContentReportUpdateWithoutReviewedByInput, ContentReportUncheckedUpdateWithoutReviewedByInput>
+  }
+
+  export type ContentReportUpdateManyWithWhereWithoutReviewedByInput = {
+    where: ContentReportScalarWhereInput
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyWithoutReviewedByInput>
   }
 
   export type MediaRestrictionUpsertWithWhereUniqueWithoutUserInput = {
@@ -64652,6 +68856,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -64711,6 +68918,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -64786,6 +68996,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -64845,6 +69058,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -64904,6 +69120,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -64963,6 +69182,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -65038,6 +69260,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -65097,6 +69322,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -65253,6 +69481,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -65312,6 +69543,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -65703,6 +69937,7 @@ export namespace Prisma {
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutPageInput = {
@@ -65729,6 +69964,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutPageInput = {
@@ -65916,6 +70152,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -65975,6 +70214,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -66268,6 +70510,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -66327,6 +70572,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -66485,6 +70733,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -66544,6 +70795,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -66692,6 +70946,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -66751,6 +71008,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -66901,6 +71161,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -66960,6 +71223,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -67076,6 +71342,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -67135,6 +71404,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -67364,6 +71636,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -67423,6 +71698,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -67780,6 +72058,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -67839,6 +72120,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -68109,6 +72393,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -68168,6 +72455,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -68440,6 +72730,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -68499,6 +72792,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -68602,6 +72898,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -68661,6 +72960,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -68771,6 +73073,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -68830,6 +73135,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -68946,6 +73254,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -69005,6 +73316,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -69064,6 +73378,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -69123,6 +73440,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -69364,6 +73684,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -69423,6 +73746,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -69660,6 +73986,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -69719,6 +74048,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -69877,6 +74209,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -69936,6 +74271,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -70084,6 +74422,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -70143,6 +74484,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -70218,6 +74562,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -70277,6 +74624,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -70336,6 +74686,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -70395,6 +74748,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -70515,6 +74871,7 @@ export namespace Prisma {
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutShareLinkInput = {
@@ -70541,6 +74898,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutShareLinkInput = {
@@ -70729,6 +75087,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -70788,6 +75149,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -71016,6 +75380,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -71075,6 +75442,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -71311,19 +75681,31 @@ export namespace Prisma {
   export type CommunityCommentCreateWithoutPostInput = {
     id?: string
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     author: UserCreateNestedOneWithoutCommunityCommentsInput
     issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentUncheckedCreateWithoutPostInput = {
     id?: string
     authorId: string
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentCreateOrConnectWithoutPostInput = {
@@ -71333,6 +75715,46 @@ export namespace Prisma {
 
   export type CommunityCommentCreateManyPostInputEnvelope = {
     data: CommunityCommentCreateManyPostInput | CommunityCommentCreateManyPostInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ContentReportCreateWithoutPostInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reporter: UserCreateNestedOneWithoutContentReportsFiledInput
+    reviewedBy?: UserCreateNestedOneWithoutContentReportsReviewedInput
+    comment?: CommunityCommentCreateNestedOneWithoutReportsInput
+  }
+
+  export type ContentReportUncheckedCreateWithoutPostInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateOrConnectWithoutPostInput = {
+    where: ContentReportWhereUniqueInput
+    create: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput>
+  }
+
+  export type ContentReportCreateManyPostInputEnvelope = {
+    data: ContentReportCreateManyPostInput | ContentReportCreateManyPostInput[]
     skipDuplicates?: boolean
   }
 
@@ -71398,6 +75820,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -71457,6 +75882,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -71675,6 +76103,22 @@ export namespace Prisma {
     data: XOR<CommunityCommentUpdateManyMutationInput, CommunityCommentUncheckedUpdateManyWithoutPostInput>
   }
 
+  export type ContentReportUpsertWithWhereUniqueWithoutPostInput = {
+    where: ContentReportWhereUniqueInput
+    update: XOR<ContentReportUpdateWithoutPostInput, ContentReportUncheckedUpdateWithoutPostInput>
+    create: XOR<ContentReportCreateWithoutPostInput, ContentReportUncheckedCreateWithoutPostInput>
+  }
+
+  export type ContentReportUpdateWithWhereUniqueWithoutPostInput = {
+    where: ContentReportWhereUniqueInput
+    data: XOR<ContentReportUpdateWithoutPostInput, ContentReportUncheckedUpdateWithoutPostInput>
+  }
+
+  export type ContentReportUpdateManyWithWhereWithoutPostInput = {
+    where: ContentReportScalarWhereInput
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyWithoutPostInput>
+  }
+
   export type UserCreateWithoutFollowingInput = {
     id: string
     name: string
@@ -71726,6 +76170,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -71785,6 +76232,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -71849,6 +76299,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -71908,6 +76361,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -71983,6 +76439,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -72042,6 +76501,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -72112,6 +76574,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -72171,6 +76636,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -72230,6 +76698,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -72289,6 +76760,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -72326,6 +76800,7 @@ export namespace Prisma {
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutRatingsInput = {
@@ -72352,6 +76827,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutRatingsInput = {
@@ -72472,6 +76948,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -72531,6 +77010,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -72574,6 +77056,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutRatingsInput = {
@@ -72600,6 +77083,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type ShareLinkUpsertWithoutRatingsInput = {
@@ -72710,6 +77194,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -72769,6 +77256,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -72806,6 +77296,7 @@ export namespace Prisma {
     ratings?: RatingCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutBookmarksInput = {
@@ -72832,6 +77323,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutBookmarksInput = {
@@ -72952,6 +77444,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -73011,6 +77506,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -73054,6 +77552,7 @@ export namespace Prisma {
     ratings?: RatingUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutBookmarksInput = {
@@ -73080,6 +77579,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type ShareLinkUpsertWithoutBookmarksInput = {
@@ -73190,6 +77690,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -73249,6 +77752,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -73313,6 +77819,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -73372,6 +77881,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -73543,6 +78055,7 @@ export namespace Prisma {
     ratings?: RatingCreateNestedManyWithoutPostInput
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     comments?: CommunityCommentCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutForkRecordsInput = {
@@ -73569,6 +78082,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedCreateNestedManyWithoutPostInput
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutForkRecordsInput = {
@@ -73638,6 +78152,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -73697,6 +78214,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -73767,6 +78287,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -73826,6 +78349,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -74015,6 +78541,7 @@ export namespace Prisma {
     ratings?: RatingUpdateManyWithoutPostNestedInput
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutForkRecordsInput = {
@@ -74041,6 +78568,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedUpdateManyWithoutPostNestedInput
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type UserCreateWithoutViewEventsGivenInput = {
@@ -74094,6 +78622,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -74153,6 +78684,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -74217,6 +78751,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -74276,6 +78813,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -74351,6 +78891,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -74410,6 +78953,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -74480,6 +79026,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -74539,6 +79088,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -74598,6 +79150,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -74657,6 +79212,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -74721,6 +79279,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -74780,6 +79341,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -74883,6 +79447,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -74942,6 +79509,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -75012,6 +79582,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -75071,6 +79644,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -75181,6 +79757,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -75240,6 +79819,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -75407,6 +79989,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -75466,6 +80051,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -75582,6 +80170,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -75641,6 +80232,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -75705,6 +80299,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -75764,6 +80361,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -75839,6 +80439,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -75898,6 +80501,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -75968,6 +80574,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -76027,6 +80636,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -76086,6 +80698,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -76145,6 +80760,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -76209,6 +80827,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -76268,6 +80889,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -76308,19 +80932,31 @@ export namespace Prisma {
   export type CommunityCommentCreateWithoutIssueInput = {
     id?: string
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     author: UserCreateNestedOneWithoutCommunityCommentsInput
     post?: CommunityPostCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentUncheckedCreateWithoutIssueInput = {
     id?: string
     authorId: string
     postId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
   }
 
   export type CommunityCommentCreateOrConnectWithoutIssueInput = {
@@ -76395,6 +81031,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -76454,6 +81093,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -76524,6 +81166,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -76583,6 +81228,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -76761,6 +81409,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -76820,6 +81471,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -76857,6 +81511,7 @@ export namespace Prisma {
     ratings?: RatingCreateNestedManyWithoutPostInput
     bookmarks?: BookmarkCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
+    reports?: ContentReportCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostUncheckedCreateWithoutCommentsInput = {
@@ -76883,6 +81538,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedCreateNestedManyWithoutPostInput
     bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
     forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutPostInput
   }
 
   export type CommunityPostCreateOrConnectWithoutCommentsInput = {
@@ -76923,6 +81579,145 @@ export namespace Prisma {
   export type IssueReportCreateOrConnectWithoutCommentsInput = {
     where: IssueReportWhereUniqueInput
     create: XOR<IssueReportCreateWithoutCommentsInput, IssueReportUncheckedCreateWithoutCommentsInput>
+  }
+
+  export type CommunityCommentCreateWithoutRepliesInput = {
+    id?: string
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutCommunityCommentsInput
+    post?: CommunityPostCreateNestedOneWithoutCommentsInput
+    issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentUncheckedCreateWithoutRepliesInput = {
+    id?: string
+    authorId: string
+    postId?: string | null
+    issueId?: string | null
+    parentId?: string | null
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentCreateOrConnectWithoutRepliesInput = {
+    where: CommunityCommentWhereUniqueInput
+    create: XOR<CommunityCommentCreateWithoutRepliesInput, CommunityCommentUncheckedCreateWithoutRepliesInput>
+  }
+
+  export type CommunityCommentCreateWithoutParentInput = {
+    id?: string
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutCommunityCommentsInput
+    post?: CommunityPostCreateNestedOneWithoutCommentsInput
+    issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentUncheckedCreateWithoutParentInput = {
+    id?: string
+    authorId: string
+    postId?: string | null
+    issueId?: string | null
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentCreateOrConnectWithoutParentInput = {
+    where: CommunityCommentWhereUniqueInput
+    create: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput>
+  }
+
+  export type CommunityCommentCreateManyParentInputEnvelope = {
+    data: CommunityCommentCreateManyParentInput | CommunityCommentCreateManyParentInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type CommentEditHistoryCreateWithoutCommentInput = {
+    id?: string
+    previousBody: string
+    editedAt?: Date | string
+    editor: UserCreateNestedOneWithoutCommentEditsInput
+  }
+
+  export type CommentEditHistoryUncheckedCreateWithoutCommentInput = {
+    id?: string
+    editorId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type CommentEditHistoryCreateOrConnectWithoutCommentInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    create: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput>
+  }
+
+  export type CommentEditHistoryCreateManyCommentInputEnvelope = {
+    data: CommentEditHistoryCreateManyCommentInput | CommentEditHistoryCreateManyCommentInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ContentReportCreateWithoutCommentInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reporter: UserCreateNestedOneWithoutContentReportsFiledInput
+    reviewedBy?: UserCreateNestedOneWithoutContentReportsReviewedInput
+    post?: CommunityPostCreateNestedOneWithoutReportsInput
+  }
+
+  export type ContentReportUncheckedCreateWithoutCommentInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateOrConnectWithoutCommentInput = {
+    where: ContentReportWhereUniqueInput
+    create: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput>
+  }
+
+  export type ContentReportCreateManyCommentInputEnvelope = {
+    data: ContentReportCreateManyCommentInput | ContentReportCreateManyCommentInput[]
+    skipDuplicates?: boolean
   }
 
   export type UserUpsertWithoutCommunityCommentsInput = {
@@ -76987,6 +81782,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -77046,6 +81844,9 @@ export namespace Prisma {
     notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -77089,6 +81890,7 @@ export namespace Prisma {
     ratings?: RatingUpdateManyWithoutPostNestedInput
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutCommentsInput = {
@@ -77115,6 +81917,7 @@ export namespace Prisma {
     ratings?: RatingUncheckedUpdateManyWithoutPostNestedInput
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type IssueReportUpsertWithoutCommentsInput = {
@@ -77156,6 +81959,1163 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     images?: IssueReportImageUncheckedUpdateManyWithoutIssueNestedInput
+  }
+
+  export type CommunityCommentUpsertWithoutRepliesInput = {
+    update: XOR<CommunityCommentUpdateWithoutRepliesInput, CommunityCommentUncheckedUpdateWithoutRepliesInput>
+    create: XOR<CommunityCommentCreateWithoutRepliesInput, CommunityCommentUncheckedCreateWithoutRepliesInput>
+    where?: CommunityCommentWhereInput
+  }
+
+  export type CommunityCommentUpdateToOneWithWhereWithoutRepliesInput = {
+    where?: CommunityCommentWhereInput
+    data: XOR<CommunityCommentUpdateWithoutRepliesInput, CommunityCommentUncheckedUpdateWithoutRepliesInput>
+  }
+
+  export type CommunityCommentUpdateWithoutRepliesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
+    post?: CommunityPostUpdateOneWithoutCommentsNestedInput
+    issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUncheckedUpdateWithoutRepliesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUpsertWithWhereUniqueWithoutParentInput = {
+    where: CommunityCommentWhereUniqueInput
+    update: XOR<CommunityCommentUpdateWithoutParentInput, CommunityCommentUncheckedUpdateWithoutParentInput>
+    create: XOR<CommunityCommentCreateWithoutParentInput, CommunityCommentUncheckedCreateWithoutParentInput>
+  }
+
+  export type CommunityCommentUpdateWithWhereUniqueWithoutParentInput = {
+    where: CommunityCommentWhereUniqueInput
+    data: XOR<CommunityCommentUpdateWithoutParentInput, CommunityCommentUncheckedUpdateWithoutParentInput>
+  }
+
+  export type CommunityCommentUpdateManyWithWhereWithoutParentInput = {
+    where: CommunityCommentScalarWhereInput
+    data: XOR<CommunityCommentUpdateManyMutationInput, CommunityCommentUncheckedUpdateManyWithoutParentInput>
+  }
+
+  export type CommentEditHistoryUpsertWithWhereUniqueWithoutCommentInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    update: XOR<CommentEditHistoryUpdateWithoutCommentInput, CommentEditHistoryUncheckedUpdateWithoutCommentInput>
+    create: XOR<CommentEditHistoryCreateWithoutCommentInput, CommentEditHistoryUncheckedCreateWithoutCommentInput>
+  }
+
+  export type CommentEditHistoryUpdateWithWhereUniqueWithoutCommentInput = {
+    where: CommentEditHistoryWhereUniqueInput
+    data: XOR<CommentEditHistoryUpdateWithoutCommentInput, CommentEditHistoryUncheckedUpdateWithoutCommentInput>
+  }
+
+  export type CommentEditHistoryUpdateManyWithWhereWithoutCommentInput = {
+    where: CommentEditHistoryScalarWhereInput
+    data: XOR<CommentEditHistoryUpdateManyMutationInput, CommentEditHistoryUncheckedUpdateManyWithoutCommentInput>
+  }
+
+  export type ContentReportUpsertWithWhereUniqueWithoutCommentInput = {
+    where: ContentReportWhereUniqueInput
+    update: XOR<ContentReportUpdateWithoutCommentInput, ContentReportUncheckedUpdateWithoutCommentInput>
+    create: XOR<ContentReportCreateWithoutCommentInput, ContentReportUncheckedCreateWithoutCommentInput>
+  }
+
+  export type ContentReportUpdateWithWhereUniqueWithoutCommentInput = {
+    where: ContentReportWhereUniqueInput
+    data: XOR<ContentReportUpdateWithoutCommentInput, ContentReportUncheckedUpdateWithoutCommentInput>
+  }
+
+  export type ContentReportUpdateManyWithWhereWithoutCommentInput = {
+    where: ContentReportScalarWhereInput
+    data: XOR<ContentReportUpdateManyMutationInput, ContentReportUncheckedUpdateManyWithoutCommentInput>
+  }
+
+  export type CommunityCommentCreateWithoutEditHistoryInput = {
+    id?: string
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutCommunityCommentsInput
+    post?: CommunityPostCreateNestedOneWithoutCommentsInput
+    issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    reports?: ContentReportCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentUncheckedCreateWithoutEditHistoryInput = {
+    id?: string
+    authorId: string
+    postId?: string | null
+    issueId?: string | null
+    parentId?: string | null
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    reports?: ContentReportUncheckedCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentCreateOrConnectWithoutEditHistoryInput = {
+    where: CommunityCommentWhereUniqueInput
+    create: XOR<CommunityCommentCreateWithoutEditHistoryInput, CommunityCommentUncheckedCreateWithoutEditHistoryInput>
+  }
+
+  export type UserCreateWithoutCommentEditsInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    assets?: AssetCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueCreateNestedManyWithoutOwnerInput
+    pages?: PageCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentCreateNestedManyWithoutOwnerInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostCreateNestedManyWithoutAuthorInput
+    followers?: FollowCreateNestedManyWithoutFollowingInput
+    following?: FollowCreateNestedManyWithoutFollowerInput
+    ratings?: RatingCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
+    mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserUncheckedCreateWithoutCommentEditsInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    assets?: AssetUncheckedCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceUncheckedCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseUncheckedCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueUncheckedCreateNestedManyWithoutOwnerInput
+    pages?: PageUncheckedCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkUncheckedCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionUncheckedCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogUncheckedCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkUncheckedCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostUncheckedCreateNestedManyWithoutAuthorInput
+    followers?: FollowUncheckedCreateNestedManyWithoutFollowingInput
+    following?: FollowUncheckedCreateNestedManyWithoutFollowerInput
+    ratings?: RatingUncheckedCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkUncheckedCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordUncheckedCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordUncheckedCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventUncheckedCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventUncheckedCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationUncheckedCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationUncheckedCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageUncheckedCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationUncheckedCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
+    mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceUncheckedCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceUncheckedCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserCreateOrConnectWithoutCommentEditsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutCommentEditsInput, UserUncheckedCreateWithoutCommentEditsInput>
+  }
+
+  export type CommunityCommentUpsertWithoutEditHistoryInput = {
+    update: XOR<CommunityCommentUpdateWithoutEditHistoryInput, CommunityCommentUncheckedUpdateWithoutEditHistoryInput>
+    create: XOR<CommunityCommentCreateWithoutEditHistoryInput, CommunityCommentUncheckedCreateWithoutEditHistoryInput>
+    where?: CommunityCommentWhereInput
+  }
+
+  export type CommunityCommentUpdateToOneWithWhereWithoutEditHistoryInput = {
+    where?: CommunityCommentWhereInput
+    data: XOR<CommunityCommentUpdateWithoutEditHistoryInput, CommunityCommentUncheckedUpdateWithoutEditHistoryInput>
+  }
+
+  export type CommunityCommentUpdateWithoutEditHistoryInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
+    post?: CommunityPostUpdateOneWithoutCommentsNestedInput
+    issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUncheckedUpdateWithoutEditHistoryInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
+  }
+
+  export type UserUpsertWithoutCommentEditsInput = {
+    update: XOR<UserUpdateWithoutCommentEditsInput, UserUncheckedUpdateWithoutCommentEditsInput>
+    create: XOR<UserCreateWithoutCommentEditsInput, UserUncheckedCreateWithoutCommentEditsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutCommentEditsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutCommentEditsInput, UserUncheckedUpdateWithoutCommentEditsInput>
+  }
+
+  export type UserUpdateWithoutCommentEditsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    assets?: AssetUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUpdateManyWithoutOwnerNestedInput
+    pages?: PageUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUpdateManyWithoutFollowingNestedInput
+    following?: FollowUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
+    mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutCommentEditsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    assets?: AssetUncheckedUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUncheckedUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUncheckedUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUncheckedUpdateManyWithoutOwnerNestedInput
+    pages?: PageUncheckedUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUncheckedUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUncheckedUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUncheckedUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUncheckedUpdateManyWithoutFollowingNestedInput
+    following?: FollowUncheckedUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUncheckedUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUncheckedUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUncheckedUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUncheckedUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUncheckedUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUncheckedUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUncheckedUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUncheckedUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUncheckedUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
+    mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUncheckedUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUncheckedUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type UserCreateWithoutContentReportsFiledInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    assets?: AssetCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueCreateNestedManyWithoutOwnerInput
+    pages?: PageCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentCreateNestedManyWithoutOwnerInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostCreateNestedManyWithoutAuthorInput
+    followers?: FollowCreateNestedManyWithoutFollowingInput
+    following?: FollowCreateNestedManyWithoutFollowerInput
+    ratings?: RatingCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
+    mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserUncheckedCreateWithoutContentReportsFiledInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    assets?: AssetUncheckedCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceUncheckedCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseUncheckedCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueUncheckedCreateNestedManyWithoutOwnerInput
+    pages?: PageUncheckedCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkUncheckedCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionUncheckedCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogUncheckedCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkUncheckedCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostUncheckedCreateNestedManyWithoutAuthorInput
+    followers?: FollowUncheckedCreateNestedManyWithoutFollowingInput
+    following?: FollowUncheckedCreateNestedManyWithoutFollowerInput
+    ratings?: RatingUncheckedCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkUncheckedCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordUncheckedCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordUncheckedCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventUncheckedCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventUncheckedCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationUncheckedCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationUncheckedCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageUncheckedCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationUncheckedCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
+    mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceUncheckedCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceUncheckedCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserCreateOrConnectWithoutContentReportsFiledInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutContentReportsFiledInput, UserUncheckedCreateWithoutContentReportsFiledInput>
+  }
+
+  export type UserCreateWithoutContentReportsReviewedInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    assets?: AssetCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueCreateNestedManyWithoutOwnerInput
+    pages?: PageCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentCreateNestedManyWithoutOwnerInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostCreateNestedManyWithoutAuthorInput
+    followers?: FollowCreateNestedManyWithoutFollowingInput
+    following?: FollowCreateNestedManyWithoutFollowerInput
+    ratings?: RatingCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserUncheckedCreateWithoutContentReportsReviewedInput = {
+    id: string
+    name: string
+    email: string
+    emailVerified?: boolean
+    hasRealEmail?: boolean
+    phone?: string | null
+    image?: string | null
+    username?: string | null
+    bio?: string | null
+    role?: $Enums.UserRole
+    mediaDeletedAt?: Date | string | null
+    accountPrivacy?: $Enums.AccountPrivacy
+    followersCount?: number
+    followingCount?: number
+    publicPostsCount?: number
+    profileViewsCount?: number
+    preferredLang?: string
+    preferredTheme?: string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    assets?: AssetUncheckedCreateNestedManyWithoutOwnerInput
+    assetReferences?: AssetReferenceUncheckedCreateNestedManyWithoutOwnerInput
+    databases?: DatabaseUncheckedCreateNestedManyWithoutOwnerInput
+    databaseRelations?: DatabaseRelationValueUncheckedCreateNestedManyWithoutOwnerInput
+    pages?: PageUncheckedCreateNestedManyWithoutOwnerInput
+    pageDocuments?: PageDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    pageLinks?: PageLinkUncheckedCreateNestedManyWithoutOwnerInput
+    pageVersions?: PageVersionUncheckedCreateNestedManyWithoutOwnerInput
+    popupDocuments?: PopupDocumentUncheckedCreateNestedManyWithoutOwnerInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    syncOps?: SyncOpLogUncheckedCreateNestedManyWithoutOwnerInput
+    shareLinks?: ShareLinkUncheckedCreateNestedManyWithoutOwnerInput
+    communityPosts?: CommunityPostUncheckedCreateNestedManyWithoutAuthorInput
+    followers?: FollowUncheckedCreateNestedManyWithoutFollowingInput
+    following?: FollowUncheckedCreateNestedManyWithoutFollowerInput
+    ratings?: RatingUncheckedCreateNestedManyWithoutRaterInput
+    bookmarks?: BookmarkUncheckedCreateNestedManyWithoutUserInput
+    forksMade?: ForkRecordUncheckedCreateNestedManyWithoutForkedByInput
+    forksReceived?: ForkRecordUncheckedCreateNestedManyWithoutSourceOwnerInput
+    viewEventsGiven?: ViewEventUncheckedCreateNestedManyWithoutViewerInput
+    viewEventsReceived?: ViewEventUncheckedCreateNestedManyWithoutOwnerInput
+    conversationsA?: ConversationUncheckedCreateNestedManyWithoutUserAInput
+    conversationsB?: ConversationUncheckedCreateNestedManyWithoutUserBInput
+    messagesSent?: DirectMessageUncheckedCreateNestedManyWithoutSenderInput
+    notificationsReceived?: NotificationUncheckedCreateNestedManyWithoutRecipientInput
+    notificationsTriggered?: NotificationUncheckedCreateNestedManyWithoutActorInput
+    issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
+    issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
+    communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
+    restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
+    restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
+    userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
+    deviceBansCreated?: BannedDeviceUncheckedCreateNestedManyWithoutCreatedByInput
+    deviceBansRevoked?: BannedDeviceUncheckedCreateNestedManyWithoutRevokedByInput
+  }
+
+  export type UserCreateOrConnectWithoutContentReportsReviewedInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutContentReportsReviewedInput, UserUncheckedCreateWithoutContentReportsReviewedInput>
+  }
+
+  export type CommunityCommentCreateWithoutReportsInput = {
+    id?: string
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutCommunityCommentsInput
+    post?: CommunityPostCreateNestedOneWithoutCommentsInput
+    issue?: IssueReportCreateNestedOneWithoutCommentsInput
+    parent?: CommunityCommentCreateNestedOneWithoutRepliesInput
+    replies?: CommunityCommentCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentUncheckedCreateWithoutReportsInput = {
+    id?: string
+    authorId: string
+    postId?: string | null
+    issueId?: string | null
+    parentId?: string | null
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    replies?: CommunityCommentUncheckedCreateNestedManyWithoutParentInput
+    editHistory?: CommentEditHistoryUncheckedCreateNestedManyWithoutCommentInput
+  }
+
+  export type CommunityCommentCreateOrConnectWithoutReportsInput = {
+    where: CommunityCommentWhereUniqueInput
+    create: XOR<CommunityCommentCreateWithoutReportsInput, CommunityCommentUncheckedCreateWithoutReportsInput>
+  }
+
+  export type CommunityPostCreateWithoutReportsInput = {
+    id?: string
+    type?: $Enums.PostType
+    title?: string | null
+    caption?: string
+    tags?: CommunityPostCreatetagsInput | string[]
+    summarySnippet?: string | null
+    coverAssetId?: string | null
+    privacy?: $Enums.ContentPrivacy
+    allowDuplicate?: boolean
+    ratingAvg?: number
+    ratingCount?: number
+    forksCount?: number
+    viewsCount?: number
+    bookmarksCount?: number
+    commentsCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutCommunityPostsInput
+    page?: PageCreateNestedOneWithoutCommunityPostsInput
+    shareLink?: ShareLinkCreateNestedOneWithoutCommunityPostsInput
+    ratings?: RatingCreateNestedManyWithoutPostInput
+    bookmarks?: BookmarkCreateNestedManyWithoutPostInput
+    forkRecords?: ForkRecordCreateNestedManyWithoutPostInput
+    comments?: CommunityCommentCreateNestedManyWithoutPostInput
+  }
+
+  export type CommunityPostUncheckedCreateWithoutReportsInput = {
+    id?: string
+    authorId: string
+    type?: $Enums.PostType
+    title?: string | null
+    caption?: string
+    tags?: CommunityPostCreatetagsInput | string[]
+    pageId?: string | null
+    shareLinkId?: string | null
+    summarySnippet?: string | null
+    coverAssetId?: string | null
+    privacy?: $Enums.ContentPrivacy
+    allowDuplicate?: boolean
+    ratingAvg?: number
+    ratingCount?: number
+    forksCount?: number
+    viewsCount?: number
+    bookmarksCount?: number
+    commentsCount?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    ratings?: RatingUncheckedCreateNestedManyWithoutPostInput
+    bookmarks?: BookmarkUncheckedCreateNestedManyWithoutPostInput
+    forkRecords?: ForkRecordUncheckedCreateNestedManyWithoutPostInput
+    comments?: CommunityCommentUncheckedCreateNestedManyWithoutPostInput
+  }
+
+  export type CommunityPostCreateOrConnectWithoutReportsInput = {
+    where: CommunityPostWhereUniqueInput
+    create: XOR<CommunityPostCreateWithoutReportsInput, CommunityPostUncheckedCreateWithoutReportsInput>
+  }
+
+  export type UserUpsertWithoutContentReportsFiledInput = {
+    update: XOR<UserUpdateWithoutContentReportsFiledInput, UserUncheckedUpdateWithoutContentReportsFiledInput>
+    create: XOR<UserCreateWithoutContentReportsFiledInput, UserUncheckedCreateWithoutContentReportsFiledInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutContentReportsFiledInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutContentReportsFiledInput, UserUncheckedUpdateWithoutContentReportsFiledInput>
+  }
+
+  export type UserUpdateWithoutContentReportsFiledInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    assets?: AssetUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUpdateManyWithoutOwnerNestedInput
+    pages?: PageUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUpdateManyWithoutFollowingNestedInput
+    following?: FollowUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
+    mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutContentReportsFiledInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    assets?: AssetUncheckedUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUncheckedUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUncheckedUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUncheckedUpdateManyWithoutOwnerNestedInput
+    pages?: PageUncheckedUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUncheckedUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUncheckedUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUncheckedUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUncheckedUpdateManyWithoutFollowingNestedInput
+    following?: FollowUncheckedUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUncheckedUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUncheckedUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUncheckedUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUncheckedUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUncheckedUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUncheckedUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUncheckedUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUncheckedUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUncheckedUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
+    mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUncheckedUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUncheckedUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type UserUpsertWithoutContentReportsReviewedInput = {
+    update: XOR<UserUpdateWithoutContentReportsReviewedInput, UserUncheckedUpdateWithoutContentReportsReviewedInput>
+    create: XOR<UserCreateWithoutContentReportsReviewedInput, UserUncheckedCreateWithoutContentReportsReviewedInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutContentReportsReviewedInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutContentReportsReviewedInput, UserUncheckedUpdateWithoutContentReportsReviewedInput>
+  }
+
+  export type UserUpdateWithoutContentReportsReviewedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    assets?: AssetUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUpdateManyWithoutOwnerNestedInput
+    pages?: PageUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUpdateManyWithoutFollowingNestedInput
+    following?: FollowUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutContentReportsReviewedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    hasRealEmail?: BoolFieldUpdateOperationsInput | boolean
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    mediaDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountPrivacy?: EnumAccountPrivacyFieldUpdateOperationsInput | $Enums.AccountPrivacy
+    followersCount?: IntFieldUpdateOperationsInput | number
+    followingCount?: IntFieldUpdateOperationsInput | number
+    publicPostsCount?: IntFieldUpdateOperationsInput | number
+    profileViewsCount?: IntFieldUpdateOperationsInput | number
+    preferredLang?: StringFieldUpdateOperationsInput | string
+    preferredTheme?: StringFieldUpdateOperationsInput | string
+    editorAppearance?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    assets?: AssetUncheckedUpdateManyWithoutOwnerNestedInput
+    assetReferences?: AssetReferenceUncheckedUpdateManyWithoutOwnerNestedInput
+    databases?: DatabaseUncheckedUpdateManyWithoutOwnerNestedInput
+    databaseRelations?: DatabaseRelationValueUncheckedUpdateManyWithoutOwnerNestedInput
+    pages?: PageUncheckedUpdateManyWithoutOwnerNestedInput
+    pageDocuments?: PageDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    pageLinks?: PageLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    pageVersions?: PageVersionUncheckedUpdateManyWithoutOwnerNestedInput
+    popupDocuments?: PopupDocumentUncheckedUpdateManyWithoutOwnerNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    syncOps?: SyncOpLogUncheckedUpdateManyWithoutOwnerNestedInput
+    shareLinks?: ShareLinkUncheckedUpdateManyWithoutOwnerNestedInput
+    communityPosts?: CommunityPostUncheckedUpdateManyWithoutAuthorNestedInput
+    followers?: FollowUncheckedUpdateManyWithoutFollowingNestedInput
+    following?: FollowUncheckedUpdateManyWithoutFollowerNestedInput
+    ratings?: RatingUncheckedUpdateManyWithoutRaterNestedInput
+    bookmarks?: BookmarkUncheckedUpdateManyWithoutUserNestedInput
+    forksMade?: ForkRecordUncheckedUpdateManyWithoutForkedByNestedInput
+    forksReceived?: ForkRecordUncheckedUpdateManyWithoutSourceOwnerNestedInput
+    viewEventsGiven?: ViewEventUncheckedUpdateManyWithoutViewerNestedInput
+    viewEventsReceived?: ViewEventUncheckedUpdateManyWithoutOwnerNestedInput
+    conversationsA?: ConversationUncheckedUpdateManyWithoutUserANestedInput
+    conversationsB?: ConversationUncheckedUpdateManyWithoutUserBNestedInput
+    messagesSent?: DirectMessageUncheckedUpdateManyWithoutSenderNestedInput
+    notificationsReceived?: NotificationUncheckedUpdateManyWithoutRecipientNestedInput
+    notificationsTriggered?: NotificationUncheckedUpdateManyWithoutActorNestedInput
+    issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
+    issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
+    communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
+    restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
+    restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
+    userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
+    deviceBansCreated?: BannedDeviceUncheckedUpdateManyWithoutCreatedByNestedInput
+    deviceBansRevoked?: BannedDeviceUncheckedUpdateManyWithoutRevokedByNestedInput
+  }
+
+  export type CommunityCommentUpsertWithoutReportsInput = {
+    update: XOR<CommunityCommentUpdateWithoutReportsInput, CommunityCommentUncheckedUpdateWithoutReportsInput>
+    create: XOR<CommunityCommentCreateWithoutReportsInput, CommunityCommentUncheckedCreateWithoutReportsInput>
+    where?: CommunityCommentWhereInput
+  }
+
+  export type CommunityCommentUpdateToOneWithWhereWithoutReportsInput = {
+    where?: CommunityCommentWhereInput
+    data: XOR<CommunityCommentUpdateWithoutReportsInput, CommunityCommentUncheckedUpdateWithoutReportsInput>
+  }
+
+  export type CommunityCommentUpdateWithoutReportsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
+    post?: CommunityPostUpdateOneWithoutCommentsNestedInput
+    issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUncheckedUpdateWithoutReportsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityPostUpsertWithoutReportsInput = {
+    update: XOR<CommunityPostUpdateWithoutReportsInput, CommunityPostUncheckedUpdateWithoutReportsInput>
+    create: XOR<CommunityPostCreateWithoutReportsInput, CommunityPostUncheckedCreateWithoutReportsInput>
+    where?: CommunityPostWhereInput
+  }
+
+  export type CommunityPostUpdateToOneWithWhereWithoutReportsInput = {
+    where?: CommunityPostWhereInput
+    data: XOR<CommunityPostUpdateWithoutReportsInput, CommunityPostUncheckedUpdateWithoutReportsInput>
+  }
+
+  export type CommunityPostUpdateWithoutReportsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: StringFieldUpdateOperationsInput | string
+    tags?: CommunityPostUpdatetagsInput | string[]
+    summarySnippet?: NullableStringFieldUpdateOperationsInput | string | null
+    coverAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    privacy?: EnumContentPrivacyFieldUpdateOperationsInput | $Enums.ContentPrivacy
+    allowDuplicate?: BoolFieldUpdateOperationsInput | boolean
+    ratingAvg?: FloatFieldUpdateOperationsInput | number
+    ratingCount?: IntFieldUpdateOperationsInput | number
+    forksCount?: IntFieldUpdateOperationsInput | number
+    viewsCount?: IntFieldUpdateOperationsInput | number
+    bookmarksCount?: IntFieldUpdateOperationsInput | number
+    commentsCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutCommunityPostsNestedInput
+    page?: PageUpdateOneWithoutCommunityPostsNestedInput
+    shareLink?: ShareLinkUpdateOneWithoutCommunityPostsNestedInput
+    ratings?: RatingUpdateManyWithoutPostNestedInput
+    bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
+    forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
+    comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+  }
+
+  export type CommunityPostUncheckedUpdateWithoutReportsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    type?: EnumPostTypeFieldUpdateOperationsInput | $Enums.PostType
+    title?: NullableStringFieldUpdateOperationsInput | string | null
+    caption?: StringFieldUpdateOperationsInput | string
+    tags?: CommunityPostUpdatetagsInput | string[]
+    pageId?: NullableStringFieldUpdateOperationsInput | string | null
+    shareLinkId?: NullableStringFieldUpdateOperationsInput | string | null
+    summarySnippet?: NullableStringFieldUpdateOperationsInput | string | null
+    coverAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    privacy?: EnumContentPrivacyFieldUpdateOperationsInput | $Enums.ContentPrivacy
+    allowDuplicate?: BoolFieldUpdateOperationsInput | boolean
+    ratingAvg?: FloatFieldUpdateOperationsInput | number
+    ratingCount?: IntFieldUpdateOperationsInput | number
+    forksCount?: IntFieldUpdateOperationsInput | number
+    viewsCount?: IntFieldUpdateOperationsInput | number
+    bookmarksCount?: IntFieldUpdateOperationsInput | number
+    commentsCount?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    ratings?: RatingUncheckedUpdateManyWithoutPostNestedInput
+    bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
+    forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
+    comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type UserCreateWithoutMediaRestrictionsInput = {
@@ -77210,6 +83170,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
     userDevices?: UserDeviceCreateNestedManyWithoutUserInput
@@ -77269,6 +83232,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
     userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
@@ -77333,6 +83299,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
     userDevices?: UserDeviceCreateNestedManyWithoutUserInput
@@ -77392,6 +83361,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
     userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
@@ -77456,6 +83428,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     userDevices?: UserDeviceCreateNestedManyWithoutUserInput
@@ -77515,6 +83490,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     userDevices?: UserDeviceUncheckedCreateNestedManyWithoutUserInput
@@ -77590,6 +83568,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
     userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
@@ -77649,6 +83630,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
     userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
@@ -77719,6 +83703,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
     userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
@@ -77778,6 +83765,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
     userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
@@ -77848,6 +83838,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     userDevices?: UserDeviceUpdateManyWithoutUserNestedInput
@@ -77907,6 +83900,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     userDevices?: UserDeviceUncheckedUpdateManyWithoutUserNestedInput
@@ -77966,6 +83962,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -78025,6 +84024,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -78100,6 +84102,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -78159,6 +84164,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -78218,6 +84226,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -78277,6 +84288,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -78341,6 +84355,9 @@ export namespace Prisma {
     issueReports?: IssueReportCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionCreateNestedManyWithoutRevokedByInput
@@ -78400,6 +84417,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedCreateNestedManyWithoutAuthorInput
     issuesResolved?: IssueReportUncheckedCreateNestedManyWithoutResolvedByInput
     communityComments?: CommunityCommentUncheckedCreateNestedManyWithoutAuthorInput
+    commentEdits?: CommentEditHistoryUncheckedCreateNestedManyWithoutEditorInput
+    contentReportsFiled?: ContentReportUncheckedCreateNestedManyWithoutReporterInput
+    contentReportsReviewed?: ContentReportUncheckedCreateNestedManyWithoutReviewedByInput
     mediaRestrictions?: MediaRestrictionUncheckedCreateNestedManyWithoutUserInput
     restrictionsCreated?: MediaRestrictionUncheckedCreateNestedManyWithoutCreatedByInput
     restrictionsRevoked?: MediaRestrictionUncheckedCreateNestedManyWithoutRevokedByInput
@@ -78475,6 +84495,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -78534,6 +84557,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -78604,6 +84630,9 @@ export namespace Prisma {
     issueReports?: IssueReportUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUpdateManyWithoutRevokedByNestedInput
@@ -78663,6 +84692,9 @@ export namespace Prisma {
     issueReports?: IssueReportUncheckedUpdateManyWithoutAuthorNestedInput
     issuesResolved?: IssueReportUncheckedUpdateManyWithoutResolvedByNestedInput
     communityComments?: CommunityCommentUncheckedUpdateManyWithoutAuthorNestedInput
+    commentEdits?: CommentEditHistoryUncheckedUpdateManyWithoutEditorNestedInput
+    contentReportsFiled?: ContentReportUncheckedUpdateManyWithoutReporterNestedInput
+    contentReportsReviewed?: ContentReportUncheckedUpdateManyWithoutReviewedByNestedInput
     mediaRestrictions?: MediaRestrictionUncheckedUpdateManyWithoutUserNestedInput
     restrictionsCreated?: MediaRestrictionUncheckedUpdateManyWithoutCreatedByNestedInput
     restrictionsRevoked?: MediaRestrictionUncheckedUpdateManyWithoutRevokedByNestedInput
@@ -79034,7 +85066,47 @@ export namespace Prisma {
     id?: string
     postId?: string | null
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentEditHistoryCreateManyEditorInput = {
+    id?: string
+    commentId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type ContentReportCreateManyReporterInput = {
+    id?: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateManyReviewedByInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -79742,6 +85814,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutAuthorInput = {
@@ -79768,6 +85841,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateManyWithoutAuthorInput = {
@@ -80284,26 +86358,152 @@ export namespace Prisma {
   export type CommunityCommentUpdateWithoutAuthorInput = {
     id?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     post?: CommunityPostUpdateOneWithoutCommentsNestedInput
     issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateWithoutAuthorInput = {
     id?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateManyWithoutAuthorInput = {
     id?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryUpdateWithoutEditorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    comment?: CommunityCommentUpdateOneRequiredWithoutEditHistoryNestedInput
+  }
+
+  export type CommentEditHistoryUncheckedUpdateWithoutEditorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    commentId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryUncheckedUpdateManyWithoutEditorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    commentId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUpdateWithoutReporterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reviewedBy?: UserUpdateOneWithoutContentReportsReviewedNestedInput
+    comment?: CommunityCommentUpdateOneWithoutReportsNestedInput
+    post?: CommunityPostUpdateOneWithoutReportsNestedInput
+  }
+
+  export type ContentReportUncheckedUpdateWithoutReporterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutReporterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUpdateWithoutReviewedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reporter?: UserUpdateOneRequiredWithoutContentReportsFiledNestedInput
+    comment?: CommunityCommentUpdateOneWithoutReportsNestedInput
+    post?: CommunityPostUpdateOneWithoutReportsNestedInput
+  }
+
+  export type ContentReportUncheckedUpdateWithoutReviewedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutReviewedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -81102,6 +87302,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutPageInput = {
@@ -81128,6 +87329,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateManyWithoutPageInput = {
@@ -81627,6 +87829,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateWithoutShareLinkInput = {
@@ -81653,6 +87856,7 @@ export namespace Prisma {
     bookmarks?: BookmarkUncheckedUpdateManyWithoutPostNestedInput
     forkRecords?: ForkRecordUncheckedUpdateManyWithoutPostNestedInput
     comments?: CommunityCommentUncheckedUpdateManyWithoutPostNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutPostNestedInput
   }
 
   export type CommunityPostUncheckedUpdateManyWithoutShareLinkInput = {
@@ -81820,7 +88024,25 @@ export namespace Prisma {
     id?: string
     authorId: string
     issueId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ContentReportCreateManyPostInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    commentId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -81912,26 +88134,86 @@ export namespace Prisma {
   export type CommunityCommentUpdateWithoutPostInput = {
     id?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
     issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateWithoutPostInput = {
     id?: StringFieldUpdateOperationsInput | string
     authorId?: StringFieldUpdateOperationsInput | string
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateManyWithoutPostInput = {
     id?: StringFieldUpdateOperationsInput | string
     authorId?: StringFieldUpdateOperationsInput | string
     issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUpdateWithoutPostInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reporter?: UserUpdateOneRequiredWithoutContentReportsFiledNestedInput
+    reviewedBy?: UserUpdateOneWithoutContentReportsReviewedNestedInput
+    comment?: CommunityCommentUpdateOneWithoutReportsNestedInput
+  }
+
+  export type ContentReportUncheckedUpdateWithoutPostInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutPostInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    commentId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -81983,7 +88265,10 @@ export namespace Prisma {
     id?: string
     authorId: string
     postId?: string | null
+    parentId?: string | null
     body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -82012,26 +88297,183 @@ export namespace Prisma {
   export type CommunityCommentUpdateWithoutIssueInput = {
     id?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
     post?: CommunityPostUpdateOneWithoutCommentsNestedInput
+    parent?: CommunityCommentUpdateOneWithoutRepliesNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateWithoutIssueInput = {
     id?: StringFieldUpdateOperationsInput | string
     authorId?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
   }
 
   export type CommunityCommentUncheckedUpdateManyWithoutIssueInput = {
     id?: StringFieldUpdateOperationsInput | string
     authorId?: StringFieldUpdateOperationsInput | string
     postId?: NullableStringFieldUpdateOperationsInput | string | null
+    parentId?: NullableStringFieldUpdateOperationsInput | string | null
     body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommunityCommentCreateManyParentInput = {
+    id?: string
+    authorId: string
+    postId?: string | null
+    issueId?: string | null
+    body: string
+    isEdited?: boolean
+    editedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommentEditHistoryCreateManyCommentInput = {
+    id?: string
+    editorId: string
+    previousBody: string
+    editedAt?: Date | string
+  }
+
+  export type ContentReportCreateManyCommentInput = {
+    id?: string
+    reporterId: string
+    targetType: $Enums.ReportTargetType
+    postId?: string | null
+    reason: $Enums.ReportReason
+    details?: string | null
+    status?: $Enums.ReportStatus
+    reviewedById?: string | null
+    reviewedAt?: Date | string | null
+    reviewNote?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type CommunityCommentUpdateWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutCommunityCommentsNestedInput
+    post?: CommunityPostUpdateOneWithoutCommentsNestedInput
+    issue?: IssueReportUpdateOneWithoutCommentsNestedInput
+    replies?: CommunityCommentUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUncheckedUpdateWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    replies?: CommunityCommentUncheckedUpdateManyWithoutParentNestedInput
+    editHistory?: CommentEditHistoryUncheckedUpdateManyWithoutCommentNestedInput
+    reports?: ContentReportUncheckedUpdateManyWithoutCommentNestedInput
+  }
+
+  export type CommunityCommentUncheckedUpdateManyWithoutParentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorId?: StringFieldUpdateOperationsInput | string
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    issueId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    isEdited?: BoolFieldUpdateOperationsInput | boolean
+    editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryUpdateWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    editor?: UserUpdateOneRequiredWithoutCommentEditsNestedInput
+  }
+
+  export type CommentEditHistoryUncheckedUpdateWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    editorId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type CommentEditHistoryUncheckedUpdateManyWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    editorId?: StringFieldUpdateOperationsInput | string
+    previousBody?: StringFieldUpdateOperationsInput | string
+    editedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUpdateWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reporter?: UserUpdateOneRequiredWithoutContentReportsFiledNestedInput
+    reviewedBy?: UserUpdateOneWithoutContentReportsReviewedNestedInput
+    post?: CommunityPostUpdateOneWithoutReportsNestedInput
+  }
+
+  export type ContentReportUncheckedUpdateWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ContentReportUncheckedUpdateManyWithoutCommentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reporterId?: StringFieldUpdateOperationsInput | string
+    targetType?: EnumReportTargetTypeFieldUpdateOperationsInput | $Enums.ReportTargetType
+    postId?: NullableStringFieldUpdateOperationsInput | string | null
+    reason?: EnumReportReasonFieldUpdateOperationsInput | $Enums.ReportReason
+    details?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumReportStatusFieldUpdateOperationsInput | $Enums.ReportStatus
+    reviewedById?: NullableStringFieldUpdateOperationsInput | string | null
+    reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    reviewNote?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

@@ -7,39 +7,10 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
-
-function renderNotificationText(n) {
-  const actor = n.actor?.name || "أحد المستخدمين";
-  const meta = n.metadata || {};
-  switch (n.type) {
-    case "NEW_POST":
-      return `${actor} نشر ملفاً جديداً: «${meta.postTitle || "ملخص جديد"}»`;
-    case "NEW_MESSAGE":
-      return meta.shareTitle
-        ? `${actor} أرسل لك ملفاً: «${meta.shareTitle}»`
-        : `${actor} أرسل لك رسالة: ${meta.preview || ""}`;
-    case "NEW_FOLLOW":
-      return `بدأ ${actor} بمتابعتك`;
-    case "FOLLOW_REQUEST":
-      return `${actor} يطلب متابعة حسابك`;
-    case "FOLLOW_ACCEPTED":
-      return `قبل ${actor} طلب متابعتك`;
-    case "NEW_RATING":
-      return `قيّم ${actor} «${meta.title || "ملفك"}» بـ ${meta.stars || 5} نجوم`;
-    case "NEW_FORK":
-      return `نسخ ${actor} «${meta.sourceTitle || "ملفك"}» إلى مساحته`;
-    default:
-      return `إشعار جديد من ${actor}`;
-  }
-}
-
-function resolveNotificationHref(n) {
-  const meta = n.metadata || {};
-  if (n.type === "NEW_MESSAGE") return `/community/messages?c=${encodeURIComponent(n.entityId || "")}`;
-  if (meta.shareToken) return `/s/${meta.shareToken}`;
-  if (n.actor?.username) return `/community/u/${encodeURIComponent(n.actor.username)}`;
-  return "/community";
-}
+import {
+  renderNotificationText,
+  resolveNotificationHref,
+} from "@/lib/community/notificationsFormat.js";
 
 export default function CommunityNotificationsPage() {
   const { user, authReady } = useApp();

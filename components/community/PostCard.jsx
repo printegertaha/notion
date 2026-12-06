@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  Flag,
   Layers,
   Link2,
   MessageCircle,
@@ -25,6 +26,7 @@ import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import CommentsDialog from "@/components/community/CommentsDialog.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
+import ReportContentDialog from "@/components/community/ReportContentDialog.jsx";
 
 export default function PostCard({
   post,
@@ -46,6 +48,7 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -61,7 +64,13 @@ export default function PostCard({
 
   const canModerate = Boolean(post.canModerate || mediaStatus?.canModerate);
   const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin);
-  const showModerationMenu = Boolean(canModerate && (!post.isOwner || isSuperAdmin));
+  const canReport = Boolean(user && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia);
+  const canDeletePost = Boolean(post.isOwner || canModerate);
+  const showPostMenu = Boolean(
+    canReport ||
+      canDeletePost ||
+      (isSuperAdmin && author?.id && author.id !== user?.id && openUserModeration),
+  );
 
   const author = post.author;
   const profileUrl = author?.username
@@ -234,7 +243,7 @@ export default function PostCard({
           </div>
         </div>
 
-        {showModerationMenu ? (
+        {showPostMenu && (
           <div ref={menuRef} className="relative shrink-0">
             <button
               type="button"
@@ -246,6 +255,19 @@ export default function PostCard({
             </button>
             {menuOpen && (
               <div className="absolute end-0 top-8 z-30 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-1 text-xs space-y-0.5">
+                {canReport && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setReportDialogOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                  >
+                    <Flag className="h-3.5 w-3.5 text-amber-500" />
+                    <span>إبلاغ عن المنشور</span>
+                  </button>
+                )}
                 {isSuperAdmin &&
                   author?.id &&
                   author.id !== user?.id &&
@@ -262,32 +284,24 @@ export default function PostCard({
                       <span>إدارة الحساب…</span>
                     </button>
                   )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setDeleteReason("");
-                    setDeleteDialogOpen(true);
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>حذف المنشور</span>
-                </button>
+                {canDeletePost && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setDeleteReason("");
+                      setDeleteDialogOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>حذف المنشور</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
-        ) : post.isOwner ? (
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={() => void handleDelete()}
-            title="حذف المنشور من المجتمع (يبقى الملف محفوظاً في مساحتك)"
-            className="h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        ) : null}
+        )}
       </div>
 
       {/* Caption */}
@@ -513,6 +527,14 @@ export default function PostCard({
         targetId={post.id}
         targetTitle={post.title || post.caption || "منشور"}
         onCountChange={(count) => onMutatePost?.(post.id, { commentsCount: count })}
+      />
+
+      <ReportContentDialog
+        open={reportDialogOpen}
+        onClose={() => setReportDialogOpen(false)}
+        targetType="POST"
+        postId={post.id}
+        targetPreview={post.title || post.caption || "منشور في المجتمع"}
       />
 
       <NativeDialog

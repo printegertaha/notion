@@ -373,6 +373,21 @@ export default function PageWorkspace({ pageId }) {
     </div>
   );
 
+  const fontClass =
+    page?.appearance?.font === "serif"
+      ? "font-editor-serif"
+      : page?.appearance?.font === "mono"
+        ? "font-editor-mono"
+        : "";
+  const sizeClass = page?.appearance?.smallText ? "text-sm" : "text-base";
+  const effectiveAppearance =
+    dragWidthRatio !== null
+      ? { ...(page?.appearance || {}), widthRatio: dragWidthRatio }
+      : page?.appearance;
+  const notebookLayout = resolveNotebookWidth(effectiveAppearance, workspaceWidth);
+  const notebookBounds = notebookLayout.bounds;
+  const currentWidthPct = Math.round(notebookLayout.widthRatio * 100);
+
   const topbarExtra = page ? (
     <div className="flex items-center gap-1">
       <button
@@ -650,21 +665,6 @@ export default function PageWorkspace({ pageId }) {
       </div>
     </div>
   ) : null;
-
-  const fontClass =
-    page?.appearance?.font === "serif"
-      ? "font-editor-serif"
-      : page?.appearance?.font === "mono"
-        ? "font-editor-mono"
-        : "";
-  const sizeClass = page?.appearance?.smallText ? "text-sm" : "text-base";
-  const effectiveAppearance =
-    dragWidthRatio !== null
-      ? { ...(page?.appearance || {}), widthRatio: dragWidthRatio }
-      : page?.appearance;
-  const notebookLayout = resolveNotebookWidth(effectiveAppearance, workspaceWidth);
-  const notebookBounds = notebookLayout.bounds;
-  const currentWidthPct = Math.round(notebookLayout.widthRatio * 100);
 
   async function applyNotebookWidthRatio(rawRatio) {
     if (!workspaceWidth || notebookBounds.isCompactViewport) return;

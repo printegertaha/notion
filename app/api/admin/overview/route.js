@@ -20,12 +20,14 @@ export async function GET(request) {
   const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
   if (!superAdmin) {
-    const [openIssues, resolvedIssues, totalPosts, totalComments] = await Promise.all([
-      prisma.issueReport.count({ where: { status: "OPEN" } }),
-      prisma.issueReport.count({ where: { status: "RESOLVED" } }),
-      prisma.communityPost.count(),
-      prisma.communityComment.count(),
-    ]);
+    const [openIssues, resolvedIssues, pendingReports, totalPosts, totalComments] =
+      await Promise.all([
+        prisma.issueReport.count({ where: { status: "OPEN" } }),
+        prisma.issueReport.count({ where: { status: "RESOLVED" } }),
+        prisma.contentReport.count({ where: { status: "PENDING" } }),
+        prisma.communityPost.count(),
+        prisma.communityComment.count(),
+      ]);
 
     return NextResponse.json(
       {
@@ -33,6 +35,7 @@ export async function GET(request) {
         kpis: {
           openIssues,
           resolvedIssues,
+          pendingReports,
           totalPosts,
           totalComments,
         },
@@ -47,6 +50,7 @@ export async function GET(request) {
     activeRestrictionsCount,
     openIssues,
     resolvedIssues,
+    pendingReports,
     devicesWithPriorBan,
     activeBannedDevices,
     recentLogs24h,
@@ -61,6 +65,7 @@ export async function GET(request) {
     }),
     prisma.issueReport.count({ where: { status: "OPEN" } }),
     prisma.issueReport.count({ where: { status: "RESOLVED" } }),
+    prisma.contentReport.count({ where: { status: "PENDING" } }),
     prisma.userDevice.count({ where: { hadPriorBan: true } }),
     prisma.bannedDevice.count({
       where: {
@@ -82,6 +87,7 @@ export async function GET(request) {
         activeRestrictionsCount,
         openIssues,
         resolvedIssues,
+        pendingReports,
         devicesWithPriorBan,
         activeBannedDevices,
         recentLogs24h,

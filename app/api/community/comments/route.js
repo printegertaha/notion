@@ -4,6 +4,10 @@ import { sanitizeCommunityUser } from "@/lib/auth/phone.js";
 import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit.js";
 import { enforceMediaAccess } from "@/lib/moderation/guard.js";
 import { createCommentSchema } from "@/lib/moderation/validators.js";
+import {
+  dispatchCommentNotifications,
+  resolveEligibleMentionedUsers,
+} from "@/lib/community/mentions.js";
 
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -15,6 +19,24 @@ const AUTHOR_SELECT = {
   accountPrivacy: true,
   role: true,
 };
+
+function serializeComment(c, { userId = null, canModerate = false } = {}) {
+  return {
+    id: c.id,
+    postId: c.postId,
+    issueId: c.issueId,
+    parentId: c.parentId || null,
+    body: c.body,
+    isEdited: Boolean(c.isEdited),
+    editedAt: c.editedAt || null,
+    editHistoryCount: c._count?.editHistory ?? 0,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+    author: sanitizeCommunityUser(c.author),
+    isOwner: Boolean(userId && userId === c.authorId),
+    canModerate: Boolean(canModerate),
+  };
+}
 
 /**
  * GET /api/community/comments?postId=... OR ?issueId=...
@@ -42,30 +64,27 @@ export async function GET(request) {
   const rows = await prisma.communityComment.findMany({
     where: postId ? { postId } : { issueId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    take: 150,
+    take: 300,
     include: {
       author: { select: AUTHOR_SELECT },
+      _count: { select: { editHistory: true } },
     },
   });
 
-  const items = rows.map((c) => ({
-    id: c.id,
-    postId: c.postId,
-    issueId: c.issueId,
-    body: c.body,
-    createdAt: c.createdAt,
-    author: sanitizeCommunityUser(c.author),
-    isOwner: Boolean(user?.id && user.id === c.authorId),
-    canModerate: Boolean(access?.canModerate),
-  }));
+  const items = rows.map((c) =>
+    serializeComment(c, {
+      userId: user?.id || null,
+      canModerate: Boolean(access?.canModerate),
+    }),
+  );
 
   return NextResponse.json({ items }, { headers: NO_STORE_HEADERS });
 }
 
 /**
  * POST /api/community/comments
- * Adds a comment to a CommunityPost or IssueReport.
- * Enforces FULL_MEDIA_BAN, MEDIA_READ_ONLY, and POST_BAN / ISSUE_BAN respectively.
+ * Adds a comment or reply (1-level threaded) to a CommunityPost or IssueReport.
+ * Resolves eligible `@username` mentions and sends REPLY / MENTION notifications.
  */
 export async function POST(request) {
   const body = await request.json().catch(() => null);
@@ -77,7 +96,7 @@ export async function POST(request) {
     );
   }
 
-  const { postId, issueId, body: commentBody } = parsed.data;
+  const { postId, issueId, parentId, body: commentBody } = parsed.data;
   const action = postId ? "CREATE_POST_COMMENT" : "CREATE_ISSUE_COMMENT";
 
   const { user, access, errorResponse } = await enforceMediaAccess(request, {
@@ -100,23 +119,66 @@ export async function POST(request) {
   }
 
   const prisma = getPrisma();
+  let targetTitle = "";
+  let shareToken = null;
 
   if (postId) {
     const post = await prisma.communityPost.findUnique({
       where: { id: postId },
-      select: { id: true },
+      select: {
+        id: true,
+        title: true,
+        caption: true,
+        shareLink: { select: { token: true, isActive: true } },
+      },
     });
     if (!post) {
       return NextResponse.json({ error: "POST_NOT_FOUND" }, { status: 404 });
     }
+    targetTitle = post.title || post.caption || "";
+    shareToken = post.shareLink?.isActive ? post.shareLink.token : null;
   } else if (issueId) {
     const issue = await prisma.issueReport.findUnique({
       where: { id: issueId },
-      select: { id: true },
+      select: { id: true, title: true },
     });
     if (!issue) {
       return NextResponse.json({ error: "ISSUE_NOT_FOUND" }, { status: 404 });
     }
+    targetTitle = issue.title || "";
+  }
+
+  let parentComment = null;
+  let effectiveParentId = null;
+
+  if (parentId) {
+    parentComment = await prisma.communityComment.findUnique({
+      where: { id: parentId },
+      select: {
+        id: true,
+        postId: true,
+        issueId: true,
+        parentId: true,
+        authorId: true,
+      },
+    });
+    if (!parentComment) {
+      return NextResponse.json(
+        { error: "PARENT_COMMENT_NOT_FOUND" },
+        { status: 404, headers: NO_STORE_HEADERS },
+      );
+    }
+    if (
+      (postId && parentComment.postId !== postId) ||
+      (issueId && parentComment.issueId !== issueId)
+    ) {
+      return NextResponse.json(
+        { error: "INVALID_PARENT_COMMENT" },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+    // 1-level threading: replies to a reply attach to the root thread comment
+    effectiveParentId = parentComment.parentId || parentComment.id;
   }
 
   const created = await prisma.$transaction(async (tx) => {
@@ -125,10 +187,12 @@ export async function POST(request) {
         authorId: user.id,
         postId: postId || null,
         issueId: issueId || null,
+        parentId: effectiveParentId,
         body: commentBody,
       },
       include: {
         author: { select: AUTHOR_SELECT },
+        _count: { select: { editHistory: true } },
       },
     });
 
@@ -147,18 +211,27 @@ export async function POST(request) {
     return comment;
   });
 
+  const mentionedUsers = await resolveEligibleMentionedUsers(prisma, commentBody, {
+    excludeUserId: user.id,
+  });
+
+  await dispatchCommentNotifications(prisma, {
+    actor: user,
+    comment: created,
+    parentComment,
+    targetType: postId ? "post" : "issue",
+    targetId: postId || issueId,
+    targetTitle,
+    shareToken,
+    mentionedUsers,
+  });
+
   return NextResponse.json(
     {
-      comment: {
-        id: created.id,
-        postId: created.postId,
-        issueId: created.issueId,
-        body: created.body,
-        createdAt: created.createdAt,
-        author: sanitizeCommunityUser(created.author),
-        isOwner: true,
+      comment: serializeComment(created, {
+        userId: user.id,
         canModerate: Boolean(access?.canModerate),
-      },
+      }),
     },
     { status: 201, headers: NO_STORE_HEADERS },
   );

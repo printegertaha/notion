@@ -49,6 +49,29 @@ enum NotificationType {
   FOLLOW_ACCEPTED
   NEW_RATING
   NEW_FORK
+  COMMENT_REPLY
+  COMMENT_MENTION
+  CONTENT_REPORT
+}
+
+enum ReportTargetType {
+  COMMENT
+  POST
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  HARASSMENT
+  MISINFORMATION
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
 }
 
 enum UserRole {
@@ -121,6 +144,9 @@ model User {
   issueReports           IssueReport[]           @relation("IssueAuthor")
   issuesResolved         IssueReport[]           @relation("IssueResolver")
   communityComments      CommunityComment[]
+  commentEdits           CommentEditHistory[]    @relation("CommentEditor")
+  contentReportsFiled    ContentReport[]         @relation("ContentReportReporter")
+  contentReportsReviewed ContentReport[]         @relation("ContentReportReviewer")
   mediaRestrictions      MediaRestriction[]      @relation("UserMediaRestrictions")
   restrictionsCreated    MediaRestriction[]      @relation("RestrictionCreatedBy")
   restrictionsRevoked    MediaRestriction[]      @relation("RestrictionRevokedBy")
@@ -518,6 +544,7 @@ model CommunityPost {
   bookmarks      Bookmark[]
   forkRecords    ForkRecord[]
   comments       CommunityComment[]
+  reports        ContentReport[]
 
   @@index([privacy, createdAt(sort: Desc), id(sort: Desc)])
   @@index([privacy, ratingAvg(sort: Desc), ratingCount(sort: Desc), createdAt(sort: Desc)])
@@ -713,21 +740,71 @@ model IssueReportImage {
 }
 
 model CommunityComment {
-  id        String         @id @default(cuid())
-  authorId  String
-  postId    String?
-  issueId   String?
-  body      String         @db.VarChar(2000)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  post      CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
-  issue     IssueReport?   @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  id          String               @id @default(cuid())
+  authorId    String
+  postId      String?
+  issueId     String?
+  parentId    String?
+  body        String               @db.VarChar(2000)
+  isEdited    Boolean              @default(false)
+  editedAt    DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  author      User                 @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post        CommunityPost?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  issue       IssueReport?         @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  parent      CommunityComment?    @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     CommunityComment[]   @relation("CommentReplies")
+  editHistory CommentEditHistory[]
+  reports     ContentReport[]
 
   @@index([postId, createdAt(sort: Asc)])
   @@index([issueId, createdAt(sort: Asc)])
+  @@index([parentId, createdAt(sort: Asc)])
   @@index([authorId, createdAt(sort: Desc)])
   @@map("community_comment")
+}
+
+model CommentEditHistory {
+  id           String           @id @default(cuid())
+  commentId    String
+  editorId     String
+  previousBody String           @db.VarChar(2000)
+  editedAt     DateTime         @default(now())
+  comment      CommunityComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  editor       User             @relation("CommentEditor", fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@index([commentId, editedAt(sort: Desc)])
+  @@index([editorId])
+  @@map("comment_edit_history")
+}
+
+model ContentReport {
+  id           String            @id @default(cuid())
+  reporterId   String
+  targetType   ReportTargetType
+  commentId    String?
+  postId       String?
+  reason       ReportReason
+  details      String?           @db.VarChar(1000)
+  status       ReportStatus      @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?           @db.VarChar(500)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  reporter     User              @relation("ContentReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy   User?             @relation("ContentReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  comment      CommunityComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  post         CommunityPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([targetType, status, createdAt(sort: Desc)])
+  @@index([reporterId, commentId, status])
+  @@index([reporterId, postId, status])
+  @@index([commentId])
+  @@index([postId])
+  @@map("content_report")
 }
 
 model MediaRestriction {

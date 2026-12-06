@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   filterSlashCommands,
   findTriggerInTextBefore,
+  SLASH_CATEGORY_ORDER,
 } from "../lib/editor/slashCommands.js";
 import { DICTIONARIES } from "../lib/i18n/dictionaries.js";
 import { convertBlockNodeType } from "../lib/contextMenu/helpers.js";
@@ -135,4 +136,47 @@ test("convertBlockNodeType converts paragraph into level-1 toggleHeading cleanly
   assert.equal(converted.attrs.id, "blk-1");
   assert.equal(converted.content[0].type, "toggleSummary");
   assert.equal(converted.content[0].content[0].text, "عنوان مهم");
+});
+
+test("empty slash query keeps h1-h6 and toggleHeading1-6 contiguous in basic and ordered by SLASH_CATEGORY_ORDER", () => {
+  const results = filterSlashCommands({
+    query: "",
+    blocksDict: DICTIONARIES.en.editor.blocks,
+    turnIntoLabel: DICTIONARIES.en.editor.turnInto,
+    linkToPageLabel: DICTIONARIES.en.editor.blocks.linkToPage,
+    untitledLabel: DICTIONARIES.en.page.untitled,
+    pages: [{ id: "p1", title: "Alpha" }],
+  });
+
+  const ids = results.map((r) => r.id);
+  const h1Index = ids.indexOf("heading1");
+  assert.deepEqual(ids.slice(h1Index, h1Index + 6), [
+    "heading1",
+    "heading2",
+    "heading3",
+    "heading4",
+    "heading5",
+    "heading6",
+  ]);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(results[h1Index + i].category, "basic");
+  }
+
+  const th1Index = ids.indexOf("toggleHeading1");
+  assert.deepEqual(ids.slice(th1Index, th1Index + 6), [
+    "toggleHeading1",
+    "toggleHeading2",
+    "toggleHeading3",
+    "toggleHeading4",
+    "toggleHeading5",
+    "toggleHeading6",
+  ]);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(results[th1Index + i].category, "basic");
+  }
+
+  const categoryRanks = results.map((r) => SLASH_CATEGORY_ORDER.indexOf(r.category));
+  for (let i = 1; i < categoryRanks.length; i++) {
+    assert.ok(categoryRanks[i] >= categoryRanks[i - 1]);
+  }
 });

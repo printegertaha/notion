@@ -34,6 +34,8 @@ ALTER TABLE "notification" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "issue_report" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "issue_report_image" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "community_comment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "comment_edit_history" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "content_report" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "media_restriction" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "user_device" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "banned_device" ENABLE ROW LEVEL SECURITY;
@@ -51,7 +53,7 @@ BEGIN
     'page_link','page_version','sync_op_log','share_link','community_post',
     'follow','rating','bookmark','fork_record','view_event','conversation',
     'direct_message','notification','issue_report','issue_report_image',
-    'community_comment','media_restriction','user_device','banned_device',
+    'community_comment','comment_edit_history','content_report','media_restriction','user_device','banned_device',
     'admin_audit_log'
   ])
   LOOP

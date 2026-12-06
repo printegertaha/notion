@@ -18,6 +18,10 @@ import { useSmartUnreadPolling } from "@/hooks/useSmartUnreadPolling.js";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
+import {
+  renderNotificationText,
+  resolveNotificationHref,
+} from "@/lib/community/notificationsFormat.js";
 import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
 
 /**
@@ -280,22 +284,13 @@ export default function WorkspaceInboxBell() {
                       <div className="flex items-start gap-2">
                         <CommunityAvatar user={n.actor} size={26} />
                         <div className="min-w-0 flex-1">
-                          <div className="leading-snug">
-                            <span className="font-semibold">{n.actor?.name}</span>{" "}
-                            <span className="text-[var(--text-muted)]">
-                              {n.type === "FOLLOW_REQUEST"
-                                ? "يطلب متابعتك"
-                                : n.type === "NEW_FOLLOW"
-                                  ? "بدأ متابعتك"
-                                  : n.type === "NEW_FORK"
-                                    ? `نسخ «${n.metadata?.sourceTitle || "ملفك"}»`
-                                    : n.type === "NEW_RATING"
-                                      ? `قيّم ملفك (${n.metadata?.stars || 5}★)`
-                                      : n.type === "NEW_POST"
-                                        ? `نشر «${n.metadata?.postTitle || "ملفاً جديداً"}»`
-                                        : "أرسل رسالة جديدة"}
-                            </span>
-                          </div>
+                          <Link
+                            href={resolveNotificationHref(n)}
+                            onClick={() => setOpen(false)}
+                            className="leading-snug block hover:underline text-[var(--text)]"
+                          >
+                            {renderNotificationText(n)}
+                          </Link>
                           <div className="text-[10px] text-[var(--text-subtle)] mt-0.5">
                             {formatRelativeTimeAr(n.createdAt)}
                           </div>
