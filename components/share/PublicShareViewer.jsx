@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Bookmark,
   Check,
   ChevronDown,
@@ -100,9 +101,41 @@ function SubpageNode({ page, byParent, activePageId, onSelect, depth = 0 }) {
   );
 }
 
-export default function PublicShareViewer({ token }) {
+function sanitizeReturnPath(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  return trimmed;
+}
+
+function getBackLabelAr(fromPath) {
+  if (!fromPath) return "رجوع";
+  if (fromPath.startsWith("/community/messages")) return "رجوع للرسائل";
+  if (fromPath.startsWith("/community/u/")) return "رجوع للبروفايل";
+  if (fromPath.startsWith("/community/bookmarks")) return "رجوع للمحفوظات";
+  if (fromPath.startsWith("/community/search")) return "رجوع للبحث";
+  if (fromPath.startsWith("/community/issues")) return "رجوع للمشاكل";
+  if (fromPath.startsWith("/community")) return "رجوع للمجتمع";
+  return "رجوع";
+}
+
+export default function PublicShareViewer({ token, fromPath = null }) {
   const router = useRouter();
   const { user, authReady } = useApp();
+  const safeFromPath = sanitizeReturnPath(fromPath);
+  const backLabel = getBackLabelAr(safeFromPath);
+
+  const handleGoBack = useCallback(() => {
+    if (safeFromPath) {
+      router.push(safeFromPath);
+      return;
+    }
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/community");
+  }, [router, safeFromPath]);
 
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState(null);
@@ -432,12 +465,14 @@ export default function PublicShareViewer({ token }) {
             هذا الرابط غير متاح أو تم تعطيله من قِبل المالك، أو ربما تم حذف المحتوى الأصلي.
           </p>
           <div className="flex items-center justify-center gap-2 pt-2">
-            <Link
-              href="/community"
-              className="rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-medium hover:opacity-90 transition"
+            <button
+              type="button"
+              onClick={handleGoBack}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer"
             >
-              تصفح مجتمع نوشه
-            </Link>
+              <ArrowRight className="h-3.5 w-3.5" />
+              <span>{backLabel}</span>
+            </button>
             <Link
               href="/"
               className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition"
@@ -460,7 +495,17 @@ export default function PublicShareViewer({ token }) {
       {/* Sticky Minimal Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={handleGoBack}
+              title={backLabel}
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] transition cursor-pointer shrink-0"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{backLabel}</span>
+            </button>
+
             {subpageTree && (
               <button
                 type="button"

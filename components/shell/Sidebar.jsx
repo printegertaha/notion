@@ -1704,7 +1704,7 @@ export default function Sidebar({ onCloseMobile }) {
                 className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
               >
                 <Bug className="h-3.5 w-3.5 text-amber-500" />
-                <span>المشاكل</span>
+                <span>{t.sidebar.issues}</span>
               </Link>
               <Link
                 href="/community"
@@ -1715,7 +1715,7 @@ export default function Sidebar({ onCloseMobile }) {
                 className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
               >
                 <Globe className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>المجتمع</span>
+                <span>{t.sidebar.community}</span>
               </Link>
               {user?.canModerate && (
                 <Link
@@ -1727,7 +1727,9 @@ export default function Sidebar({ onCloseMobile }) {
                   className="w-full flex items-center gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] transition-colors"
                 >
                   <Shield className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>{user?.isSuperAdmin ? "لوحة الإدارة" : "لوحة الإشراف"}</span>
+                  <span>
+                    {user?.isSuperAdmin ? t.sidebar.adminPanel : t.sidebar.moderationPanel}
+                  </span>
                 </Link>
               )}
               <Link

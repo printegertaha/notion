@@ -8,6 +8,7 @@ import { getLocalDb } from "@/lib/local/db.js";
 import { createEmptyDoc, updateLocalPageMeta } from "@/lib/local/actions.js";
 import NoshaEditor from "@/components/editor/NoshaEditor.jsx";
 import PropertyCellEditor from "@/components/database/PropertyCellEditor.jsx";
+import AutoGrowTextarea from "@/components/common/AutoGrowTextarea.jsx";
 
 export default function RecordSidePeek({
   recordId,
@@ -70,8 +71,7 @@ export default function RecordSidePeek({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-5">
-          <input
-            type="text"
+          <AutoGrowTextarea
             value={record.title || ""}
             onChange={(e) => {
               const val = e.target.value;
@@ -82,7 +82,8 @@ export default function RecordSidePeek({
               updateLocalPageMeta(user?.id, record.id, { title: record.title }, { recordUndo: false })
             }
             placeholder={t.page.untitled}
-            className="w-full text-[28px] font-bold bg-transparent outline-none placeholder:text-[var(--text-subtle)]"
+            className="w-full text-[28px] font-bold leading-[1.2]"
+            textareaClassName="placeholder:text-[var(--text-subtle)]"
           />
 
           <div className="space-y-2 text-sm">

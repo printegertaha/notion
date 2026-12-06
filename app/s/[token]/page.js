@@ -30,7 +30,9 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export default async function SharedTokenPage({ params }) {
+export default async function SharedTokenPage({ params, searchParams }) {
   const { token } = await params;
-  return <PublicShareViewer token={token} />;
+  const resolvedSearch = (await searchParams) || {};
+  const fromPath = typeof resolvedSearch.from === "string" ? resolvedSearch.from : null;
+  return <PublicShareViewer token={token} fromPath={fromPath} />;
 }

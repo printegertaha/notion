@@ -53,7 +53,14 @@ export async function GET(request) {
     },
   });
 
-  const convIds = conversations.map((c) => c.id);
+  const visibleConversations = conversations.filter((c) => {
+    const isA = c.userAId === user.id;
+    const deletedAt = isA ? c.userADeletedAt : c.userBDeletedAt;
+    if (!deletedAt) return true;
+    return new Date(c.lastMessageAt).getTime() > new Date(deletedAt).getTime();
+  });
+
+  const convIds = visibleConversations.map((c) => c.id);
   const unreadGroups =
     convIds.length > 0
       ? await prisma.directMessage.groupBy({
@@ -69,37 +76,58 @@ export async function GET(request) {
 
   const unreadMap = new Map(unreadGroups.map((g) => [g.conversationId, g._count.id]));
 
-  const items = conversations.map((c) => {
-    const peer = c.userAId === user.id ? c.userB : c.userA;
-    const last = c.messages[0] || null;
-    return {
-      id: c.id,
-      lastMessageAt: c.lastMessageAt,
-      unreadCount: unreadMap.get(c.id) || 0,
-      peer: sanitizeCommunityUser(peer),
-      lastMessage: last
-        ? {
-            id: last.id,
-            senderId: last.senderId,
-            body: last.body,
-            createdAt: last.createdAt,
-            shareCard: last.shareLink
-              ? {
-                  id: last.shareLink.id,
-                  token: last.shareLink.token,
-                  targetType: last.shareLink.targetType,
-                  title:
-                    last.shareLink.titleOverride ||
-                    last.shareLink.page?.title ||
-                    "ملف مشترك",
-                  allowDuplicate: last.shareLink.allowDuplicate,
-                  isActive: last.shareLink.isActive,
-                }
-              : null,
-          }
-        : null,
-    };
-  });
+  const items = visibleConversations
+    .map((c) => {
+      const isA = c.userAId === user.id;
+      const peer = isA ? c.userB : c.userA;
+      const pinnedAt = isA ? c.userAPinnedAt : c.userBPinnedAt;
+      const archivedAt = isA ? c.userAArchivedAt : c.userBArchivedAt;
+      const deletedAt = isA ? c.userADeletedAt : c.userBDeletedAt;
+      const rawLast = c.messages[0] || null;
+      const last =
+        rawLast &&
+        (!deletedAt || new Date(rawLast.createdAt).getTime() > new Date(deletedAt).getTime())
+          ? rawLast
+          : null;
+      return {
+        id: c.id,
+        lastMessageAt: c.lastMessageAt,
+        pinnedAt: pinnedAt || null,
+        archivedAt: archivedAt || null,
+        isPinned: Boolean(pinnedAt),
+        isArchived: Boolean(archivedAt),
+        unreadCount: unreadMap.get(c.id) || 0,
+        peer: sanitizeCommunityUser(peer),
+        lastMessage: last
+          ? {
+              id: last.id,
+              senderId: last.senderId,
+              body: last.body,
+              createdAt: last.createdAt,
+              shareCard: last.shareLink
+                ? {
+                    id: last.shareLink.id,
+                    token: last.shareLink.token,
+                    targetType: last.shareLink.targetType,
+                    title:
+                      last.shareLink.titleOverride ||
+                      last.shareLink.page?.title ||
+                      "ملف مشترك",
+                    allowDuplicate: last.shareLink.allowDuplicate,
+                    isActive: last.shareLink.isActive,
+                  }
+                : null,
+            }
+          : null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      if (a.isPinned && b.isPinned) {
+        return new Date(b.pinnedAt).getTime() - new Date(a.pinnedAt).getTime();
+      }
+      return new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime();
+    });
 
   return NextResponse.json(
     { conversations: items },

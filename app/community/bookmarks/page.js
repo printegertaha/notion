@@ -95,7 +95,7 @@ export default function CommunityBookmarksPage() {
                   </div>
                 </div>
                 <Link
-                  href={`/s/${item.shareLink.token}`}
+                  href={`/s/${item.shareLink.token}?from=${encodeURIComponent("/community/bookmarks")}`}
                   className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface-hover)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />

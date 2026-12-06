@@ -715,3 +715,40 @@ dialog.nosha-dialog::backdrop {
     transition-duration: 100ms;
   }
 }
+
+/* Auto-growing wrapping textarea (page/record titles) */
+.auto-grow-textarea {
+  field-sizing: content;
+  height: auto;
+  min-block-size: 1lh;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+
+@supports not (field-sizing: content) {
+  .growable-textarea-wrap {
+    display: grid;
+  }
+
+  .growable-textarea-wrap::after {
+    content: attr(data-replicated-value) " ";
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    visibility: hidden;
+    grid-area: 1 / 1 / 2 / 2;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    min-width: 0;
+  }
+
+  .growable-textarea-wrap > textarea {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+}

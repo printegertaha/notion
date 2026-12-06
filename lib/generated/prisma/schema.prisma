@@ -618,15 +618,21 @@ model ViewEvent {
 }
 
 model Conversation {
-  id            String          @id @default(cuid())
-  userAId       String
-  userBId       String
-  lastMessageAt DateTime        @default(now())
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  userA         User            @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
-  userB         User            @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
-  messages      DirectMessage[]
+  id              String          @id @default(cuid())
+  userAId         String
+  userBId         String
+  lastMessageAt   DateTime        @default(now())
+  userAPinnedAt   DateTime?
+  userBPinnedAt   DateTime?
+  userAArchivedAt DateTime?
+  userBArchivedAt DateTime?
+  userADeletedAt  DateTime?
+  userBDeletedAt  DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  userA           User            @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB           User            @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  messages        DirectMessage[]
 
   @@unique([userAId, userBId])
   @@index([userAId, lastMessageAt(sort: Desc)])

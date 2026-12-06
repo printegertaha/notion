@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bookmark,
   Check,
@@ -32,6 +32,7 @@ export default function PostCard({
   onDeletePost,
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user } = useApp();
   const { status: mediaStatus, openUserModeration } = useMediaStatus();
 
@@ -333,7 +334,7 @@ export default function PostCard({
 
               {post.shareToken && (
                 <Link
-                  href={`/s/${post.shareToken}`}
+                  href={`/s/${post.shareToken}?from=${encodeURIComponent(pathname || "/community")}`}
                   className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1.5 text-xs font-medium transition"
                 >
                   <ExternalLink className="h-3 w-3" />

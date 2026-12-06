@@ -138,7 +138,7 @@ export default function IssuesClient() {
       <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] overflow-hidden min-h-[76vh]">
         {/* Header Hero Bar */}
         <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="h-9 w-9 rounded-xl bg-amber-500/12 text-amber-500 flex items-center justify-center shrink-0 mt-0.5">
               <Bug className="h-4 w-4" />
             </div>
@@ -146,9 +146,7 @@ export default function IssuesClient() {
               <h1 className="text-[15px] font-bold leading-snug">
                 مشاكل الموقع والاقتراحات
               </h1>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                أبلغ عن أي مشكلة لمساعدتنا في حلها سريعاً.
-              </p>
+            
             </div>
           </div>
 

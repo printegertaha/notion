@@ -229,7 +229,7 @@ export default function WorkspaceInboxBell() {
                             </div>
                             <div className="flex items-center gap-1.5">
                               <Link
-                                href={`/s/${c.lastMessage.shareCard.token}`}
+                                href={`/s/${c.lastMessage.shareCard.token}?from=${encodeURIComponent(`/community/messages?c=${c.id}`)}`}
                                 onClick={() => setOpen(false)}
                                 className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-[10px] font-medium hover:bg-[var(--surface-hover)]"
                               >

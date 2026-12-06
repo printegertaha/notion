@@ -55,10 +55,21 @@ export async function GET(request, context) {
   const afterDate = afterRaw ? new Date(afterRaw) : null;
   const isDelta = Boolean(afterDate && !Number.isNaN(afterDate.getTime()));
 
+  const isA = conv.userAId === user.id;
+  const myDeletedAt = isA ? conv.userADeletedAt : conv.userBDeletedAt;
+  const effectiveAfterDate =
+    isDelta && myDeletedAt
+      ? new Date(Math.max(afterDate.getTime(), new Date(myDeletedAt).getTime()))
+      : isDelta
+        ? afterDate
+        : myDeletedAt
+          ? new Date(myDeletedAt)
+          : null;
+
   const rows = await prisma.directMessage.findMany({
     where: {
       conversationId: conv.id,
-      ...(isDelta ? { createdAt: { gt: afterDate } } : {}),
+      ...(effectiveAfterDate ? { createdAt: { gt: effectiveAfterDate } } : {}),
     },
     orderBy: { createdAt: isDelta ? "asc" : "desc" },
     take: limit,
@@ -91,6 +102,8 @@ export async function GET(request, context) {
   return NextResponse.json(
     {
       conversationId: conv.id,
+      isPinned: Boolean(isA ? conv.userAPinnedAt : conv.userBPinnedAt),
+      isArchived: Boolean(isA ? conv.userAArchivedAt : conv.userBArchivedAt),
       peer: sanitizeCommunityUser(peer),
       messages: chronological.map((m) => ({
         id: m.id,
@@ -114,6 +127,115 @@ export async function GET(request, context) {
           : null,
       })),
     },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+/**
+ * PATCH /api/community/messages/[conversationId]
+ * Per-user conversation actions: pin, unpin, archive, unarchive.
+ */
+export async function PATCH(request, context) {
+  const { user, errorResponse } = await enforceMediaAccess(request, {
+    requireUser: true,
+    action: "VIEW_MEDIA",
+    fresh: true,
+  });
+  if (errorResponse) return errorResponse;
+
+  const { conversationId } = await context.params;
+  const body = await request.json().catch(() => null);
+  const action = body?.action;
+  if (!conversationId || !["pin", "unpin", "archive", "unarchive"].includes(action)) {
+    return NextResponse.json({ error: "INVALID_ACTION" }, { status: 400 });
+  }
+
+  const prisma = getPrisma();
+  const conv = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { id: true, userAId: true, userBId: true },
+  });
+
+  if (!conv || (conv.userAId !== user.id && conv.userBId !== user.id)) {
+    return NextResponse.json({ error: "CONVERSATION_NOT_FOUND" }, { status: 404 });
+  }
+
+  const isA = conv.userAId === user.id;
+  const now = new Date();
+  const data = {};
+
+  if (action === "pin") {
+    data[isA ? "userAPinnedAt" : "userBPinnedAt"] = now;
+    data[isA ? "userAArchivedAt" : "userBArchivedAt"] = null;
+  } else if (action === "unpin") {
+    data[isA ? "userAPinnedAt" : "userBPinnedAt"] = null;
+  } else if (action === "archive") {
+    data[isA ? "userAArchivedAt" : "userBArchivedAt"] = now;
+    data[isA ? "userAPinnedAt" : "userBPinnedAt"] = null;
+  } else if (action === "unarchive") {
+    data[isA ? "userAArchivedAt" : "userBArchivedAt"] = null;
+  }
+
+  const updated = await prisma.conversation.update({
+    where: { id: conv.id },
+    data,
+    select: {
+      id: true,
+      userAPinnedAt: true,
+      userBPinnedAt: true,
+      userAArchivedAt: true,
+      userBArchivedAt: true,
+    },
+  });
+
+  return NextResponse.json(
+    {
+      id: updated.id,
+      isPinned: Boolean(isA ? updated.userAPinnedAt : updated.userBPinnedAt),
+      isArchived: Boolean(isA ? updated.userAArchivedAt : updated.userBArchivedAt),
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+/**
+ * DELETE /api/community/messages/[conversationId]
+ * Soft-deletes the conversation for the requesting user only (peer keeps their history).
+ */
+export async function DELETE(request, context) {
+  const { user, errorResponse } = await enforceMediaAccess(request, {
+    requireUser: true,
+    action: "VIEW_MEDIA",
+    fresh: true,
+  });
+  if (errorResponse) return errorResponse;
+
+  const { conversationId } = await context.params;
+  if (!conversationId) {
+    return NextResponse.json({ error: "CONVERSATION_ID_REQUIRED" }, { status: 400 });
+  }
+
+  const prisma = getPrisma();
+  const conv = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: { id: true, userAId: true, userBId: true },
+  });
+
+  if (!conv || (conv.userAId !== user.id && conv.userBId !== user.id)) {
+    return NextResponse.json({ error: "CONVERSATION_NOT_FOUND" }, { status: 404 });
+  }
+
+  const isA = conv.userAId === user.id;
+  const now = new Date();
+  await prisma.conversation.update({
+    where: { id: conv.id },
+    data: isA
+      ? { userADeletedAt: now, userAPinnedAt: null, userAArchivedAt: null }
+      : { userBDeletedAt: now, userBPinnedAt: null, userBArchivedAt: null },
+  });
+
+  return NextResponse.json(
+    { deleted: true, id: conv.id },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

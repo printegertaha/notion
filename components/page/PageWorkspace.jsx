@@ -24,6 +24,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import AppShell from "@/components/shell/AppShell.jsx";
+import AutoGrowTextarea from "@/components/common/AutoGrowTextarea.jsx";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { useContextMenu } from "@/components/contextMenu/ContextMenuProvider.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
@@ -1048,11 +1049,11 @@ export default function PageWorkspace({ pageId }) {
               {/* Inline small editable/removable icon directly before the Page Title */}
               <div
                 dir={page.titleDirection || "rtl"}
-                className="flex items-center gap-2.5 pb-2"
+                className="flex items-start gap-2.5 pb-2"
               >
                 {hasIcon && (
                   <div
-                    className="relative shrink-0"
+                    className="relative shrink-0 mt-1 sm:mt-1.5"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -1125,9 +1126,8 @@ export default function PageWorkspace({ pageId }) {
                   </div>
                 )}
 
-                <input
+                <AutoGrowTextarea
                   ref={titleInputRef}
-                  type="text"
                   value={page.title || ""}
                   dir={page.titleDirection || "rtl"}
                   style={{ textAlign: page.titleAlignment || "right" }}
@@ -1135,15 +1135,13 @@ export default function PageWorkspace({ pageId }) {
                     setIsTyping(true);
                     patchPage({ title: e.target.value }, true);
                   }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      const editorEl = document.querySelector(".nosha-prosemirror");
-                      if (editorEl instanceof HTMLElement) editorEl.focus();
-                    }
+                  onEnter={() => {
+                    const editorEl = document.querySelector(".nosha-prosemirror");
+                    if (editorEl instanceof HTMLElement) editorEl.focus();
                   }}
                   placeholder={t.page.newPagePlaceholder}
-                  className="flex-1 min-w-0 text-[34px] sm:text-[40px] font-bold leading-[1.2] tracking-[-0.02em] bg-transparent outline-none placeholder:text-[var(--text-placeholder)] pb-0"
+                  className="flex-1 min-w-0 text-[34px] sm:text-[40px] font-bold leading-[1.2] tracking-[-0.02em] pb-0"
+                  textareaClassName="placeholder:text-[var(--text-placeholder)]"
                 />
               </div>
             </div>

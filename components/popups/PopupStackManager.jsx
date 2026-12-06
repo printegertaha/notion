@@ -18,6 +18,7 @@ import {
   resolvePopupsToCloseOnOutsideClick,
 } from "@/lib/editor/popupHelpers.js";
 import NoshaEditor from "@/components/editor/NoshaEditor.jsx";
+import AutoGrowTextarea from "@/components/common/AutoGrowTextarea.jsx";
 
 const RESIZE_HANDLES = [
   { edge: "n", className: "top-0 inset-x-2 h-1.5 cursor-ns-resize" },
@@ -506,23 +507,20 @@ function PopupWindow({
         data-popup-body-id={popup.id}
         className="flex-1 min-h-0 overflow-y-auto ps-14 pe-10 py-5 pb-24"
       >
-        <input
+        <AutoGrowTextarea
           ref={titleInputRef}
-          type="text"
           value={title}
           onChange={(e) => saveTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              const editorEl =
-                bodyScrollRef.current?.querySelector(".nosha-prosemirror");
-              if (editorEl instanceof HTMLElement) {
-                editorEl.focus();
-              }
+          onEnter={() => {
+            const editorEl =
+              bodyScrollRef.current?.querySelector(".nosha-prosemirror");
+            if (editorEl instanceof HTMLElement) {
+              editorEl.focus();
             }
           }}
           placeholder={t.popup.titlePlaceholder}
-          className="w-full mb-4 bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-[var(--text-subtle)]"
+          className="w-full mb-4 text-2xl font-bold tracking-tight"
+          textareaClassName="placeholder:text-[var(--text-subtle)]"
         />
         <NoshaEditor
           documentId={popup.id}

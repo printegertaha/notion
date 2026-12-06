@@ -35758,6 +35758,12 @@ export namespace Prisma {
     userAId: string | null
     userBId: string | null
     lastMessageAt: Date | null
+    userAPinnedAt: Date | null
+    userBPinnedAt: Date | null
+    userAArchivedAt: Date | null
+    userBArchivedAt: Date | null
+    userADeletedAt: Date | null
+    userBDeletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -35767,6 +35773,12 @@ export namespace Prisma {
     userAId: string | null
     userBId: string | null
     lastMessageAt: Date | null
+    userAPinnedAt: Date | null
+    userBPinnedAt: Date | null
+    userAArchivedAt: Date | null
+    userBArchivedAt: Date | null
+    userADeletedAt: Date | null
+    userBDeletedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -35776,6 +35788,12 @@ export namespace Prisma {
     userAId: number
     userBId: number
     lastMessageAt: number
+    userAPinnedAt: number
+    userBPinnedAt: number
+    userAArchivedAt: number
+    userBArchivedAt: number
+    userADeletedAt: number
+    userBDeletedAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -35787,6 +35805,12 @@ export namespace Prisma {
     userAId?: true
     userBId?: true
     lastMessageAt?: true
+    userAPinnedAt?: true
+    userBPinnedAt?: true
+    userAArchivedAt?: true
+    userBArchivedAt?: true
+    userADeletedAt?: true
+    userBDeletedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -35796,6 +35820,12 @@ export namespace Prisma {
     userAId?: true
     userBId?: true
     lastMessageAt?: true
+    userAPinnedAt?: true
+    userBPinnedAt?: true
+    userAArchivedAt?: true
+    userBArchivedAt?: true
+    userADeletedAt?: true
+    userBDeletedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -35805,6 +35835,12 @@ export namespace Prisma {
     userAId?: true
     userBId?: true
     lastMessageAt?: true
+    userAPinnedAt?: true
+    userBPinnedAt?: true
+    userAArchivedAt?: true
+    userBArchivedAt?: true
+    userADeletedAt?: true
+    userBDeletedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -35887,6 +35923,12 @@ export namespace Prisma {
     userAId: string
     userBId: string
     lastMessageAt: Date
+    userAPinnedAt: Date | null
+    userBPinnedAt: Date | null
+    userAArchivedAt: Date | null
+    userBArchivedAt: Date | null
+    userADeletedAt: Date | null
+    userBDeletedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: ConversationCountAggregateOutputType | null
@@ -35913,6 +35955,12 @@ export namespace Prisma {
     userAId?: boolean
     userBId?: boolean
     lastMessageAt?: boolean
+    userAPinnedAt?: boolean
+    userBPinnedAt?: boolean
+    userAArchivedAt?: boolean
+    userBArchivedAt?: boolean
+    userADeletedAt?: boolean
+    userBDeletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     userA?: boolean | UserDefaultArgs<ExtArgs>
@@ -35926,6 +35974,12 @@ export namespace Prisma {
     userAId?: boolean
     userBId?: boolean
     lastMessageAt?: boolean
+    userAPinnedAt?: boolean
+    userBPinnedAt?: boolean
+    userAArchivedAt?: boolean
+    userBArchivedAt?: boolean
+    userADeletedAt?: boolean
+    userBDeletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     userA?: boolean | UserDefaultArgs<ExtArgs>
@@ -35937,6 +35991,12 @@ export namespace Prisma {
     userAId?: boolean
     userBId?: boolean
     lastMessageAt?: boolean
+    userAPinnedAt?: boolean
+    userBPinnedAt?: boolean
+    userAArchivedAt?: boolean
+    userBArchivedAt?: boolean
+    userADeletedAt?: boolean
+    userBDeletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     userA?: boolean | UserDefaultArgs<ExtArgs>
@@ -35948,11 +36008,17 @@ export namespace Prisma {
     userAId?: boolean
     userBId?: boolean
     lastMessageAt?: boolean
+    userAPinnedAt?: boolean
+    userBPinnedAt?: boolean
+    userAArchivedAt?: boolean
+    userBArchivedAt?: boolean
+    userADeletedAt?: boolean
+    userBDeletedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ConversationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userAId" | "userBId" | "lastMessageAt" | "createdAt" | "updatedAt", ExtArgs["result"]["conversation"]>
+  export type ConversationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userAId" | "userBId" | "lastMessageAt" | "userAPinnedAt" | "userBPinnedAt" | "userAArchivedAt" | "userBArchivedAt" | "userADeletedAt" | "userBDeletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["conversation"]>
   export type ConversationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     userA?: boolean | UserDefaultArgs<ExtArgs>
     userB?: boolean | UserDefaultArgs<ExtArgs>
@@ -35980,6 +36046,12 @@ export namespace Prisma {
       userAId: string
       userBId: string
       lastMessageAt: Date
+      userAPinnedAt: Date | null
+      userBPinnedAt: Date | null
+      userAArchivedAt: Date | null
+      userBArchivedAt: Date | null
+      userADeletedAt: Date | null
+      userBDeletedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["conversation"]>
@@ -36412,6 +36484,12 @@ export namespace Prisma {
     readonly userAId: FieldRef<"Conversation", 'String'>
     readonly userBId: FieldRef<"Conversation", 'String'>
     readonly lastMessageAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userAPinnedAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userBPinnedAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userAArchivedAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userBArchivedAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userADeletedAt: FieldRef<"Conversation", 'DateTime'>
+    readonly userBDeletedAt: FieldRef<"Conversation", 'DateTime'>
     readonly createdAt: FieldRef<"Conversation", 'DateTime'>
     readonly updatedAt: FieldRef<"Conversation", 'DateTime'>
   }
@@ -48020,6 +48098,12 @@ export namespace Prisma {
     userAId: 'userAId',
     userBId: 'userBId',
     lastMessageAt: 'lastMessageAt',
+    userAPinnedAt: 'userAPinnedAt',
+    userBPinnedAt: 'userBPinnedAt',
+    userAArchivedAt: 'userAArchivedAt',
+    userBArchivedAt: 'userBArchivedAt',
+    userADeletedAt: 'userADeletedAt',
+    userBDeletedAt: 'userBDeletedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -50823,6 +50907,12 @@ export namespace Prisma {
     userAId?: StringFilter<"Conversation"> | string
     userBId?: StringFilter<"Conversation"> | string
     lastMessageAt?: DateTimeFilter<"Conversation"> | Date | string
+    userAPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userAArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userADeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBDeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
     createdAt?: DateTimeFilter<"Conversation"> | Date | string
     updatedAt?: DateTimeFilter<"Conversation"> | Date | string
     userA?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -50835,6 +50925,12 @@ export namespace Prisma {
     userAId?: SortOrder
     userBId?: SortOrder
     lastMessageAt?: SortOrder
+    userAPinnedAt?: SortOrderInput | SortOrder
+    userBPinnedAt?: SortOrderInput | SortOrder
+    userAArchivedAt?: SortOrderInput | SortOrder
+    userBArchivedAt?: SortOrderInput | SortOrder
+    userADeletedAt?: SortOrderInput | SortOrder
+    userBDeletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     userA?: UserOrderByWithRelationInput
@@ -50851,6 +50947,12 @@ export namespace Prisma {
     userAId?: StringFilter<"Conversation"> | string
     userBId?: StringFilter<"Conversation"> | string
     lastMessageAt?: DateTimeFilter<"Conversation"> | Date | string
+    userAPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userAArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userADeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBDeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
     createdAt?: DateTimeFilter<"Conversation"> | Date | string
     updatedAt?: DateTimeFilter<"Conversation"> | Date | string
     userA?: XOR<UserScalarRelationFilter, UserWhereInput>
@@ -50863,6 +50965,12 @@ export namespace Prisma {
     userAId?: SortOrder
     userBId?: SortOrder
     lastMessageAt?: SortOrder
+    userAPinnedAt?: SortOrderInput | SortOrder
+    userBPinnedAt?: SortOrderInput | SortOrder
+    userAArchivedAt?: SortOrderInput | SortOrder
+    userBArchivedAt?: SortOrderInput | SortOrder
+    userADeletedAt?: SortOrderInput | SortOrder
+    userBDeletedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ConversationCountOrderByAggregateInput
@@ -50878,6 +50986,12 @@ export namespace Prisma {
     userAId?: StringWithAggregatesFilter<"Conversation"> | string
     userBId?: StringWithAggregatesFilter<"Conversation"> | string
     lastMessageAt?: DateTimeWithAggregatesFilter<"Conversation"> | Date | string
+    userAPinnedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
+    userBPinnedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
+    userAArchivedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
+    userBArchivedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
+    userADeletedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
+    userBDeletedAt?: DateTimeNullableWithAggregatesFilter<"Conversation"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Conversation"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Conversation"> | Date | string
   }
@@ -54284,6 +54398,12 @@ export namespace Prisma {
   export type ConversationCreateInput = {
     id?: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     userA: UserCreateNestedOneWithoutConversationsAInput
@@ -54296,6 +54416,12 @@ export namespace Prisma {
     userAId: string
     userBId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: DirectMessageUncheckedCreateNestedManyWithoutConversationInput
@@ -54304,6 +54430,12 @@ export namespace Prisma {
   export type ConversationUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     userA?: UserUpdateOneRequiredWithoutConversationsANestedInput
@@ -54316,6 +54448,12 @@ export namespace Prisma {
     userAId?: StringFieldUpdateOperationsInput | string
     userBId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: DirectMessageUncheckedUpdateManyWithoutConversationNestedInput
@@ -54326,6 +54464,12 @@ export namespace Prisma {
     userAId: string
     userBId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -54333,6 +54477,12 @@ export namespace Prisma {
   export type ConversationUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -54342,6 +54492,12 @@ export namespace Prisma {
     userAId?: StringFieldUpdateOperationsInput | string
     userBId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -57313,6 +57469,12 @@ export namespace Prisma {
     userAId?: SortOrder
     userBId?: SortOrder
     lastMessageAt?: SortOrder
+    userAPinnedAt?: SortOrder
+    userBPinnedAt?: SortOrder
+    userAArchivedAt?: SortOrder
+    userBArchivedAt?: SortOrder
+    userADeletedAt?: SortOrder
+    userBDeletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -57322,6 +57484,12 @@ export namespace Prisma {
     userAId?: SortOrder
     userBId?: SortOrder
     lastMessageAt?: SortOrder
+    userAPinnedAt?: SortOrder
+    userBPinnedAt?: SortOrder
+    userAArchivedAt?: SortOrder
+    userBArchivedAt?: SortOrder
+    userADeletedAt?: SortOrder
+    userBDeletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -57331,6 +57499,12 @@ export namespace Prisma {
     userAId?: SortOrder
     userBId?: SortOrder
     lastMessageAt?: SortOrder
+    userAPinnedAt?: SortOrder
+    userBPinnedAt?: SortOrder
+    userAArchivedAt?: SortOrder
+    userBArchivedAt?: SortOrder
+    userADeletedAt?: SortOrder
+    userBDeletedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -62846,6 +63020,12 @@ export namespace Prisma {
   export type ConversationCreateWithoutUserAInput = {
     id?: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     userB: UserCreateNestedOneWithoutConversationsBInput
@@ -62856,6 +63036,12 @@ export namespace Prisma {
     id?: string
     userBId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: DirectMessageUncheckedCreateNestedManyWithoutConversationInput
@@ -62874,6 +63060,12 @@ export namespace Prisma {
   export type ConversationCreateWithoutUserBInput = {
     id?: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     userA: UserCreateNestedOneWithoutConversationsAInput
@@ -62884,6 +63076,12 @@ export namespace Prisma {
     id?: string
     userAId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     messages?: DirectMessageUncheckedCreateNestedManyWithoutConversationInput
@@ -64061,6 +64259,12 @@ export namespace Prisma {
     userAId?: StringFilter<"Conversation"> | string
     userBId?: StringFilter<"Conversation"> | string
     lastMessageAt?: DateTimeFilter<"Conversation"> | Date | string
+    userAPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBPinnedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userAArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBArchivedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userADeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
+    userBDeletedAt?: DateTimeNullableFilter<"Conversation"> | Date | string | null
     createdAt?: DateTimeFilter<"Conversation"> | Date | string
     updatedAt?: DateTimeFilter<"Conversation"> | Date | string
   }
@@ -74894,6 +75098,12 @@ export namespace Prisma {
   export type ConversationCreateWithoutMessagesInput = {
     id?: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     userA: UserCreateNestedOneWithoutConversationsAInput
@@ -74905,6 +75115,12 @@ export namespace Prisma {
     userAId: string
     userBId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -75102,6 +75318,12 @@ export namespace Prisma {
   export type ConversationUpdateWithoutMessagesInput = {
     id?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     userA?: UserUpdateOneRequiredWithoutConversationsANestedInput
@@ -75113,6 +75335,12 @@ export namespace Prisma {
     userAId?: StringFieldUpdateOperationsInput | string
     userBId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -78721,6 +78949,12 @@ export namespace Prisma {
     id?: string
     userBId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -78729,6 +78963,12 @@ export namespace Prisma {
     id?: string
     userAId: string
     lastMessageAt?: Date | string
+    userAPinnedAt?: Date | string | null
+    userBPinnedAt?: Date | string | null
+    userAArchivedAt?: Date | string | null
+    userBArchivedAt?: Date | string | null
+    userADeletedAt?: Date | string | null
+    userBDeletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -79777,6 +80017,12 @@ export namespace Prisma {
   export type ConversationUpdateWithoutUserAInput = {
     id?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     userB?: UserUpdateOneRequiredWithoutConversationsBNestedInput
@@ -79787,6 +80033,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userBId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: DirectMessageUncheckedUpdateManyWithoutConversationNestedInput
@@ -79796,6 +80048,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userBId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -79803,6 +80061,12 @@ export namespace Prisma {
   export type ConversationUpdateWithoutUserBInput = {
     id?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     userA?: UserUpdateOneRequiredWithoutConversationsANestedInput
@@ -79813,6 +80077,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userAId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     messages?: DirectMessageUncheckedUpdateManyWithoutConversationNestedInput
@@ -79822,6 +80092,12 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userAId?: StringFieldUpdateOperationsInput | string
     lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBPinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userAArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBArchivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userADeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    userBDeletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

@@ -5,15 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   Copy,
   ExternalLink,
   FileText,
   Layers,
+  MoreHorizontal,
   Paperclip,
+  Pin,
+  PinOff,
   Search,
   Send,
   SquarePen,
+  Trash2,
   X,
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
@@ -38,9 +44,16 @@ export default function CommunityMessagesPage() {
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Sidebar filters
+  // Sidebar filters & archive drawer state
   const [convTab, setConvTab] = useState("inbox"); // inbox | unread
+  const [viewingArchive, setViewingArchive] = useState(false);
   const [convSearch, setConvSearch] = useState("");
+
+  // Per-conversation action menu & delete confirm
+  const [openMenuConvId, setOpenMenuConvId] = useState(null);
+  const [deleteTargetConv, setDeleteTargetConv] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const menuContainerRef = useRef(null);
 
   // Attach a Nosha page as an embedded ShareLink card
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -58,6 +71,18 @@ export default function CommunityMessagesPage() {
   const lastTimestampRef = useRef(null);
 
   const canMessage = mediaStatus ? mediaStatus.canMessage !== false : true;
+
+  // Close conversation action menu on outside click
+  useEffect(() => {
+    if (!openMenuConvId) return undefined;
+    const onOutside = (e) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target)) {
+        setOpenMenuConvId(null);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [openMenuConvId]);
 
   // Read optional ?c=<convId> or ?to=<userId>&name=<name>
   useEffect(() => {
@@ -90,22 +115,38 @@ export default function CommunityMessagesPage() {
     [convData?.conversations],
   );
 
-  const unreadTotalCount = useMemo(
-    () => conversations.filter((c) => (c.unreadCount || 0) > 0).length,
+  const archivedConversations = useMemo(
+    () => conversations.filter((c) => c.isArchived),
     [conversations],
+  );
+
+  const inboxConversations = useMemo(
+    () => conversations.filter((c) => !c.isArchived),
+    [conversations],
+  );
+
+  const unreadTotalCount = useMemo(
+    () => inboxConversations.filter((c) => (c.unreadCount || 0) > 0).length,
+    [inboxConversations],
   );
 
   const filteredConversations = useMemo(() => {
     const q = convSearch.trim().toLowerCase().replace(/^@+/, "");
-    return conversations.filter((c) => {
-      if (convTab === "unread" && !(c.unreadCount > 0)) return false;
+    const source = viewingArchive ? archivedConversations : inboxConversations;
+    return source.filter((c) => {
+      if (!viewingArchive && convTab === "unread" && !(c.unreadCount > 0)) return false;
       if (!q) return true;
       const name = String(c.peer?.name || "").toLowerCase();
       const uname = String(c.peer?.username || "").toLowerCase();
       const last = String(c.lastMessage?.body || "").toLowerCase();
       return name.includes(q) || uname.includes(q) || last.includes(q);
     });
-  }, [convSearch, convTab, conversations]);
+  }, [archivedConversations, convSearch, convTab, inboxConversations, viewingArchive]);
+
+  const activeConversationMeta = useMemo(
+    () => conversations.find((c) => c.id === activeConvId) || null,
+    [activeConvId, conversations],
+  );
 
   const loadThread = useCallback(
     async (convId, { delta = false } = {}) => {
@@ -190,6 +231,52 @@ export default function CommunityMessagesPage() {
       ctrl.abort();
     };
   }, [newChatOpen, userSearch]);
+
+  async function handleConvAction(convId, action) {
+    if (!convId || actionBusy) return;
+    setActionBusy(true);
+    setOpenMenuConvId(null);
+    try {
+      const res = await fetch(`/api/community/messages/${encodeURIComponent(convId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (res.ok) {
+        await refetchConvs();
+        if (action === "unarchive" && archivedConversations.length <= 1) {
+          setViewingArchive(false);
+        }
+      }
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleConfirmDeleteConv() {
+    if (!deleteTargetConv?.id || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const res = await fetch(
+        `/api/community/messages/${encodeURIComponent(deleteTargetConv.id)}`,
+        { method: "DELETE" },
+      );
+      if (res.ok) {
+        if (activeConvId === deleteTargetConv.id) {
+          setActiveConvId(null);
+          setActivePeer(null);
+          setMessages([]);
+        }
+        const wasLastArchived =
+          viewingArchive && archivedConversations.length <= 1;
+        setDeleteTargetConv(null);
+        await refetchConvs();
+        if (wasLastArchived) setViewingArchive(false);
+      }
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   async function openPagePicker() {
     setPickerOpen((v) => !v);
@@ -293,6 +380,7 @@ export default function CommunityMessagesPage() {
     if (existing) {
       setActiveConvId(existing.id);
       setComposePeer(null);
+      if (existing.isArchived) setViewingArchive(true);
     } else {
       setActiveConvId(null);
       setMessages([]);
@@ -329,6 +417,9 @@ export default function CommunityMessagesPage() {
   }
 
   const currentPeerHeader = activePeer || composePeer;
+  const messagesReturnPath = activeConvId
+    ? `/community/messages?c=${encodeURIComponent(activeConvId)}`
+    : "/community/messages";
 
   return (
     <>
@@ -341,8 +432,22 @@ export default function CommunityMessagesPage() {
         >
           {/* Sidebar Header */}
           <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-2">
-            <h1 className="text-lg font-bold tracking-tight">الرسائل</h1>
-            {canMessage && (
+            {viewingArchive ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setViewingArchive(false)}
+                  aria-label="العودة للرسائل"
+                  className="h-8 w-8 rounded-xl flex items-center justify-center hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <h1 className="text-lg font-bold tracking-tight">الأرشيف</h1>
+              </div>
+            ) : (
+              <h1 className="text-lg font-bold tracking-tight">الرسائل</h1>
+            )}
+            {canMessage && !viewingArchive && (
               <button
                 type="button"
                 onClick={() => setNewChatOpen(true)}
@@ -363,42 +468,65 @@ export default function CommunityMessagesPage() {
                 type="search"
                 value={convSearch}
                 onChange={(e) => setConvSearch(e.target.value)}
-                placeholder="بحث"
+                placeholder={viewingArchive ? "بحث في الأرشيف" : "بحث"}
                 className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] ps-10 pe-4 py-2 text-xs outline-none focus:border-[var(--border-strong)] placeholder:text-[var(--text-subtle)] transition"
               />
             </div>
           </div>
 
           {/* Filter Pills (Inbox / Unread) */}
-          <div className="px-4 pb-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setConvTab("inbox")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                convTab === "inbox"
-                  ? "bg-[var(--surface-active)] text-[var(--text)]"
-                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
-              }`}
-            >
-              الوارد
-            </button>
-            <button
-              type="button"
-              onClick={() => setConvTab("unread")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 ${
-                convTab === "unread"
-                  ? "bg-[var(--surface-active)] text-[var(--text)]"
-                  : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
-              }`}
-            >
-              <span>غير مقروءة</span>
-              {unreadTotalCount > 0 && (
-                <span className="h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] inline-flex items-center justify-center tabular-nums">
-                  {unreadTotalCount}
+          {!viewingArchive && (
+            <div className="px-4 pb-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConvTab("inbox")}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  convTab === "inbox"
+                    ? "bg-[var(--surface-active)] text-[var(--text)]"
+                    : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+                }`}
+              >
+                الوارد
+              </button>
+              <button
+                type="button"
+                onClick={() => setConvTab("unread")}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                  convTab === "unread"
+                    ? "bg-[var(--surface-active)] text-[var(--text)]"
+                    : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+                }`}
+              >
+                <span>غير مقروءة</span>
+                {unreadTotalCount > 0 && (
+                  <span className="h-4 min-w-[16px] px-1 rounded-full bg-[var(--accent)] text-white text-[10px] inline-flex items-center justify-center tabular-nums">
+                    {unreadTotalCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Archive Entry Banner at Top (only shown when archived chats exist!) */}
+          {!viewingArchive && archivedConversations.length > 0 && (
+            <div className="px-3 pb-2">
+              <button
+                type="button"
+                onClick={() => setViewingArchive(true)}
+                className="w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-hover)] transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5">
+                  <span className="h-8 w-8 rounded-full bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-muted)]">
+                    <Archive className="h-4 w-4" />
+                  </span>
+                  <span>المحادثات المؤرشفة</span>
                 </span>
-              )}
-            </button>
-          </div>
+                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
+                  {archivedConversations.length}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Conversations List */}
           <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
@@ -407,11 +535,13 @@ export default function CommunityMessagesPage() {
                 <p className="text-xs font-semibold text-[var(--text-muted)]">
                   {convSearch.trim()
                     ? "لا توجد محادثات مطابقة للبحث"
-                    : convTab === "unread"
-                      ? "لا توجد رسائل غير مقروءة"
-                      : "لا توجد محادثات بعد"}
+                    : viewingArchive
+                      ? "لا توجد محادثات مؤرشفة"
+                      : convTab === "unread"
+                        ? "لا توجد رسائل غير مقروءة"
+                        : "لا توجد محادثات بعد"}
                 </p>
-                {!convSearch.trim() && convTab === "inbox" && (
+                {!convSearch.trim() && !viewingArchive && convTab === "inbox" && (
                   <p className="text-[11px] text-[var(--text-subtle)]">
                     اضغط على «رسالة جديدة» لبدء أول محادثة.
                   </p>
@@ -420,48 +550,141 @@ export default function CommunityMessagesPage() {
             ) : (
               filteredConversations.map((c) => {
                 const selected = activeConvId === c.id;
+                const menuOpen = openMenuConvId === c.id;
                 const preview = c.lastMessage?.shareCard
                   ? `ملف: ${c.lastMessage.shareCard.title}`
                   : c.lastMessage?.body || "محادثة جديدة";
 
                 return (
-                  <button
+                  <div
                     key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setComposePeer(null);
-                      setActiveConvId(c.id);
-                    }}
-                    className={`w-full text-start px-3 py-2.5 rounded-2xl flex items-center gap-3 transition cursor-pointer ${
+                    className={`group relative rounded-2xl flex items-center transition ${
                       selected
                         ? "bg-[var(--surface-active)]"
                         : "hover:bg-[var(--surface-hover)]"
                     }`}
                   >
-                    <CommunityAvatar user={c.peer} size={44} />
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-bold truncate text-[var(--text)]">
-                          {c.peer?.username || c.peer?.name || "مستخدم"}
-                        </span>
-                        {c.unreadCount > 0 && (
-                          <span className="h-2 w-2 rounded-full bg-[var(--accent)] shrink-0" />
-                        )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposePeer(null);
+                        setActiveConvId(c.id);
+                      }}
+                      className="flex-1 min-w-0 text-start px-3 py-2.5 flex items-center gap-3 cursor-pointer"
+                    >
+                      <CommunityAvatar user={c.peer} size={44} />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-bold truncate text-[var(--text)] flex items-center gap-1">
+                            <span className="truncate">
+                              {c.peer?.username || c.peer?.name || "مستخدم"}
+                            </span>
+                            {c.isPinned && (
+                              <Pin className="h-3 w-3 text-[var(--accent)] shrink-0" />
+                            )}
+                          </span>
+                          {c.unreadCount > 0 && (
+                            <span className="h-2 w-2 rounded-full bg-[var(--accent)] shrink-0" />
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                          <span
+                            className={`truncate ${
+                              c.unreadCount > 0 ? "font-semibold text-[var(--text)]" : ""
+                            }`}
+                          >
+                            {preview}
+                          </span>
+                          <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
+                            · {formatRelativeTimeAr(c.lastMessageAt)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                        <span
-                          className={`truncate ${
-                            c.unreadCount > 0 ? "font-semibold text-[var(--text)]" : ""
-                          }`}
-                        >
-                          {preview}
-                        </span>
-                        <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                          · {formatRelativeTimeAr(c.lastMessageAt)}
-                        </span>
-                      </div>
+                    </button>
+
+                    {/* Subtle ••• Action Menu per Conversation */}
+                    <div
+                      ref={menuOpen ? menuContainerRef : null}
+                      className="relative pe-2 shrink-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuConvId((prev) => (prev === c.id ? null : c.id));
+                        }}
+                        aria-label="خيارات المحادثة"
+                        className={`h-7 w-7 rounded-lg flex items-center justify-center text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface)] cursor-pointer transition ${
+                          menuOpen
+                            ? "opacity-100"
+                            : "opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
+                        }`}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+
+                      {menuOpen && (
+                        <div className="absolute end-2 top-8 z-40 w-44 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl p-1 text-xs space-y-0.5">
+                          {!c.isArchived && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleConvAction(c.id, c.isPinned ? "unpin" : "pin")
+                              }
+                              className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                            >
+                              {c.isPinned ? (
+                                <>
+                                  <PinOff className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                                  <span>إلغاء التثبيت</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Pin className="h-3.5 w-3.5 text-[var(--accent)]" />
+                                  <span>تثبيت المحادثة</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleConvAction(
+                                c.id,
+                                c.isArchived ? "unarchive" : "archive",
+                              )
+                            }
+                            className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
+                          >
+                            {c.isArchived ? (
+                              <>
+                                <ArchiveRestore className="h-3.5 w-3.5 text-emerald-500" />
+                                <span>إلغاء الأرشفة</span>
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                                <span>أرشفة المحادثة</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuConvId(null);
+                              setDeleteTargetConv(c);
+                            }}
+                            className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-500 hover:bg-red-500/10 cursor-pointer transition"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>حذف المحادثة</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 );
               })
             )}
@@ -475,7 +698,6 @@ export default function CommunityMessagesPage() {
           }`}
         >
           {!currentPeerHeader ? (
-            /* Threads-style Spacious Centered Empty State */
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <div className="max-w-xs space-y-4">
                 <div className="h-14 w-14 mx-auto rounded-full border border-[var(--border)] bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-muted)]">
@@ -532,9 +754,70 @@ export default function CommunityMessagesPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Thread Header Quick Actions (Pin / Archive / Delete) */}
+                {activeConversationMeta && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {!activeConversationMeta.isArchived && (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() =>
+                          void handleConvAction(
+                            activeConversationMeta.id,
+                            activeConversationMeta.isPinned ? "unpin" : "pin",
+                          )
+                        }
+                        title={
+                          activeConversationMeta.isPinned
+                            ? "إلغاء تثبيت المحادثة"
+                            : "تثبيت المحادثة"
+                        }
+                        className={`h-8 w-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                          activeConversationMeta.isPinned
+                            ? "text-[var(--accent)] bg-[var(--accent-soft)]"
+                            : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+                        }`}
+                      >
+                        <Pin className="h-4 w-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() =>
+                        void handleConvAction(
+                          activeConversationMeta.id,
+                          activeConversationMeta.isArchived ? "unarchive" : "archive",
+                        )
+                      }
+                      title={
+                        activeConversationMeta.isArchived
+                          ? "إلغاء الأرشفة"
+                          : "أرشفة المحادثة"
+                      }
+                      className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] transition cursor-pointer"
+                    >
+                      {activeConversationMeta.isArchived ? (
+                        <ArchiveRestore className="h-4 w-4 text-emerald-500" />
+                      ) : (
+                        <Archive className="h-4 w-4" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() => setDeleteTargetConv(activeConversationMeta)}
+                      title="حذف المحادثة"
+                      className="h-8 w-8 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-red-500/10 hover:text-red-500 transition cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Messages Stream (Full Available Height) */}
+              {/* Messages Stream */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3">
                 {messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2 text-xs text-[var(--text-subtle)]">
@@ -584,7 +867,7 @@ export default function CommunityMessagesPage() {
                               {m.shareCard.isActive ? (
                                 <div className="flex items-center gap-1.5 pt-1">
                                   <Link
-                                    href={`/s/${m.shareCard.token}`}
+                                    href={`/s/${m.shareCard.token}?from=${encodeURIComponent(messagesReturnPath)}`}
                                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--surface-hover)]"
                                   >
                                     <ExternalLink className="h-3 w-3" />
@@ -780,6 +1063,40 @@ export default function CommunityMessagesPage() {
                 </button>
               ))
             )}
+          </div>
+        </div>
+      </NativeDialog>
+
+      {/* Delete Conversation Confirmation Modal */}
+      <NativeDialog
+        open={Boolean(deleteTargetConv)}
+        onClose={() => !actionBusy && setDeleteTargetConv(null)}
+        title="حذف المحادثة"
+        subtitle={deleteTargetConv?.peer?.name || deleteTargetConv?.peer?.username}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="p-5 space-y-4">
+          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            سيتم حذف هذه المحادثة من قائمتك فقط (ولن تُحذف من عند الطرف الآخر).
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              autoFocus
+              disabled={actionBusy}
+              onClick={() => setDeleteTargetConv(null)}
+              className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-hover)] cursor-pointer"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={() => void handleConfirmDeleteConv()}
+              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {actionBusy ? "جاري الحذف…" : "حذف المحادثة"}
+            </button>
           </div>
         </div>
       </NativeDialog>
