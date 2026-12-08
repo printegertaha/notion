@@ -9,6 +9,11 @@ import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import IssueCard from "@/components/issues/IssueCard.jsx";
 import ImageLightboxDialog from "@/components/issues/ImageLightboxDialog.jsx";
+import {
+  IssueCardSkeleton,
+  IssuesFeedSkeleton,
+  SkeletonRegion,
+} from "@/components/common/Skeleton.jsx";
 
 function formatExpiryAr(iso, isAr = true) {
   if (!iso) return isAr ? "دائم" : "Permanent";
@@ -258,24 +263,7 @@ export default function IssuesClient() {
 
         {/* Issues Feed */}
         {isLoading && issues.length === 0 ? (
-          <div className="p-5 space-y-3 animate-pulse">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="rounded-2xl border border-[var(--border)] p-4 space-y-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-full bg-[var(--surface-muted)]" />
-                  <div className="space-y-1.5 flex-1">
-                    <div className="h-3 w-28 rounded bg-[var(--surface-muted)]" />
-                    <div className="h-2.5 w-20 rounded bg-[var(--surface-muted)]" />
-                  </div>
-                </div>
-                <div className="h-4 w-2/3 rounded bg-[var(--surface-muted)]" />
-                <div className="h-12 w-full rounded bg-[var(--surface-muted)]" />
-              </div>
-            ))}
-          </div>
+          <IssuesFeedSkeleton count={3} />
         ) : issues.length === 0 ? (
           <div className="p-12 text-center space-y-2.5">
             <AlertCircle className="h-8 w-8 mx-auto text-[var(--text-subtle)] opacity-60" />
@@ -311,17 +299,24 @@ export default function IssuesClient() {
         )}
 
         {hasNextPage && (
-          <div className="pb-5 text-center">
-            <button
-              type="button"
-              disabled={isFetchingNextPage}
-              onClick={() => void fetchNextPage()}
-              className="rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer transition"
-            >
-              {isFetchingNextPage
-                ? L("جاري التحميل…", "Loading…")
-                : L("عرض المزيد من المشاكل", "Load more issues")}
-            </button>
+          <div className="pb-5 space-y-3">
+            {isFetchingNextPage && (
+              <SkeletonRegion className="px-4 sm:px-5 space-y-3">
+                <IssueCardSkeleton />
+                <IssueCardSkeleton />
+              </SkeletonRegion>
+            )}
+            <div className="text-center">
+              <button
+                type="button"
+                disabled={isFetchingNextPage}
+                aria-busy={isFetchingNextPage || undefined}
+                onClick={() => void fetchNextPage()}
+                className="nosha-skeleton-btn rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer transition"
+              >
+                {L("عرض المزيد من المشاكل", "Load more issues")}
+              </button>
+            </div>
           </div>
         )}
       </div>

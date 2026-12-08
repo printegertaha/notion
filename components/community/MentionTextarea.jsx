@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
+import { UserSearchListSkeleton } from "@/components/common/Skeleton.jsx";
 
 function detectActiveMention(text, cursorPos) {
   if (typeof text !== "string" || cursorPos == null) return null;
@@ -225,9 +226,7 @@ export default function MentionTextarea({
           className="absolute bottom-full mb-1.5 start-0 z-40 w-full max-w-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden"
         >
           {isFetching && suggestions.length === 0 ? (
-            <div className="px-3 py-2 text-[11px] text-[var(--text-muted)]">
-              {L("جاري البحث عن الحسابات…", "Searching accounts…")}
-            </div>
+            <UserSearchListSkeleton count={2} avatarSize={26} compact local />
           ) : (
             <div className="max-h-52 overflow-y-auto divide-y divide-[var(--border)]/60">
               {suggestions.map((u, idx) => {

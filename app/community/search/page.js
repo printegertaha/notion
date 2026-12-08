@@ -8,6 +8,7 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import PostCard from "@/components/community/PostCard.jsx";
 import { buildAuthRedirectUrl } from "@/lib/community/pendingIntent.js";
+import { CommunitySearchSkeleton } from "@/components/common/Skeleton.jsx";
 
 export default function CommunitySearchPage() {
   const router = useRouter();
@@ -109,11 +110,7 @@ export default function CommunitySearchPage() {
         </div>
       </div>
 
-      {loading && (
-        <div className="text-xs text-[var(--text-muted)] text-center py-6">
-          {L("جاري البحث…", "Searching…")}
-        </div>
-      )}
+      {loading && <CommunitySearchSkeleton />}
 
       {!loading && query.trim() && users.length === 0 && posts.length === 0 && (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--text-muted)]">

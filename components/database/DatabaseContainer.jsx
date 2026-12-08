@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { useContextMenu } from "@/components/contextMenu/ContextMenuProvider.jsx";
+import { DatabaseSkeleton } from "@/components/common/Skeleton.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import {
   createLocalPage,
@@ -503,11 +504,7 @@ export default function DatabaseContainer({ databaseId, isInline = false }) {
   }
 
   if (!database) {
-    return (
-      <div className="p-6 text-sm text-[var(--text-muted)]">
-        {t.common.loading}
-      </div>
-    );
+    return <DatabaseSkeleton isInline={isInline} />;
   }
 
   return (

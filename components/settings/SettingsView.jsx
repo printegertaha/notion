@@ -16,6 +16,7 @@ import { changePasswordSchema } from "@/lib/auth/schemas.js";
 import { ALLOWED_IMAGE_MIMES } from "@/lib/storage/config.js";
 import { queueAndUploadAsset } from "@/lib/storage/uploader.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import { SkeletonCircle } from "@/components/common/Skeleton.jsx";
 
 export default function SettingsView() {
   const router = useRouter();
@@ -300,20 +301,26 @@ export default function SettingsView() {
 
               {/* Profile Photo (Add / Change / Remove) */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-6 border-b border-[var(--border)]">
-                <UserAvatar
-                  user={user}
-                  previewUrl={avatarPreviewUrl}
-                  sizeClass="h-16 w-16"
-                  textClass="text-xl"
-                />
+                <div className="relative h-16 w-16 shrink-0">
+                  <UserAvatar
+                    user={user}
+                    previewUrl={avatarPreviewUrl}
+                    sizeClass="h-16 w-16"
+                    textClass="text-xl"
+                  />
+                  {savingPhoto && (
+                    <SkeletonCircle local className="h-16 w-16 absolute inset-0" />
+                  )}
+                </div>
                 <div className="space-y-2 flex-1 min-w-0">
                   <div className="text-[14px] font-medium">
                     {t.settings.profilePhoto}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <label
-                      className={`inline-flex items-center gap-1.5 h-[32px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] px-3 text-[13px] font-medium cursor-pointer transition-colors ${
-                        savingPhoto ? "opacity-60 pointer-events-none" : ""
+                      aria-busy={savingPhoto || undefined}
+                      className={`nosha-skeleton-btn inline-flex items-center gap-1.5 h-[32px] rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg)] hover:bg-[var(--surface-hover)] px-3 text-[13px] font-medium cursor-pointer transition-colors ${
+                        savingPhoto ? "pointer-events-none" : ""
                       }`}
                     >
                       <ImagePlus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -334,8 +341,9 @@ export default function SettingsView() {
                       <button
                         type="button"
                         disabled={savingPhoto}
+                        aria-busy={savingPhoto || undefined}
                         onClick={handleRemovePhoto}
-                        className="inline-flex items-center gap-1.5 h-[32px] rounded-[6px] border border-[var(--danger)]/35 text-[var(--danger)] hover:bg-[var(--danger-soft)] px-3 text-[13px] font-medium cursor-pointer transition-colors disabled:opacity-60"
+                        className="nosha-skeleton-btn inline-flex items-center gap-1.5 h-[32px] rounded-[6px] border border-[var(--danger)]/35 text-[var(--danger)] hover:bg-[var(--danger-soft)] px-3 text-[13px] font-medium cursor-pointer transition-colors disabled:opacity-60"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>{t.settings.removePhoto}</span>
@@ -378,7 +386,8 @@ export default function SettingsView() {
                 <button
                   type="submit"
                   disabled={savingName}
-                  className="h-[34px] rounded-[6px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-3.5 text-[13px] font-medium text-white cursor-pointer"
+                  aria-busy={savingName || undefined}
+                  className="nosha-skeleton-btn h-[34px] rounded-[6px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-3.5 text-[13px] font-medium text-white cursor-pointer"
                 >
                   {t.common.save}
                 </button>

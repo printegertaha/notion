@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ChevronsRight, Menu, WifiOff } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
+import { useWorkspaceShell } from "@/components/shell/WorkspaceShellHost.jsx";
 import Sidebar from "@/components/shell/Sidebar.jsx";
 import PopupStackManager from "@/components/popups/PopupStackManager.jsx";
 import GlobalSearchModal from "@/components/search/GlobalSearchModal.jsx";
 import ImportExportModal from "@/components/importExport/ImportExportModal.jsx";
 import ConflictResolutionModal from "@/components/shell/ConflictResolutionModal.jsx";
+import { WorkspaceShellSkeleton } from "@/components/common/Skeleton.jsx";
+import WorkspaceInboxDrawer from "@/components/community/WorkspaceInboxDrawer.jsx";
 
-export default function AppShell({
+function StandaloneAppShell({
   children,
   currentPageId = null,
   breadcrumbs = null,
@@ -45,18 +49,13 @@ export default function AppShell({
   }, [mobileDrawerOpen, setMobileDrawerOpen]);
 
   if (!authReady || !user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-muted)]">
-        {t.common.loading}
-      </div>
-    );
+    return <WorkspaceShellSkeleton />;
   }
 
   const showPageHeader = !hideTopbar && Boolean(breadcrumbs || topbarExtra);
 
   return (
     <div className="h-dvh overflow-hidden print:h-auto print:overflow-visible flex bg-[var(--bg)] text-[var(--text)]">
-      {/* Desktop Collapsible Notion Sidebar (240px — fixed in viewport, never scrolls with page content) */}
       <aside
         className={`no-print hidden md:block h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-out ${
           sidebarOpen ? "w-[240px]" : "w-0"
@@ -67,7 +66,6 @@ export default function AppShell({
         </div>
       </aside>
 
-      {/* Mobile / Tablet Slide-over Drawer */}
       {mobileDrawerOpen && (
         <div
           role="dialog"
@@ -86,7 +84,7 @@ export default function AppShell({
 
       <div className="flex-1 min-w-0 h-full overflow-y-auto print:h-auto print:overflow-visible flex flex-col">
         {showPageHeader ? (
-          <header className="no-print sticky top-0 z-30 h-[45px] bg-[var(--bg)]/95 backdrop-blur px-3 flex items-center justify-between gap-2">
+          <header className="no-print sticky top-0 z-30 h-[45px] shrink-0 bg-[var(--bg)]/95 backdrop-blur px-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
@@ -100,6 +98,7 @@ export default function AppShell({
               {!sidebarOpen && (
                 <button
                   type="button"
+                  data-sidebar-toggle="true"
                   onClick={toggleSidebar}
                   aria-label={t.sidebar.expandSidebar}
                   title={`${t.sidebar.expandSidebar} (Ctrl+\\)`}
@@ -138,6 +137,7 @@ export default function AppShell({
             {!sidebarOpen && (
               <button
                 type="button"
+                data-sidebar-toggle="true"
                 onClick={toggleSidebar}
                 aria-label={t.sidebar.expandSidebar}
                 title={`${t.sidebar.expandSidebar} (Ctrl+\\)`}
@@ -160,9 +160,67 @@ export default function AppShell({
       </div>
 
       <PopupStackManager />
+      <WorkspaceInboxDrawer />
       <GlobalSearchModal currentPageId={currentPageId} />
       <ImportExportModal currentPageId={currentPageId} />
       <ConflictResolutionModal />
     </div>
+  );
+}
+
+/**
+ * Workspace shell wrapper.
+ * When inside the persistent RootLayout WorkspaceShellHost, portals breadcrumbs & topbarExtra
+ * into the already-mounted topbar so Sidebar, modals, popups, and page chrome NEVER unmount
+ * across route transitions.
+ */
+export default function AppShell({
+  children,
+  currentPageId = null,
+  breadcrumbs = null,
+  topbarExtra = null,
+  hideTopbar = false,
+}) {
+  const host = useWorkspaceShell();
+  const hasHeaderContent = Boolean(breadcrumbs || topbarExtra);
+  const effectiveHideTopbar = Boolean(hideTopbar || !hasHeaderContent);
+
+  useEffect(() => {
+    if (!host?.active) return undefined;
+    host.updateShellConfig({
+      hideTopbar: effectiveHideTopbar,
+      currentPageId,
+    });
+    return () => {
+      host.updateShellConfig({
+        hideTopbar: null,
+        currentPageId: null,
+      });
+    };
+  }, [currentPageId, effectiveHideTopbar, host]);
+
+  if (!host?.active) {
+    return (
+      <StandaloneAppShell
+        currentPageId={currentPageId}
+        breadcrumbs={breadcrumbs}
+        topbarExtra={topbarExtra}
+        hideTopbar={hideTopbar}
+      >
+        {children}
+      </StandaloneAppShell>
+    );
+  }
+
+  return (
+    <>
+      {!effectiveHideTopbar && breadcrumbs && host.breadcrumbsSlot
+        ? createPortal(breadcrumbs, host.breadcrumbsSlot)
+        : null}
+      {!effectiveHideTopbar && topbarExtra && host.topbarExtraSlot
+        ? createPortal(topbarExtra, host.topbarExtraSlot)
+        : null}
+      {children}
+    </>
   );
 }

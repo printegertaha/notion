@@ -57,6 +57,7 @@ export default function AppProviders({
   const [searchOpen, setSearchOpen] = useState(false);
   const [inPageSearchOpen, setInPageSearchOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [conflicts, setConflicts] = useState([]);
   const [popupStack, setPopupStack] = useState([]);
   const popupZCounterRef = useRef(1);
@@ -201,6 +202,7 @@ export default function AppProviders({
     }
     syncEngine.stop();
     setUser(null);
+    setInboxOpen(false);
     popupOriginRef.current = null;
     setPopupStack([]);
   }, []);
@@ -365,6 +367,7 @@ export default function AppProviders({
       // Ctrl + K -> Quick Find / Search
       if (e.code === "KeyK" && !e.shiftKey && !e.altKey) {
         e.preventDefault();
+        setInboxOpen(false);
         setSearchOpen((prev) => !prev);
         return;
       }
@@ -518,6 +521,9 @@ export default function AppProviders({
       setInPageSearchOpen,
       importExportOpen,
       setImportExportOpen,
+      inboxOpen,
+      setInboxOpen,
+      toggleInbox: () => setInboxOpen((p) => !p),
       conflicts,
       refreshConflicts,
       popupStack,
@@ -545,6 +551,7 @@ export default function AppProviders({
       searchOpen,
       inPageSearchOpen,
       importExportOpen,
+      inboxOpen,
       conflicts,
       refreshConflicts,
       popupStack,

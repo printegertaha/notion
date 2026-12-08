@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ImagePlus, Loader2, Send, Trash2, UploadCloud } from "lucide-react";
+import { ImagePlus, Send, Trash2, UploadCloud } from "lucide-react";
+import { SkeletonBox } from "@/components/common/Skeleton.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { MAX_ISSUE_IMAGES } from "@/lib/moderation/constants.js";
@@ -313,16 +314,12 @@ export default function CreateIssueModal({ open, onClose, onCreated }) {
     try {
       const assetIds = [];
       for (let i = 0; i < selectedFiles.length; i += 1) {
-        setUploadStepText(
-          isAr
-            ? `رفع الصورة ${i + 1} من ${selectedFiles.length}…`
-            : `Uploading image ${i + 1} of ${selectedFiles.length}…`,
-        );
+        setUploadStepText(`${i + 1}/${selectedFiles.length}`);
         const assetId = await uploadImageAssetDirect(selectedFiles[i].file, isAr);
         assetIds.push(assetId);
       }
 
-      setUploadStepText(L("جاري حفظ المشكلة…", "Saving issue…"));
+      setUploadStepText("");
       const res = await fetch("/api/community/issues", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -424,14 +421,16 @@ export default function CreateIssueModal({ open, onClose, onCreated }) {
       lightDismiss={!submitting}
       footer={
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 min-w-0">
+          <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-2 min-w-0">
             {submitting && (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)] shrink-0" />
-                <span className="truncate">
-                  {uploadStepText || L("جاري الإرسال…", "Submitting…")}
-                </span>
-              </>
+              <div className="flex items-center gap-2 min-w-0" role="progressbar" aria-label={L("تقدم النشر", "Publish progress")}>
+                <SkeletonBox local className="h-2 w-24 sm:w-28 rounded-full shrink-0" />
+                {uploadStepText && (
+                  <span dir="ltr" className="text-[10.5px] tabular-nums text-[var(--text-subtle)] shrink-0">
+                    {uploadStepText}
+                  </span>
+                )}
+              </div>
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -447,12 +446,11 @@ export default function CreateIssueModal({ open, onClose, onCreated }) {
               type="submit"
               form={formId}
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer transition"
+              aria-busy={submitting || undefined}
+              className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer transition"
             >
               <Send className="h-3.5 w-3.5" />
-              <span>
-                {submitting ? L("جاري النشر…", "Publishing…") : L("نشر المشكلة", "Publish issue")}
-              </span>
+              <span>{L("نشر المشكلة", "Publish issue")}</span>
             </button>
           </div>
         </div>

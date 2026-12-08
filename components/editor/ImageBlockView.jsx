@@ -22,10 +22,13 @@ import {
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { queueAndUploadAsset, resolveAssetUrl } from "@/lib/storage/uploader.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import { SkeletonBox, SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
   const { user, t } = useApp();
   const [resolvedUrl, setResolvedUrl] = useState(node.attrs.src || "");
+  const [resolving, setResolving] = useState(Boolean(node.attrs.assetId && !node.attrs.src));
+  const [uploading, setUploading] = useState(false);
   const [isPendingLocal, setIsPendingLocal] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -46,16 +49,19 @@ export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
     let active = true;
     async function load() {
       if (assetId) {
+        setResolving(true);
         const res = await resolveAssetUrl(assetId);
         if (active && res?.url) {
           setResolvedUrl(res.url);
           setIsPendingLocal(Boolean(res.isPendingLocal));
+          setResolving(false);
           return;
         }
       }
       if (active && node.attrs.src) {
         setResolvedUrl(node.attrs.src);
       }
+      if (active) setResolving(false);
     }
     load();
 
@@ -73,7 +79,8 @@ export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
   async function handleFileUpload(file) {
     if (!file || !user?.id) return;
     try {
-      setStatusMsg(t.editor.image.uploading);
+      setUploading(true);
+      setStatusMsg("");
       const uploaded = await queueAndUploadAsset(user.id, file);
       updateAttributes({
         assetId: uploaded.assetId,
@@ -85,6 +92,8 @@ export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
       setStatusMsg("");
     } catch (err) {
       setStatusMsg(err.message || "Upload failed");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -198,7 +207,23 @@ export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
         }}
       />
 
-      {!resolvedUrl ? (
+      {uploading || (resolving && !resolvedUrl) ? (
+        <div className={`flex ${alignWrapClass}`}>
+          <div
+            style={{ width: `${widthPercent}%` }}
+            className="max-w-full rounded-xl overflow-hidden border border-[var(--border)]"
+          >
+            <SkeletonBox
+              style={{
+                height: !aspectLocked && heightPx ? `${heightPx}px` : undefined,
+              }}
+              className={
+                !aspectLocked && heightPx ? "w-full" : "w-full aspect-[16/10]"
+              }
+            />
+          </div>
+        </div>
+      ) : !resolvedUrl ? (
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
@@ -214,11 +239,11 @@ export default function ImageBlockView({ node, updateAttributes, deleteNode }) {
             style={{ width: `${widthPercent}%` }}
             className="relative max-w-full rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--surface)]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <SkeletonImage
               src={resolvedUrl}
               alt={node.attrs.alt || ""}
-              style={{
+              wrapperClassName="w-full min-h-[120px]"
+              imgStyle={{
                 height: !aspectLocked && heightPx ? `${heightPx}px` : "auto",
                 objectFit: !aspectLocked && heightPx ? "cover" : "contain",
                 objectPosition: `${cropX}% ${cropY}%`,

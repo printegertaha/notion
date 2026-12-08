@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/db/prisma.js";
 import { sanitizeCommunityUser } from "@/lib/auth/phone.js";
+import { deleteNotificationsSchema } from "@/lib/community/validators.js";
 import { enforceMediaAccess } from "@/lib/moderation/guard.js";
 
 /**
@@ -49,6 +50,61 @@ export async function GET(request) {
 
   return NextResponse.json(
     { items },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+/**
+ * DELETE /api/community/notifications
+ * Deletes specific notifications owned by the user or clears all read notifications.
+ */
+export async function DELETE(request) {
+  const { user, errorResponse } = await enforceMediaAccess(request, {
+    requireUser: true,
+    action: "VIEW_MEDIA",
+    fresh: true,
+  });
+  if (errorResponse) return errorResponse;
+
+  const { searchParams } = new URL(request.url);
+  const rawBody = await request.json().catch(() => null);
+  const payload =
+    rawBody && typeof rawBody === "object"
+      ? rawBody
+      : searchParams.get("id")
+        ? { id: searchParams.get("id") }
+        : searchParams.get("clearRead") === "true"
+          ? { clearRead: true }
+          : {};
+
+  const parsed = deleteNotificationsSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "VALIDATION_ERROR" }, { status: 400 });
+  }
+
+  const prisma = getPrisma();
+  const { id, ids, clearRead } = parsed.data;
+
+  if (clearRead) {
+    const res = await prisma.notification.deleteMany({
+      where: { recipientId: user.id, isRead: true },
+    });
+    return NextResponse.json(
+      { deleted: res.count },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const targetIds = Array.from(
+    new Set([...(id ? [id] : []), ...(Array.isArray(ids) ? ids : [])]),
+  );
+
+  const res = await prisma.notification.deleteMany({
+    where: { recipientId: user.id, id: { in: targetIds } },
+  });
+
+  return NextResponse.json(
+    { deleted: res.count },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

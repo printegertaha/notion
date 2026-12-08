@@ -29,6 +29,13 @@ import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
 import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
+import {
+  ConversationListSkeleton,
+  MessageStreamSkeleton,
+  SkeletonRegion,
+  SkeletonText,
+  UserSearchListSkeleton,
+} from "@/components/common/Skeleton.jsx";
 
 export default function CommunityMessagesPage() {
   const router = useRouter();
@@ -41,6 +48,7 @@ export default function CommunityMessagesPage() {
   const [activeConvId, setActiveConvId] = useState(null);
   const [composePeer, setComposePeer] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [loadedConvId, setLoadedConvId] = useState(null);
   const [activePeer, setActivePeer] = useState(null);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
@@ -60,6 +68,7 @@ export default function CommunityMessagesPage() {
   // Attach a Nosha page as an embedded ShareLink card
   const [pickerOpen, setPickerOpen] = useState(false);
   const [myPages, setMyPages] = useState([]);
+  const [loadingMyPages, setLoadingMyPages] = useState(false);
   const [attachedPage, setAttachedPage] = useState(null);
 
   // New conversation modal
@@ -100,7 +109,11 @@ export default function CommunityMessagesPage() {
     return () => clearTimeout(tid);
   }, []);
 
-  const { data: convData, refetch: refetchConvs } = useQuery({
+  const {
+    data: convData,
+    isLoading: convsLoading,
+    refetch: refetchConvs,
+  } = useQuery({
     queryKey: communityQueryKeys.conversations(),
     enabled: Boolean(user?.id),
     refetchInterval: 25_000,
@@ -150,39 +163,45 @@ export default function CommunityMessagesPage() {
     [activeConvId, conversations],
   );
 
+  const loadingThread = Boolean(activeConvId && loadedConvId !== activeConvId);
+
   const loadThread = useCallback(
     async (convId, { delta = false } = {}) => {
       if (!convId) return;
-      const qs =
-        delta && lastTimestampRef.current
-          ? `?after=${encodeURIComponent(lastTimestampRef.current)}`
-          : "";
-      const res = await fetch(
-        `/api/community/messages/${encodeURIComponent(convId)}${qs}`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json.peer) setActivePeer(json.peer);
-      const incoming = json.messages || [];
-      if (delta) {
-        if (incoming.length > 0) {
-          setMessages((prev) => {
-            const seen = new Set(prev.map((m) => m.id));
-            const merged = [...prev];
-            for (const m of incoming) {
-              if (!seen.has(m.id)) merged.push(m);
-            }
-            return merged;
-          });
-          lastTimestampRef.current = incoming[incoming.length - 1].createdAt;
+      try {
+        const qs =
+          delta && lastTimestampRef.current
+            ? `?after=${encodeURIComponent(lastTimestampRef.current)}`
+            : "";
+        const res = await fetch(
+          `/api/community/messages/${encodeURIComponent(convId)}${qs}`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.peer) setActivePeer(json.peer);
+        const incoming = json.messages || [];
+        if (delta) {
+          if (incoming.length > 0) {
+            setMessages((prev) => {
+              const seen = new Set(prev.map((m) => m.id));
+              const merged = [...prev];
+              for (const m of incoming) {
+                if (!seen.has(m.id)) merged.push(m);
+              }
+              return merged;
+            });
+            lastTimestampRef.current = incoming[incoming.length - 1].createdAt;
+            queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() });
+          }
+        } else {
+          setMessages(incoming);
+          lastTimestampRef.current =
+            incoming.length > 0 ? incoming[incoming.length - 1].createdAt : null;
           queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() });
         }
-      } else {
-        setMessages(incoming);
-        lastTimestampRef.current =
-          incoming.length > 0 ? incoming[incoming.length - 1].createdAt : null;
-        queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() });
+      } finally {
+        if (!delta) setLoadedConvId(convId);
       }
     },
     [queryClient],
@@ -281,12 +300,18 @@ export default function CommunityMessagesPage() {
   }
 
   async function openPagePicker() {
-    setPickerOpen((v) => !v);
-    if (myPages.length === 0) {
-      const res = await fetch("/api/community/pages", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        setMyPages(json.pages || []);
+    const nextOpen = !pickerOpen;
+    setPickerOpen(nextOpen);
+    if (nextOpen && myPages.length === 0) {
+      setLoadingMyPages(true);
+      try {
+        const res = await fetch("/api/community/pages", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          setMyPages(json.pages || []);
+        }
+      } finally {
+        setLoadingMyPages(false);
       }
     }
   }
@@ -547,7 +572,9 @@ export default function CommunityMessagesPage() {
 
           {/* Conversations List */}
           <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
-            {filteredConversations.length === 0 ? (
+            {!authReady || (convsLoading && conversations.length === 0) ? (
+              <ConversationListSkeleton count={5} />
+            ) : filteredConversations.length === 0 ? (
               <div className="px-6 py-14 text-center space-y-1.5">
                 <p className="text-xs font-semibold text-[var(--text-muted)]">
                   {convSearch.trim()
@@ -842,7 +869,9 @@ export default function CommunityMessagesPage() {
 
               {/* Messages Stream */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3">
-                {messages.length === 0 ? (
+                {loadingThread ? (
+                  <MessageStreamSkeleton />
+                ) : messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-2 text-xs text-[var(--text-subtle)]">
                     <CommunityAvatar user={currentPeerHeader} size={56} />
                     <p className="font-semibold text-[var(--text)] pt-1">
@@ -905,17 +934,14 @@ export default function CommunityMessagesPage() {
                                     <button
                                       type="button"
                                       disabled={duplicatingToken === m.shareCard.token}
+                                      aria-busy={duplicatingToken === m.shareCard.token || undefined}
                                       onClick={() =>
                                         handleDuplicateFromCard(m.shareCard.token)
                                       }
-                                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-2.5 py-1 text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                                      className="nosha-skeleton-btn inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-2.5 py-1 text-[11px] font-medium hover:opacity-90 cursor-pointer"
                                     >
                                       <Copy className="h-3 w-3" />
-                                      <span>
-                                        {duplicatingToken === m.shareCard.token
-                                          ? L("جاري النسخ…", "Duplicating…")
-                                          : L("نسخ لمساحتي", "Duplicate to workspace")}
-                                      </span>
+                                      <span>{L("نسخ لمساحتي", "Duplicate to workspace")}</span>
                                     </button>
                                   )}
                                 </div>
@@ -963,7 +989,15 @@ export default function CommunityMessagesPage() {
                   <div className="text-[11px] font-semibold text-[var(--text-muted)] px-1 pb-1">
                     {L("اختر ملفاً من نوشه لإرساله:", "Choose a Nosha file to send:")}
                   </div>
-                  {myPages.length === 0 ? (
+                  {loadingMyPages ? (
+                    <SkeletonRegion local className="space-y-1 px-1 py-1">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center gap-2 py-1.5">
+                          <SkeletonText className="text-xs flex-1" width={i === 1 ? "64%" : "82%"} local />
+                        </div>
+                      ))}
+                    </SkeletonRegion>
+                  ) : myPages.length === 0 ? (
                     <div className="text-[11px] text-[var(--text-subtle)] px-1 py-2">
                       {L("لا توجد صفحات مزامنة متاحة حالياً.", "No synced pages available right now.")}
                     </div>
@@ -1071,9 +1105,7 @@ export default function CommunityMessagesPage() {
                 {L("اكتب اسم المستخدم للبحث عنه.", "Type a username to search.")}
               </p>
             ) : searchingUsers ? (
-              <p className="py-8 text-center text-xs text-[var(--text-muted)]">
-                {L("جاري البحث…", "Searching…")}
-              </p>
+              <UserSearchListSkeleton count={3} avatarSize={36} compact local />
             ) : userMatches.length === 0 ? (
               <p className="py-8 text-center text-xs text-[var(--text-muted)]">
                 {L("لم يتم العثور على مستخدمين مطابقين.", "No matching users found.")}
@@ -1130,10 +1162,11 @@ export default function CommunityMessagesPage() {
             <button
               type="button"
               disabled={actionBusy}
+              aria-busy={actionBusy || undefined}
               onClick={() => void handleConfirmDeleteConv()}
-              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {actionBusy ? L("جاري الحذف…", "Deleting…") : L("حذف المحادثة", "Delete conversation")}
+              {L("حذف المحادثة", "Delete conversation")}
             </button>
           </div>
         </div>

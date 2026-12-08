@@ -43,6 +43,10 @@ import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import MentionTextarea from "@/components/community/MentionTextarea.jsx";
 import ReportContentDialog from "@/components/community/ReportContentDialog.jsx";
+import {
+  CommentsListSkeleton,
+  SkeletonText,
+} from "@/components/common/Skeleton.jsx";
 import CommentEditHistoryDialog from "@/components/community/CommentEditHistoryDialog.jsx";
 
 function CommentBodyText({ body, onLinkClick }) {
@@ -659,11 +663,12 @@ export default function CommentsDialog({
                     <button
                       type="button"
                       disabled={editSaving || !editBody.trim()}
+                      aria-busy={editSaving || undefined}
                       onClick={() => handleSaveEdit(node.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1 text-[11px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                      className="nosha-skeleton-btn inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] text-white px-3 py-1 text-[11px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
                     >
                       <Check className="h-3 w-3" />
-                      <span>{editSaving ? L("جاري الحفظ…", "Saving…") : L("حفظ", "Save")}</span>
+                      <span>{L("حفظ", "Save")}</span>
                     </button>
                   </div>
                 </div>
@@ -779,9 +784,7 @@ export default function CommentsDialog({
               <span>{formatRelativeTimeAr(node.createdAt, lang)}</span>
 
               {isOptimistic ? (
-                <span className="text-[10.5px] text-[var(--accent)] font-medium">
-                  {L("جاري النشر…", "Posting…")}
-                </span>
+                <SkeletonText inline local className="text-[10.5px]" width="2.25rem" />
               ) : (
                 canComment && (
                   <button
@@ -1164,7 +1167,8 @@ export default function CommentsDialog({
                         postActions.duplicating
                       }
                       onClick={postActions.onDuplicate}
-                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+                      aria-busy={postActions.duplicating || undefined}
+                      className={`nosha-skeleton-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
                         post.allowDuplicate || post.isOwner
                           ? "text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
                           : "text-[var(--text-subtle)] opacity-60 cursor-not-allowed"
@@ -1172,11 +1176,9 @@ export default function CommentsDialog({
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>
-                        {postActions.duplicating
-                          ? L("جاري النسخ…", "Duplicating…")
-                          : post.forksCount > 0
-                            ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
-                            : L("نسخ لمساحتي", "Duplicate to workspace")}
+                        {post.forksCount > 0
+                          ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                          : L("نسخ لمساحتي", "Duplicate to workspace")}
                       </span>
                     </button>
                   )}
@@ -1300,17 +1302,7 @@ export default function CommentsDialog({
 
             {/* Comments Tree */}
             {isLoading && comments.length === 0 ? (
-              <div className="space-y-3 py-4 animate-pulse">
-                {[1, 2].map((i) => (
-                  <div key={i} className="flex gap-2.5">
-                    <div className="h-8 w-8 rounded-full bg-[var(--surface-muted)] shrink-0" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-3 w-28 rounded bg-[var(--surface-muted)]" />
-                      <div className="h-10 w-4/5 rounded-2xl bg-[var(--surface-muted)]" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <CommentsListSkeleton count={3} />
             ) : threads.length === 0 ? (
               <div className="py-10 text-center space-y-1.5 text-[var(--text-muted)]">
                 <MessageCircle className="h-6 w-6 mx-auto opacity-50" />
@@ -1507,12 +1499,11 @@ export default function CommentsDialog({
             <button
               type="button"
               disabled={deleting}
+              aria-busy={deleting || undefined}
               onClick={handleConfirmDelete}
-              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {deleting
-                ? L("جاري الحذف…", "Deleting…")
-                : L("تأكيد الحذف", "Confirm Delete")}
+              {L("تأكيد الحذف", "Confirm Delete")}
             </button>
           </div>
         </div>

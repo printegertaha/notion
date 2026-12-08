@@ -9,6 +9,12 @@ import {
   restorePageFromVersion,
 } from "@/lib/local/actions.js";
 import { extractPlainTextFromDoc } from "@/lib/sync/mergeDocuments.js";
+import {
+  SkeletonBox,
+  SkeletonRegion,
+  SkeletonText,
+  VersionHistorySkeleton,
+} from "@/components/common/Skeleton.jsx";
 
 function computeStructuredDiff(oldVersion, currentDoc, currentPage) {
   const oldBlocks = Array.isArray(oldVersion?.documentJson?.content)
@@ -71,34 +77,40 @@ export default function VersionHistoryDrawer({
   const { user, t } = useApp();
   const [versions, setVersions] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const loadVersions = useCallback(async () => {
     const uid = user?.id;
     if (!uid || !pageId) return;
-    const db = getLocalDb();
-    let local = [];
-    if (db) {
-      local = await db.pageVersions.where("pageId").equals(pageId).toArray();
-    }
+    setLoading(true);
     try {
-      const res = await fetch(`/api/pages/${encodeURIComponent(pageId)}/versions`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.versions)) {
-          const mergedMap = new Map(local.map((v) => [v.id, v]));
-          for (const sv of data.versions) {
-            mergedMap.set(sv.id, { ...sv, userId: uid });
-            if (db) await db.pageVersions.put({ ...sv, userId: uid });
-          }
-          local = [...mergedMap.values()];
-        }
+      const db = getLocalDb();
+      let local = [];
+      if (db) {
+        local = await db.pageVersions.where("pageId").equals(pageId).toArray();
       }
-    } catch {
-      // offline
+      try {
+        const res = await fetch(`/api/pages/${encodeURIComponent(pageId)}/versions`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.versions)) {
+            const mergedMap = new Map(local.map((v) => [v.id, v]));
+            for (const sv of data.versions) {
+              mergedMap.set(sv.id, { ...sv, userId: uid });
+              if (db) await db.pageVersions.put({ ...sv, userId: uid });
+            }
+            local = [...mergedMap.values()];
+          }
+        }
+      } catch {
+        // offline
+      }
+      local.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setVersions(local);
+      setSelected((prev) => prev || local[0] || null);
+    } finally {
+      setLoading(false);
     }
-    local.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    setVersions(local);
-    setSelected((prev) => prev || local[0] || null);
   }, [pageId, user]);
 
   useEffect(() => {
@@ -155,7 +167,9 @@ export default function VersionHistoryDrawer({
 
         <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-3">
           <div className="bg-[var(--sidebar-bg)] border-b sm:border-b-0 sm:border-e border-[var(--border)] overflow-y-auto p-2 space-y-0.5">
-            {versions.length === 0 ? (
+            {loading && versions.length === 0 ? (
+              <VersionHistorySkeleton />
+            ) : versions.length === 0 ? (
               <div className="p-4 text-xs text-[var(--text-subtle)] text-center">
                 {t.history.empty}
               </div>
@@ -181,7 +195,23 @@ export default function VersionHistoryDrawer({
           </div>
 
           <div className="sm:col-span-2 overflow-y-auto p-5 space-y-4">
-            {selected && (
+            {loading && !selected ? (
+              <SkeletonRegion local className="space-y-4">
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+                  <div className="flex-1 space-y-1.5">
+                    <SkeletonText className="text-[15px] font-semibold" width="60%" local />
+                    <SkeletonText className="text-xs" width="40%" local />
+                  </div>
+                  <SkeletonBox className="h-8 w-28 rounded-[6px] shrink-0" local />
+                </div>
+                <SkeletonText
+                  lines={4}
+                  widths={["96%", "88%", "92%", "64%"]}
+                  className="text-sm leading-relaxed"
+                  local
+                />
+              </SkeletonRegion>
+            ) : selected && (
               <>
                 <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
                   <div className="min-w-0">

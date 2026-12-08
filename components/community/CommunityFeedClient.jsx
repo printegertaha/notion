@@ -13,26 +13,11 @@ import {
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import CreatePostModal from "@/components/community/CreatePostModal.jsx";
 import PostCard from "@/components/community/PostCard.jsx";
-
-function FeedSkeleton() {
-  return (
-    <div className="divide-y divide-[var(--border)]">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="p-5 space-y-3 animate-pulse">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-[var(--surface-muted)]" />
-            <div className="space-y-1.5 flex-1">
-              <div className="h-3 w-32 rounded bg-[var(--surface-muted)]" />
-              <div className="h-2.5 w-20 rounded bg-[var(--surface-muted)]" />
-            </div>
-          </div>
-          <div className="h-3.5 w-5/6 rounded bg-[var(--surface-muted)]" />
-          <div className="h-24 w-full rounded-xl bg-[var(--surface-muted)]" />
-        </div>
-      ))}
-    </div>
-  );
-}
+import {
+  FeedSkeleton,
+  PostCardSkeleton,
+  SkeletonRegion,
+} from "@/components/common/Skeleton.jsx";
 
 /**
  * Threads.com-style Main Community Feed inside the single elevated Threads column.
@@ -273,11 +258,12 @@ export default function CommunityFeedClient() {
           </div>
         )}
 
-        <div ref={sentinelRef} className="py-4 text-center">
+        <div ref={sentinelRef} className="py-2">
           {isFetchingNextPage && (
-            <span className="text-xs text-[var(--text-muted)]">
-              {L("جاري تحميل المزيد…", "Loading more…")}
-            </span>
+            <SkeletonRegion className="px-4 sm:px-5 pb-3 space-y-3">
+              <PostCardSkeleton compact />
+              <PostCardSkeleton compact />
+            </SkeletonRegion>
           )}
         </div>
       </div>

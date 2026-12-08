@@ -180,14 +180,11 @@ function ReportContentBody({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+          aria-busy={submitting || undefined}
+          className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
         >
           <Flag className="h-3.5 w-3.5" />
-          <span>
-            {submitting
-              ? L("جاري الإرسال…", "Submitting…")
-              : L("إرسال البلاغ", "Submit Report")}
-          </span>
+          <span>{L("إرسال البلاغ", "Submit Report")}</span>
         </button>
       </div>
     </form>

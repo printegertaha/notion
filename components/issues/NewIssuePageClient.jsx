@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Bug,
   ImagePlus,
-  Loader2,
   Send,
   Trash2,
   UploadCloud,
@@ -16,6 +15,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
+import { SkeletonBox } from "@/components/common/Skeleton.jsx";
 import { MAX_ISSUE_IMAGES } from "@/lib/moderation/constants.js";
 import { ALLOWED_IMAGE_MIMES, getMaxUploadSizeBytes } from "@/lib/storage/config.js";
 import {
@@ -328,16 +328,12 @@ export default function NewIssuePageClient() {
     try {
       const assetIds = [];
       for (let i = 0; i < selectedFiles.length; i += 1) {
-        setUploadStepText(
-          isAr
-            ? `رفع الصورة ${i + 1} من ${selectedFiles.length}…`
-            : `Uploading image ${i + 1} of ${selectedFiles.length}…`,
-        );
+        setUploadStepText(`${i + 1}/${selectedFiles.length}`);
         const assetId = await uploadImageAssetDirect(selectedFiles[i].file, isAr);
         assetIds.push(assetId);
       }
 
-      setUploadStepText(L("جاري حفظ المشكلة…", "Saving issue…"));
+      setUploadStepText("");
       const res = await fetch("/api/community/issues", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -673,14 +669,16 @@ export default function NewIssuePageClient() {
 
           {/* Footer Actions */}
           <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border)]">
-            <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 min-w-0">
+            <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-2 min-w-0">
               {submitting && (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)] shrink-0" />
-                  <span className="truncate">
-                    {uploadStepText || L("جاري الإرسال…", "Submitting…")}
-                  </span>
-                </>
+                <div className="flex items-center gap-2 min-w-0" role="progressbar" aria-label={L("تقدم النشر", "Publish progress")}>
+                  <SkeletonBox local className="h-2 w-24 sm:w-28 rounded-full shrink-0" />
+                  {uploadStepText && (
+                    <span dir="ltr" className="text-[10.5px] tabular-nums text-[var(--text-subtle)] shrink-0">
+                      {uploadStepText}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -693,12 +691,11 @@ export default function NewIssuePageClient() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer transition"
+                aria-busy={submitting || undefined}
+                className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer transition"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>
-                  {submitting ? L("جاري النشر…", "Publishing…") : L("نشر المشكلة", "Publish issue")}
-                </span>
+                <span>{L("نشر المشكلة", "Publish issue")}</span>
               </button>
             </div>
           </div>

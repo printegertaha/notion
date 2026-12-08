@@ -360,9 +360,10 @@ export default function SignupForm() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-[43px] w-full rounded-full bg-[var(--accent)] px-8 text-[12px] font-semibold tracking-wide text-white shadow-sm transition hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                aria-busy={submitting || undefined}
+                className="nosha-skeleton-btn h-[43px] w-full rounded-full bg-[var(--accent)] px-8 text-[12px] font-semibold tracking-wide text-white shadow-sm transition hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? t.common.loading : t.auth.signupButton}
+                {t.auth.signupButton}
               </button>
             </div>
           </form>

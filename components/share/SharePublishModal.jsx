@@ -17,6 +17,10 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
+import {
+  ShareSettingsSkeleton,
+  UserSearchListSkeleton,
+} from "@/components/common/Skeleton.jsx";
 
 /**
  * Unified Share & Publish Modal for both Full Pages (`targetType: "PAGE"`)
@@ -329,9 +333,7 @@ export default function SharePublishModal({
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {loading ? (
-            <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-              {L("جاري تحميل إعدادات المشاركة…", "Loading share settings…")}
-            </div>
+            <ShareSettingsSkeleton />
           ) : (
             <>
               {/* Title Override for Block shares */}
@@ -450,12 +452,11 @@ export default function SharePublishModal({
                         <button
                           type="button"
                           disabled={switchingPrivacy}
+                          aria-busy={switchingPrivacy || undefined}
                           onClick={handleQuickSwitchToPublic}
-                          className="rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                          className="nosha-skeleton-btn rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
                         >
-                          {switchingPrivacy
-                            ? L("جاري التفعيل…", "Enabling…")
-                            : L("تفعيل الحساب للمجتمع الآن", "Enable Community account now")}
+                          {L("تفعيل الحساب للمجتمع الآن", "Enable Community account now")}
                         </button>
                       </div>
                     </div>
@@ -632,9 +633,7 @@ export default function SharePublishModal({
                       </div>
 
                       {searchingFriends && (
-                        <div className="text-[11px] text-[var(--text-muted)] px-1">
-                          {L("جاري البحث…", "Searching…")}
-                        </div>
+                        <UserSearchListSkeleton count={2} avatarSize={26} compact local />
                       )}
 
                       {!searchingFriends && friendResults.length > 0 && (
@@ -660,18 +659,15 @@ export default function SharePublishModal({
                                 <button
                                   type="button"
                                   disabled={isSent || sendingToId === fu.id}
+                                  aria-busy={sendingToId === fu.id || undefined}
                                   onClick={() => handleSendToFriend(fu)}
-                                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                                  className={`nosha-skeleton-btn rounded-lg px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                                     isSent
                                       ? "bg-emerald-500/15 text-emerald-600"
                                       : "bg-[var(--accent)] text-white hover:opacity-90"
                                   }`}
                                 >
-                                  {isSent
-                                    ? L("تم الإرسال", "Sent")
-                                    : sendingToId === fu.id
-                                      ? "…"
-                                      : L("إرسال", "Send")}
+                                  {isSent ? L("تم الإرسال", "Sent") : L("إرسال", "Send")}
                                 </button>
                               </div>
                             );
@@ -712,27 +708,27 @@ export default function SharePublishModal({
             <button
               type="button"
               disabled={saving || isSolo}
+              aria-busy={saving || undefined}
               onClick={() => handleSave({ publishToCommunity: true })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{saving ? L("جاري النشر…", "Publishing…") : L("نشر في مجتمع نوشه", "Publish to Nosha Community")}</span>
+              <span>{L("نشر في مجتمع نوشه", "Publish to Nosha Community")}</span>
             </button>
           ) : (
             <button
               type="button"
               disabled={saving}
+              aria-busy={saving || undefined}
               onClick={() => handleSave({ publishToCommunity: false })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <span>
-                {saving
-                  ? L("جاري الحفظ…", "Saving…")
-                  : privacy === "PRIVATE"
-                    ? L("حفظ كخاص", "Save as private")
-                    : activeLink
-                      ? L("تحديث الرابط", "Update link")
-                      : L("إنشاء رابط مشاركة", "Create share link")}
+                {privacy === "PRIVATE"
+                  ? L("حفظ كخاص", "Save as private")
+                  : activeLink
+                    ? L("تحديث الرابط", "Update link")
+                    : L("إنشاء رابط مشاركة", "Create share link")}
               </span>
             </button>
           )}

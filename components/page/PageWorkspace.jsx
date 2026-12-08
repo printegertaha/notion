@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import {
   Copy,
   FilePlus2,
   FileText,
+  GripVertical,
   History,
   ImageIcon,
   ImagePlus,
@@ -25,6 +27,11 @@ import {
 } from "lucide-react";
 import AppShell from "@/components/shell/AppShell.jsx";
 import AutoGrowTextarea from "@/components/common/AutoGrowTextarea.jsx";
+import {
+  PageWorkspaceSkeleton,
+  SkeletonBox,
+  SkeletonImage,
+} from "@/components/common/Skeleton.jsx";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { useContextMenu } from "@/components/contextMenu/ContextMenuProvider.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
@@ -37,7 +44,14 @@ import {
   trackRecentPage,
   updateLocalPageMeta,
 } from "@/lib/local/actions.js";
-import { getPageBreadcrumbs } from "@/lib/pages/tree.js";
+import {
+  generateSortKeyBetween,
+  getPageBreadcrumbs,
+} from "@/lib/pages/tree.js";
+import {
+  moveBlocksToGap,
+  resolveDropGapFromRects,
+} from "@/lib/editor/blockOperations.js";
 import {
   NOTEBOOK_DEFAULT_RATIO,
   NOTEBOOK_MAX_RATIO,
@@ -78,17 +92,56 @@ const QUICK_EMOJIS = [
   "🌿",
 ];
 
+const PAGE_SNAPSHOT_CACHE_MAX = 30;
+const pageSnapshotCache = new Map();
+
+function getCachedPageSnapshot(userId, pageId) {
+  if (!userId || !pageId) return null;
+  return pageSnapshotCache.get(`${userId}:${pageId}`) || null;
+}
+
+function savePageSnapshot(userId, pageId, patch) {
+  if (!userId || !pageId) return;
+  const key = `${userId}:${pageId}`;
+  const prev = pageSnapshotCache.get(key) || {};
+  pageSnapshotCache.delete(key);
+  pageSnapshotCache.set(key, { ...prev, ...patch });
+  if (pageSnapshotCache.size > PAGE_SNAPSHOT_CACHE_MAX) {
+    const oldestKey = pageSnapshotCache.keys().next().value;
+    if (oldestKey) pageSnapshotCache.delete(oldestKey);
+  }
+}
+
 export default function PageWorkspace({ pageId }) {
   const router = useRouter();
   const { user, t, setImportExportOpen, closeAllPopups } = useApp();
   const { openContextMenu } = useContextMenu();
-  const [page, setPage] = useState(null);
-  const [doc, setDoc] = useState(null);
-  const [subpages, setSubpages] = useState([]);
-  const [breadcrumbs, setBreadcrumbs] = useState([]);
+  const userId = user?.id || null;
+  const initialSnapshot = getCachedPageSnapshot(userId, pageId);
+
+  const [page, setPage] = useState(() => initialSnapshot?.page || null);
+  const [doc, setDoc] = useState(() => initialSnapshot?.doc || null);
+  const [subpages, setSubpages] = useState(() => initialSnapshot?.subpages || []);
+  const [breadcrumbs, setBreadcrumbs] = useState(
+    () => initialSnapshot?.breadcrumbs || [],
+  );
   const [notFound, setNotFound] = useState(false);
-  const [coverUrl, setCoverUrl] = useState("");
-  const [iconImgUrl, setIconImgUrl] = useState("");
+  const [coverState, setCoverState] = useState(
+    () => initialSnapshot?.coverState || { assetId: null, url: "" },
+  );
+  const [iconState, setIconState] = useState(
+    () => initialSnapshot?.iconState || { assetId: null, url: "" },
+  );
+  const coverUrl =
+    page?.cover?.assetId && coverState.assetId === page.cover.assetId
+      ? coverState.url
+      : "";
+  const iconImgUrl =
+    page?.icon?.type === "asset" &&
+    page?.icon?.assetId &&
+    iconState.assetId === page.icon.assetId
+      ? iconState.url
+      : "";
   const [menuOpen, setMenuOpen] = useState(false);
   const [emojiMenuOpen, setEmojiMenuOpen] = useState(false);
   const [titleDirMenuOpen, setTitleDirMenuOpen] = useState(false);
@@ -119,6 +172,10 @@ export default function PageWorkspace({ pageId }) {
   const [workspaceWidth, setWorkspaceWidth] = useState(0);
   const [dragWidthRatio, setDragWidthRatio] = useState(null);
   const [isResizingNotebook, setIsResizingNotebook] = useState(false);
+  const [subpageDrag, setSubpageDrag] = useState(null);
+  const subpagesListRef = useRef(null);
+  const subpagesRef = useRef(subpages);
+  const suppressSubpageClickRef = useRef(false);
   const workspaceMeasureRef = useRef(null);
   const lastPointerPosRef = useRef({ x: -1, y: -1 });
   const titleInputRef = useRef(null);
@@ -134,6 +191,10 @@ export default function PageWorkspace({ pageId }) {
   const isTitleComposingRef = useRef(false);
 
   useEffect(() => {
+    subpagesRef.current = subpages;
+  }, [subpages]);
+
+  useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -141,17 +202,13 @@ export default function PageWorkspace({ pageId }) {
   }, []);
 
   useEffect(() => {
-    activePageIdRef.current = pageId;
-    hadLoadedRef.current = false;
-    redirectingRef.current = false;
-    localMetaVersionRef.current = 0;
-    pendingLocalWritesRef.current = 0;
-    isTitleComposingRef.current = false;
-  }, [pageId]);
+    if (!userId) {
+      pageSnapshotCache.clear();
+    }
+  }, [userId]);
 
   const loadPage = useCallback(async () => {
-    const uid = user?.id;
-    if (!uid || !pageId) return;
+    if (!userId || !pageId) return;
     const db = getLocalDb();
     if (!db) return;
 
@@ -161,8 +218,8 @@ export default function PageWorkspace({ pageId }) {
     let [p, d, allPages, allDbs] = await Promise.all([
       db.pages.get(pageId),
       db.pageDocuments.get(pageId),
-      db.pages.where("userId").equals(uid).toArray(),
-      db.databases.where("userId").equals(uid).toArray(),
+      db.pages.where("userId").equals(userId).toArray(),
+      db.databases.where("userId").equals(userId).toArray(),
     ]);
 
     if (
@@ -179,18 +236,18 @@ export default function PageWorkspace({ pageId }) {
         if (res.ok) {
           const data = await res.json();
           if (data.page) {
-            p = { ...data.page, userId: uid };
+            p = { ...data.page, userId };
             await db.pages.put(p);
             if (data.document) {
-              d = { ...data.document, userId: uid };
+              d = { ...data.document, userId };
               await db.pageDocuments.put(d);
             }
             if (Array.isArray(data.popups)) {
               for (const pop of data.popups) {
-                await db.popupDocuments.put({ ...pop, userId: uid });
+                await db.popupDocuments.put({ ...pop, userId });
               }
             }
-            allPages = await db.pages.where("userId").equals(uid).toArray();
+            allPages = await db.pages.where("userId").equals(userId).toArray();
           }
         }
       } catch {
@@ -206,7 +263,8 @@ export default function PageWorkspace({ pageId }) {
       return;
     }
 
-    if (p && p.userId === uid && p.deletedAt) {
+    if (p && p.userId === userId && p.deletedAt) {
+      pageSnapshotCache.delete(`${userId}:${pageId}`);
       setPage(null);
       setDoc(null);
       setMenuOpen(false);
@@ -214,7 +272,7 @@ export default function PageWorkspace({ pageId }) {
       closeAllPopups();
       if (!redirectingRef.current) {
         redirectingRef.current = true;
-        const nextRoute = await resolvePostDeleteRoute(uid, [pageId]);
+        const nextRoute = await resolvePostDeleteRoute(userId, [pageId]);
         if (mountedRef.current && activePageIdRef.current === pageId) {
           router.replace(nextRoute);
         }
@@ -222,7 +280,8 @@ export default function PageWorkspace({ pageId }) {
       return;
     }
 
-    if (!p || p.userId !== uid) {
+    if (!p || p.userId !== userId) {
+      pageSnapshotCache.delete(`${userId}:${pageId}`);
       if (hadLoadedRef.current) {
         setPage(null);
         setDoc(null);
@@ -231,7 +290,7 @@ export default function PageWorkspace({ pageId }) {
         closeAllPopups();
         if (!redirectingRef.current) {
           redirectingRef.current = true;
-          const nextRoute = await resolvePostDeleteRoute(uid, [pageId]);
+          const nextRoute = await resolvePostDeleteRoute(userId, [pageId]);
           if (mountedRef.current && activePageIdRef.current === pageId) {
             router.replace(nextRoute);
           }
@@ -258,15 +317,26 @@ export default function PageWorkspace({ pageId }) {
     redirectingRef.current = false;
     setNotFound(false);
 
+    const nextDocContent = d?.contentJson || createEmptyDoc();
+    const nextBreadcrumbs = getPageBreadcrumbs(allPages, pageId, allDbs);
+    const nextSubpages = allPages
+      .filter((x) => x.parentPageId === pageId && !x.deletedAt)
+      .sort((a, b) => (a.sortKey || "").localeCompare(b.sortKey || ""));
+
     if (decision.acceptPageMeta) {
       setPage(p);
-      setDoc(d?.contentJson || createEmptyDoc());
-      setBreadcrumbs(getPageBreadcrumbs(allPages, pageId, allDbs));
+      setDoc(nextDocContent);
+      setBreadcrumbs(nextBreadcrumbs);
+      savePageSnapshot(userId, pageId, {
+        page: p,
+        doc: nextDocContent,
+        breadcrumbs: nextBreadcrumbs,
+        subpages: nextSubpages,
+      });
     } else {
       if (isInitialLoad) {
-        setDoc(d?.contentJson || createEmptyDoc());
+        setDoc(nextDocContent);
       }
-      const nextBreadcrumbs = getPageBreadcrumbs(allPages, pageId, allDbs);
       setBreadcrumbs((prev) => {
         const liveCrumb = prev.find((b) => b.id === pageId);
         if (!liveCrumb) return nextBreadcrumbs;
@@ -277,45 +347,91 @@ export default function PageWorkspace({ pageId }) {
       });
     }
 
-    setSubpages(allPages.filter((x) => x.parentPageId === pageId && !x.deletedAt));
-    trackRecentPage(uid, pageId);
+    setSubpages(nextSubpages);
+    trackRecentPage(userId, pageId);
 
     if (decision.acceptPageMeta) {
       if (p.cover?.assetId) {
-        resolveAssetUrl(p.cover.assetId).then((r) => {
+        const coverAssetId = p.cover.assetId;
+        resolveAssetUrl(coverAssetId).then((r) => {
           if (
             !mountedRef.current ||
             seq !== loadSeqRef.current ||
-            activePageIdRef.current !== pageId
+            activePageIdRef.current !== pageId ||
+            localMetaVersionRef.current !== startLocalVersion
           ) {
             return;
           }
-          if (r?.url) setCoverUrl(r.url);
+          if (r?.url) {
+            const nextCoverState = { assetId: coverAssetId, url: r.url };
+            setCoverState(nextCoverState);
+            savePageSnapshot(userId, pageId, { coverState: nextCoverState });
+          }
         });
       } else {
-        setCoverUrl("");
+        const emptyCover = { assetId: null, url: "" };
+        setCoverState(emptyCover);
+        savePageSnapshot(userId, pageId, { coverState: emptyCover });
       }
       if (p.icon?.type === "asset" && p.icon.assetId) {
-        resolveAssetUrl(p.icon.assetId).then((r) => {
+        const iconAssetId = p.icon.assetId;
+        resolveAssetUrl(iconAssetId).then((r) => {
           if (
             !mountedRef.current ||
             seq !== loadSeqRef.current ||
-            activePageIdRef.current !== pageId
+            activePageIdRef.current !== pageId ||
+            localMetaVersionRef.current !== startLocalVersion
           ) {
             return;
           }
-          if (r?.url) setIconImgUrl(r.url);
+          if (r?.url) {
+            const nextIconState = { assetId: iconAssetId, url: r.url };
+            setIconState(nextIconState);
+            savePageSnapshot(userId, pageId, { iconState: nextIconState });
+          }
         });
       } else {
-        setIconImgUrl("");
+        const emptyIcon = { assetId: null, url: "" };
+        setIconState(emptyIcon);
+        savePageSnapshot(userId, pageId, { iconState: emptyIcon });
       }
     }
-  }, [closeAllPopups, pageId, router, user]);
+  }, [closeAllPopups, pageId, router, userId]);
 
   useEffect(() => {
-    const tid = setTimeout(() => {
-      void loadPage();
-    }, 0);
+    activePageIdRef.current = pageId;
+    hadLoadedRef.current = false;
+    redirectingRef.current = false;
+    localMetaVersionRef.current = 0;
+    pendingLocalWritesRef.current = 0;
+    isTitleComposingRef.current = false;
+
+    const cached = getCachedPageSnapshot(userId, pageId);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled || activePageIdRef.current !== pageId) return;
+      setMenuOpen(false);
+      setEmojiMenuOpen(false);
+      setTitleDirMenuOpen(false);
+      setHistoryOpen(false);
+      setShareModal({ open: false, targetType: "PAGE", blockId: null });
+      setDragCoverPos(null);
+      setSubpageDrag(null);
+      setHeaderHovered(false);
+      setIsTyping(false);
+      setNotFound(false);
+
+      if (cached) {
+        setPage(cached.page || null);
+        setDoc(cached.doc || null);
+        setSubpages(cached.subpages || []);
+        setBreadcrumbs(cached.breadcrumbs || []);
+        setCoverState(cached.coverState || { assetId: null, url: "" });
+        setIconState(cached.iconState || { assetId: null, url: "" });
+      }
+    });
+    void loadPage();
+
     const onDataChanged = () => {
       if (pendingLocalWritesRef.current > 0) return;
       void loadPage();
@@ -334,11 +450,11 @@ export default function PageWorkspace({ pageId }) {
     window.addEventListener("nosha:data-changed", onDataChanged);
     window.addEventListener("nosha:page-merged", onPageMerged);
     return () => {
-      clearTimeout(tid);
+      cancelled = true;
       window.removeEventListener("nosha:data-changed", onDataChanged);
       window.removeEventListener("nosha:page-merged", onPageMerged);
     };
-  }, [loadPage]);
+  }, [loadPage, pageId, userId]);
 
   useEffect(() => {
     return subscribeUndoEvents((ev) => {
@@ -400,9 +516,28 @@ export default function PageWorkspace({ pageId }) {
     const targetPageId = page?.id || pageId;
     if (!uid || !targetPageId) return Promise.resolve(null);
 
-    setPage((prev) => (prev ? { ...prev, ...patch } : prev));
+    setPage((prev) => {
+      const next = prev ? { ...prev, ...patch } : prev;
+      if (next) savePageSnapshot(uid, targetPageId, { page: next });
+      return next;
+    });
+    if ("cover" in patch && !patch.cover) {
+      const emptyCover = { assetId: null, url: "" };
+      setCoverState(emptyCover);
+      setDragCoverPos(null);
+      savePageSnapshot(uid, targetPageId, { coverState: emptyCover });
+    }
+    if ("icon" in patch && (!patch.icon || patch.icon.type !== "asset")) {
+      const emptyIcon = { assetId: null, url: "" };
+      setIconState(emptyIcon);
+      savePageSnapshot(uid, targetPageId, { iconState: emptyIcon });
+    }
     if ("title" in patch || "icon" in patch) {
-      setBreadcrumbs((prev) => applyBreadcrumbPatch(prev, targetPageId, patch));
+      setBreadcrumbs((prev) => {
+        const next = applyBreadcrumbPatch(prev, targetPageId, patch);
+        savePageSnapshot(uid, targetPageId, { breadcrumbs: next });
+        return next;
+      });
     }
 
     localMetaVersionRef.current += 1;
@@ -428,7 +563,9 @@ export default function PageWorkspace({ pageId }) {
     const file = e.target.files?.[0];
     if (!file || !user?.id) return;
     const up = await queueAndUploadAsset(user.id, file);
-    setCoverUrl(up.previewUrl);
+    const nextCoverState = { assetId: up.assetId, url: up.previewUrl };
+    setCoverState(nextCoverState);
+    savePageSnapshot(user.id, page?.id || pageId, { coverState: nextCoverState });
     await patchPage({ cover: { assetId: up.assetId, posX: 50, posY: 50 } }, false);
     e.target.value = "";
   }
@@ -484,18 +621,133 @@ export default function PageWorkspace({ pageId }) {
     window.addEventListener("pointerup", onUp);
   }
 
+  async function reorderSubpageToGap(sourceIdx, gapIndex) {
+    const uid = user?.id;
+    const current = subpagesRef.current;
+    if (!uid || !current.length) return;
+
+    const { content: reordered, movedIndices, changed } = moveBlocksToGap(
+      current,
+      [sourceIdx],
+      gapIndex,
+    );
+    if (!changed || movedIndices.length === 0) return;
+
+    const newIdx = movedIndices[0];
+    const movedPage = reordered[newIdx];
+    const prevKey = newIdx > 0 ? reordered[newIdx - 1]?.sortKey || null : null;
+    const nextKey =
+      newIdx < reordered.length - 1 ? reordered[newIdx + 1]?.sortKey || null : null;
+    const candidateKey = generateSortKeyBetween(prevKey, nextKey);
+    const prevOk = !prevKey || prevKey.localeCompare(candidateKey) < 0;
+    const nextOk = !nextKey || candidateKey.localeCompare(nextKey) < 0;
+
+    if (prevOk && nextOk) {
+      const nextList = reordered.map((sp, i) =>
+        i === newIdx ? { ...sp, sortKey: candidateKey } : sp,
+      );
+      setSubpages(nextList);
+      await updateLocalPageMeta(
+        uid,
+        movedPage.id,
+        { sortKey: candidateKey },
+        { recordUndo: false },
+      );
+      return;
+    }
+
+    // Rebalance sibling sortKeys cleanly when adjacent keys are too tight or colliding
+    const updates = [];
+    const nextList = reordered.map((sp, i) => {
+      const balancedKey = ((i + 1) * 1000).toString(36).padStart(6, "0");
+      if (sp.sortKey !== balancedKey) {
+        updates.push({ id: sp.id, sortKey: balancedKey });
+      }
+      return { ...sp, sortKey: balancedKey };
+    });
+    setSubpages(nextList);
+    for (const u of updates) {
+      await updateLocalPageMeta(
+        uid,
+        u.id,
+        { sortKey: u.sortKey },
+        { recordUndo: false },
+      );
+    }
+  }
+
+  function handleSubpagePointerDown(e, sp, idx) {
+    if (e.button !== 0 || subpagesRef.current.length < 2) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let isDragging = false;
+    let latestGap = idx;
+
+    const onMove = (ev) => {
+      const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+      if (!isDragging && dist < 4) return;
+      if (!isDragging) {
+        isDragging = true;
+        suppressSubpageClickRef.current = true;
+      }
+
+      const listEl = subpagesListRef.current;
+      if (!listEl) return;
+      const listTop = listEl.getBoundingClientRect().top;
+      const rowEls = Array.from(listEl.querySelectorAll("[data-subpage-row]"));
+      const rects = rowEls.map((el) => el.getBoundingClientRect());
+      if (!rects.length) return;
+
+      const { gapIndex, lineTop } = resolveDropGapFromRects(
+        rects,
+        ev.clientY,
+        listTop,
+      );
+      latestGap = gapIndex;
+      setSubpageDrag({
+        sourceId: sp.id,
+        sourceIdx: idx,
+        label: sp.title || t.page.untitled,
+        clientX: ev.clientX,
+        clientY: ev.clientY,
+        gapIndex,
+        lineTop,
+      });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (isDragging) {
+        setSubpageDrag(null);
+        void reorderSubpageToGap(idx, latestGap);
+        setTimeout(() => {
+          suppressSubpageClickRef.current = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
   async function handleIconUpload(e) {
     const file = e.target.files?.[0];
     if (!file || !user?.id) return;
     const up = await queueAndUploadAsset(user.id, file);
-    setIconImgUrl(up.previewUrl);
+    const nextIconState = { assetId: up.assetId, url: up.previewUrl };
+    setIconState(nextIconState);
+    savePageSnapshot(user.id, page?.id || pageId, { iconState: nextIconState });
     await patchPage({ icon: { type: "asset", assetId: up.assetId } }, false);
     setEmojiMenuOpen(false);
     e.target.value = "";
   }
 
   const breadcrumbEl = (
-    <div className="flex items-center gap-0.5 text-[14px] text-[var(--text)] truncate">
+    <div
+      key={page?.id || "crumbs"}
+      className="nosha-fade-enter flex items-center gap-0.5 text-[14px] text-[var(--text)] truncate"
+    >
       {breadcrumbs.map((b, idx) => (
         <span key={b.id} className="inline-flex items-center gap-0.5 min-w-0">
           {idx > 0 && (
@@ -532,15 +784,17 @@ export default function PageWorkspace({ pageId }) {
   const notebookBounds = notebookLayout.bounds;
   const currentWidthPct = Math.round(notebookLayout.widthRatio * 100);
 
-  const topbarExtra = page ? (
+  const topbarExtra = (
     <div className="flex items-center gap-1">
       <button
         type="button"
-        onClick={() =>
-          setShareModal({ open: true, targetType: "PAGE", blockId: null })
-        }
+        disabled={!page}
+        onClick={() => {
+          if (!page) return;
+          setShareModal({ open: true, targetType: "PAGE", blockId: null });
+        }}
         title={t.common.share}
-        className="h-7 inline-flex items-center gap-1 rounded-[5px] px-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
+        className="h-7 inline-flex items-center gap-1 rounded-[5px] px-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer transition-colors"
       >
         <Share2 className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{t.common.share}</span>
@@ -548,10 +802,14 @@ export default function PageWorkspace({ pageId }) {
 
       <button
         type="button"
-        onClick={() => setHistoryOpen(true)}
+        disabled={!page}
+        onClick={() => {
+          if (!page) return;
+          setHistoryOpen(true);
+        }}
         title={t.page.versionHistory}
         aria-label={t.page.versionHistory}
-        className="h-7 w-7 flex items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
+        className="h-7 w-7 flex items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer"
       >
         <History className="h-4 w-4" />
       </button>
@@ -559,14 +817,18 @@ export default function PageWorkspace({ pageId }) {
       <div className="relative" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
-          onClick={() => setMenuOpen((o) => !o)}
+          disabled={!page}
+          onClick={() => {
+            if (!page) return;
+            setMenuOpen((o) => !o);
+          }}
           aria-label={t.page.appearance}
-          className="h-7 w-7 flex items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer"
+          className="h-7 w-7 flex items-center justify-center rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
 
-        {menuOpen && (
+        {menuOpen && page && (
           <div className="absolute top-9 end-0 z-50 w-[244px] rounded-[8px] bg-[var(--surface)] shadow-[var(--shadow-popover)] p-2 text-[13px] text-[var(--text)] space-y-2">
             <div className="grid grid-cols-3 gap-1">
               {[
@@ -808,7 +1070,7 @@ export default function PageWorkspace({ pageId }) {
         )}
       </div>
     </div>
-  ) : null;
+  );
 
   async function applyNotebookWidthRatio(rawRatio) {
     if (!workspaceWidth || notebookBounds.isCompactViewport) return;
@@ -910,26 +1172,31 @@ export default function PageWorkspace({ pageId }) {
           <p className="text-sm text-[var(--text-muted)]">{t.page.localNotFoundDesc}</p>
         </div>
       ) : !page ? (
-        <div className="p-8 text-sm text-[var(--text-muted)]">{t.common.loading}</div>
+        <PageWorkspaceSkeleton maxWidth={notebookLayout.widthPx} />
       ) : (
         <div
+          key={page.id}
           ref={workspaceMeasureRef}
-          className="pb-24 w-full"
+          className="nosha-page-enter pb-24 w-full"
           onKeyDownCapture={handleWorkspaceKeyDownCapture}
         >
           {/* Notion Cover — drag anywhere on cover image to reposition freely */}
-          {coverUrl && (
+          {page?.cover?.assetId && !coverUrl ? (
+            <div className="relative h-[200px] sm:h-[240px] w-full overflow-hidden">
+              <SkeletonBox className="w-full h-full" />
+            </div>
+          ) : coverUrl && page?.cover ? (
             <div
               onPointerDown={handleCoverPointerDown}
               title={t.page.dragCoverHint}
               className="relative h-[200px] sm:h-[240px] w-full overflow-hidden bg-[var(--surface-muted)] group cursor-grab active:cursor-grabbing select-none touch-none"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SkeletonImage
                 src={coverUrl}
                 alt=""
                 draggable={false}
-                style={{
+                wrapperClassName="w-full h-full"
+                imgStyle={{
                   objectPosition: `${dragCoverPos?.posX ?? page.cover?.posX ?? 50}% ${dragCoverPos?.posY ?? page.cover?.posY ?? 50}%`,
                 }}
                 className="w-full h-full object-cover pointer-events-none select-none"
@@ -954,7 +1221,11 @@ export default function PageWorkspace({ pageId }) {
                 </label>
                 <button
                   type="button"
-                  onClick={() => patchPage({ cover: null }, false)}
+                  onClick={() => {
+                    setCoverState({ assetId: null, url: "" });
+                    setDragCoverPos(null);
+                    void patchPage({ cover: null }, false);
+                  }}
                   title={t.page.removeCover}
                   aria-label={t.page.removeCover}
                   className="h-7 w-7 flex items-center justify-center rounded-[4px] hover:bg-[var(--danger-soft)] cursor-pointer text-[var(--text-muted)] hover:text-[var(--danger)]"
@@ -963,7 +1234,7 @@ export default function PageWorkspace({ pageId }) {
                 </button>
               </div>
             </div>
-          )}
+          ) : null}
 
           <div
             style={
@@ -1080,7 +1351,7 @@ export default function PageWorkspace({ pageId }) {
                               key={em}
                               type="button"
                               onClick={() => {
-                                setIconImgUrl("");
+                                setIconState({ assetId: null, url: "" });
                                 patchPage({ icon: { type: "emoji", value: em } }, false);
                                 setEmojiMenuOpen(false);
                               }}
@@ -1104,7 +1375,7 @@ export default function PageWorkspace({ pageId }) {
                   </div>
                 )}
 
-                {!coverUrl && (
+                {(!coverUrl || !page?.cover) && (
                   <label className="inline-flex items-center gap-1 rounded-[5px] px-2 py-1 hover:bg-[var(--surface-hover)] hover:text-[var(--text-muted)] cursor-pointer">
                     <ImageIcon className="h-3.5 w-3.5" />
                     <span>{t.page.addCover}</span>
@@ -1237,7 +1508,7 @@ export default function PageWorkspace({ pageId }) {
                               key={em}
                               type="button"
                               onClick={() => {
-                                setIconImgUrl("");
+                                setIconState({ assetId: null, url: "" });
                                 patchPage(
                                   { icon: { type: "emoji", value: em } },
                                   false,
@@ -1263,7 +1534,7 @@ export default function PageWorkspace({ pageId }) {
                           <button
                             type="button"
                             onClick={() => {
-                              setIconImgUrl("");
+                              setIconState({ assetId: null, url: "" });
                               setEmojiMenuOpen(false);
                               void patchPage({ icon: null }, false);
                             }}
@@ -1330,37 +1601,88 @@ export default function PageWorkspace({ pageId }) {
                     <span>{t.sidebar.addSubpage}</span>
                   </button>
                 </div>
-                <div className="space-y-0.5">
-                  {subpages.map((sp) => (
-                    <Link
-                      key={sp.id}
-                      href={`/page/${sp.id}`}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        openContextMenu({
-                          x: e.clientX,
-                          y: e.clientY,
-                          type: "subpage",
-                          data: sp,
-                        });
-                      }}
-                      className="flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-[14px] hover:bg-[var(--surface-hover)] transition-colors"
+                <div
+                  ref={subpagesListRef}
+                  className="relative space-y-0.5 select-none"
+                >
+                  {subpageDrag && (
+                    <div
+                      style={{ top: `${subpageDrag.lineTop}px` }}
+                      className="pointer-events-none absolute inset-x-0 z-30 flex items-center"
                     >
-                      <PageIcon
-                        icon={sp.icon}
-                        imgClassName="h-4 w-4 rounded-[3px]"
-                        emojiClassName="text-base leading-none"
-                        fallback={
-                          <FileText className="h-4 w-4 text-[var(--text-subtle)] shrink-0" />
-                        }
-                      />
-                      <span className="truncate underline decoration-[var(--border-strong)] underline-offset-4">
-                        {sp.title || t.page.untitled}
-                      </span>
-                    </Link>
-                  ))}
+                      <span className="h-2 w-2 rounded-full bg-[var(--accent)] -ms-1 shrink-0" />
+                      <div className="h-[3px] flex-1 bg-[var(--accent)] rounded-full" />
+                    </div>
+                  )}
+                  {subpages.map((sp, idx) => {
+                    const isDraggingRow = subpageDrag?.sourceId === sp.id;
+                    return (
+                      <div
+                        key={sp.id}
+                        data-subpage-row={sp.id}
+                        onPointerDown={(e) => handleSubpagePointerDown(e, sp, idx)}
+                        className={`group/subpage flex items-center gap-1 rounded-[5px] hover:bg-[var(--surface-hover)] transition-colors ${
+                          isDraggingRow ? "opacity-35" : ""
+                        }`}
+                      >
+                        {subpages.length > 1 && (
+                          <span
+                            aria-hidden="true"
+                            className="flex h-6 w-5 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-subtle)] opacity-0 group-hover/subpage:opacity-100 hover:text-[var(--text)] cursor-grab active:cursor-grabbing touch-none transition-opacity"
+                          >
+                            <GripVertical className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                        <Link
+                          href={`/page/${sp.id}`}
+                          draggable={false}
+                          onClick={(e) => {
+                            if (suppressSubpageClickRef.current) {
+                              e.preventDefault();
+                            }
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openContextMenu({
+                              x: e.clientX,
+                              y: e.clientY,
+                              type: "subpage",
+                              data: sp,
+                            });
+                          }}
+                          className="flex-1 min-w-0 flex items-center gap-2 px-1.5 py-1.5 text-[14px]"
+                        >
+                          <PageIcon
+                            icon={sp.icon}
+                            imgClassName="h-4 w-4 rounded-[3px]"
+                            emojiClassName="text-base leading-none"
+                            fallback={
+                              <FileText className="h-4 w-4 text-[var(--text-subtle)] shrink-0" />
+                            }
+                          />
+                          <span className="truncate underline decoration-[var(--border-strong)] underline-offset-4">
+                            {sp.title || t.page.untitled}
+                          </span>
+                        </Link>
+                      </div>
+                    );
+                  })}
                 </div>
+                {subpageDrag &&
+                  typeof document !== "undefined" &&
+                  createPortal(
+                    <div
+                      style={{
+                        left: `${subpageDrag.clientX + 14}px`,
+                        top: `${subpageDrag.clientY + 12}px`,
+                      }}
+                      className="fixed pointer-events-none z-[185] max-w-[240px] truncate rounded-[6px] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] shadow-[var(--shadow-popover)]"
+                    >
+                      {subpageDrag.label}
+                    </div>,
+                    document.body,
+                  )}
               </div>
             )}
 

@@ -33,6 +33,15 @@ import BanDeviceModal from "@/components/admin/BanDeviceModal.jsx";
 import IssueCard from "@/components/issues/IssueCard.jsx";
 import ImageLightboxDialog from "@/components/issues/ImageLightboxDialog.jsx";
 import {
+  AdminAuditLogsSkeleton,
+  AdminDashboardSkeleton,
+  AdminDevicesSkeleton,
+  AdminOverviewSkeleton,
+  AdminReportsSkeleton,
+  AdminUsersTableSkeleton,
+  IssuesFeedSkeleton,
+} from "@/components/common/Skeleton.jsx";
+import {
   AUDIT_ACTION_LABELS,
   REPORT_REASON_META,
   REPORT_STATUS_META,
@@ -98,7 +107,7 @@ function DeviceIcon({ type }) {
 }
 
 export default function AdminDashboardClient({ initialTab = "overview" }) {
-  const { user, lang } = useApp();
+  const { user, authReady, lang } = useApp();
   const isAr = lang === "ar";
   const L = (ar, en) => (isAr ? ar : en);
   const getRestrictionShortLabel = (type) =>
@@ -108,7 +117,11 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
   const getReportStatusLabel = (status) =>
     (isAr ? REPORT_STATUS_META[status]?.label : REPORT_STATUS_META[status]?.labelEn) || status;
 
-  const { status: mediaStatus, openUserModeration } = useMediaStatus();
+  const {
+    status: mediaStatus,
+    isLoading: mediaStatusLoading,
+    openUserModeration,
+  } = useMediaStatus();
   const queryClient = useQueryClient();
 
   const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin || user?.isSuperAdmin);
@@ -238,6 +251,10 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
     },
     getNextPageParam: (last) => last?.nextCursor || undefined,
   });
+
+  if (!authReady || (Boolean(user) && mediaStatusLoading && !canModerate)) {
+    return <AdminDashboardSkeleton />;
+  }
 
   if (!canModerate) {
     return (
@@ -439,11 +456,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
           {tab === "overview" && (
             <div className="space-y-5">
               {overviewLoading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-pulse">
-                  {[1, 2, 3, 4].map((i) => (
-                    <div key={i} className="h-24 rounded-2xl bg-[var(--surface-muted)]" />
-                  ))}
-                </div>
+                <AdminOverviewSkeleton count={isSuperAdmin ? 8 : 5} />
               ) : isSuperAdmin ? (
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -593,9 +606,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               </div>
 
               {usersLoading ? (
-                <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  {L("جاري تحميل قائمة الحسابات…", "Loading accounts…")}
-                </div>
+                <AdminUsersTableSkeleton rows={5} />
               ) : usersList.length === 0 ? (
                 <div className="py-10 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
                   {L("لا توجد حسابات مطابقة للبحث.", "No accounts match your search.")}
@@ -735,9 +746,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               </div>
 
               {issuesLoading ? (
-                <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  {L("جاري تحميل المشاكل…", "Loading issues…")}
-                </div>
+                <IssuesFeedSkeleton count={3} />
               ) : issuesList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
                   {L("لا توجد مشاكل في هذا القسم حالياً.", "No issues in this section right now.")}
@@ -840,9 +849,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               </div>
 
               {reportsLoading ? (
-                <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  {L("جاري تحميل البلاغات…", "Loading reports…")}
-                </div>
+                <AdminReportsSkeleton count={3} />
               ) : reportsList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
                   {L(
@@ -1067,9 +1074,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               </div>
 
               {devicesLoading ? (
-                <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  {L("جاري تحميل سجل الأجهزة…", "Loading device records…")}
-                </div>
+                <AdminDevicesSkeleton count={4} />
               ) : devicesList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
                   {L(
@@ -1222,9 +1227,7 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
               </div>
 
               {logsLoading && logsList.length === 0 ? (
-                <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                  {L("جاري تحميل سجل الإجراءات…", "Loading audit logs…")}
-                </div>
+                <AdminAuditLogsSkeleton count={4} />
               ) : logsList.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border)]">
                   {L(
@@ -1286,17 +1289,19 @@ export default function AdminDashboardClient({ initialTab = "overview" }) {
                   ))}
 
                   {logsHasMore && (
-                    <div className="pt-2 text-center">
-                      <button
-                        type="button"
-                        disabled={logsFetchingMore}
-                        onClick={() => void fetchMoreLogs()}
-                        className="rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
-                      >
-                        {logsFetchingMore
-                          ? L("جاري التحميل…", "Loading…")
-                          : L("تحميل سجلات أقدم", "Load older logs")}
-                      </button>
+                    <div className="pt-2 space-y-2.5">
+                      {logsFetchingMore && <AdminAuditLogsSkeleton count={2} />}
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          disabled={logsFetchingMore}
+                          aria-busy={logsFetchingMore || undefined}
+                          onClick={() => void fetchMoreLogs()}
+                          className="nosha-skeleton-btn rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
+                        >
+                          {L("تحميل سجلات أقدم", "Load older logs")}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

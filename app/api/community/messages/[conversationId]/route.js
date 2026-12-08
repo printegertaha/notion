@@ -133,7 +133,7 @@ export async function GET(request, context) {
 
 /**
  * PATCH /api/community/messages/[conversationId]
- * Per-user conversation actions: pin, unpin, archive, unarchive.
+ * Per-user conversation actions: pin, unpin, archive, unarchive, markRead, markUnread.
  */
 export async function PATCH(request, context) {
   const { user, errorResponse } = await enforceMediaAccess(request, {
@@ -146,7 +146,10 @@ export async function PATCH(request, context) {
   const { conversationId } = await context.params;
   const body = await request.json().catch(() => null);
   const action = body?.action;
-  if (!conversationId || !["pin", "unpin", "archive", "unarchive"].includes(action)) {
+  if (
+    !conversationId ||
+    !["pin", "unpin", "archive", "unarchive", "markRead", "markUnread"].includes(action)
+  ) {
     return NextResponse.json({ error: "INVALID_ACTION" }, { status: 400 });
   }
 
@@ -160,8 +163,66 @@ export async function PATCH(request, context) {
     return NextResponse.json({ error: "CONVERSATION_NOT_FOUND" }, { status: 404 });
   }
 
-  const isA = conv.userAId === user.id;
   const now = new Date();
+
+  if (action === "markRead") {
+    const [msgRes] = await Promise.all([
+      prisma.directMessage.updateMany({
+        where: {
+          conversationId: conv.id,
+          senderId: { not: user.id },
+          readAt: null,
+        },
+        data: { readAt: now },
+      }),
+      prisma.notification
+        .updateMany({
+          where: {
+            recipientId: user.id,
+            type: "NEW_MESSAGE",
+            entityType: "CONVERSATION",
+            entityId: conv.id,
+            isRead: false,
+          },
+          data: { isRead: true },
+        })
+        .catch(() => {}),
+    ]);
+
+    return NextResponse.json(
+      { id: conv.id, unreadCount: 0, markedRead: msgRes.count },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  if (action === "markUnread") {
+    const latestIncoming = await prisma.directMessage.findFirst({
+      where: {
+        conversationId: conv.id,
+        senderId: { not: user.id },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+
+    if (latestIncoming) {
+      await prisma.directMessage.update({
+        where: { id: latestIncoming.id },
+        data: { readAt: null },
+      });
+    }
+
+    return NextResponse.json(
+      {
+        id: conv.id,
+        unreadCount: latestIncoming ? 1 : 0,
+        markedUnread: Boolean(latestIncoming),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const isA = conv.userAId === user.id;
   const data = {};
 
   if (action === "pin") {

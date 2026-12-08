@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import { useApp } from "@/components/providers/AppProviders.jsx";
+import { SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 export default function ImageLightboxDialog({
   open,
@@ -103,10 +104,14 @@ export default function ImageLightboxDialog({
               total > 1 ? "min-h-[40vh] max-h-[62dvh]" : "min-h-[45vh] max-h-[75dvh]"
             }`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <SkeletonImage
               src={current.url}
               alt={isAr ? `صورة المشكلة ${safeIndex + 1}` : `Issue image ${safeIndex + 1}`}
+              local
+              wrapperClassName={`rounded-lg min-w-[240px] min-h-[180px] ${
+                total > 1 ? "max-h-[56dvh]" : "max-h-[70dvh]"
+              } max-w-full flex items-center justify-center`}
+              skeletonClassName="rounded-lg"
               className={`${
                 total > 1 ? "max-h-[56dvh]" : "max-h-[70dvh]"
               } max-w-full object-contain rounded-lg select-none`}
@@ -162,11 +167,12 @@ export default function ImageLightboxDialog({
                           : "ring-1 ring-white/20 opacity-55 hover:opacity-90"
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <SkeletonImage
                         src={img.url}
                         alt={isAr ? `مصغّرة صورة ${idx + 1}` : `Thumbnail ${idx + 1}`}
                         loading="lazy"
+                        local
+                        wrapperClassName="w-full h-full"
                         className="w-full h-full object-cover"
                       />
                     </button>

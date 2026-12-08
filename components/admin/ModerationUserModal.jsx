@@ -8,7 +8,6 @@ import {
   Check,
   Eraser,
   Laptop,
-  Loader2,
   ShieldCheck,
   Smartphone,
   Tablet,
@@ -28,6 +27,10 @@ import {
   getRoleLabel,
 } from "@/lib/moderation/constants.js";
 import BanDeviceModal from "@/components/admin/BanDeviceModal.jsx";
+import {
+  ModerationUserModalSkeleton,
+  SkeletonText,
+} from "@/components/common/Skeleton.jsx";
 
 function formatDateTime(iso, isAr) {
   if (!iso) return isAr ? "دائم (بدون انتهاء)" : "Permanent (no expiry)";
@@ -317,18 +320,17 @@ export default function ModerationUserModal({
         onClose={() => !busy && onClose?.()}
         title={L("إدارة الحساب في الميديا", "Manage account in Media")}
         subtitle={
-          target
-            ? `${target.name}${target.username ? ` (@${target.username})` : ""}`
-            : L("جاري التحميل…", "Loading…")
+          target ? (
+            `${target.name}${target.username ? ` (@${target.username})` : ""}`
+          ) : (
+            <SkeletonText inline local className="text-[11px]" width="8rem" />
+          )
         }
         maxWidthClass="max-w-lg"
       >
         <div className="p-4 space-y-3">
           {isLoading || !target ? (
-            <div className="py-12 flex flex-col items-center gap-2 text-xs text-[var(--text-muted)]">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>{L("جاري تحميل بيانات الحساب…", "Loading account details…")}</span>
-            </div>
+            <ModerationUserModalSkeleton />
           ) : (
             <>
               {/* Compact Identity Card */}
@@ -871,12 +873,11 @@ export default function ModerationUserModal({
                             <button
                               type="button"
                               disabled={busy}
+                              aria-busy={busy || undefined}
                               onClick={() => void handleExecuteDangerAction()}
-                              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                              className="nosha-skeleton-btn rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                             >
-                              {busy
-                                ? L("جاري التنفيذ…", "Executing…")
-                                : L("تأكيد التنفيذ الآن", "Confirm & execute now")}
+                              {L("تأكيد التنفيذ الآن", "Confirm & execute now")}
                             </button>
                           </div>
                         </div>

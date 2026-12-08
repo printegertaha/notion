@@ -322,6 +322,40 @@ function TreeItem({
   );
 }
 
+let sidebarTreeCache = {
+  userId: null,
+  pages: [],
+  databases: [],
+  pageLinks: [],
+  pagesSig: "",
+  dbsSig: "",
+  linksSig: "",
+};
+
+function computePagesSignature(pages) {
+  return pages
+    .map(
+      (p) =>
+        `${p.id}:${p.parentPageId || ""}:${p.databaseId || ""}:${p.sortKey || ""}:${p.title || ""}:${p.icon?.value || p.icon?.assetId || ""}:${p.deletedAt || ""}:${p.appearance?.pinned ? 1 : 0}:${p.appearance?.pinnedAt || 0}`,
+    )
+    .sort()
+    .join("|");
+}
+
+function computeDbsSignature(dbs) {
+  return dbs
+    .map((d) => `${d.id}:${d.title || ""}:${d.icon?.value || d.icon?.assetId || ""}:${d.deletedAt || ""}`)
+    .sort()
+    .join("|");
+}
+
+function computeLinksSignature(links) {
+  return links
+    .map((l) => `${l.id || ""}:${l.sourcePageId || ""}:${l.targetPageId || ""}:${l.linkType || ""}`)
+    .sort()
+    .join("|");
+}
+
 export default function Sidebar({ onCloseMobile }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -340,9 +374,20 @@ export default function Sidebar({ onCloseMobile }) {
     closeAllPopups,
   } = useApp();
 
-  const [pages, setPages] = useState([]);
-  const [databases, setDatabases] = useState([]);
-  const [pageLinks, setPageLinks] = useState([]);
+  const userId = user?.id || null;
+  const hasCachedForUser = Boolean(userId && sidebarTreeCache.userId === userId);
+  const [pages, setPages] = useState(() =>
+    hasCachedForUser ? sidebarTreeCache.pages : [],
+  );
+  const [databases, setDatabases] = useState(() =>
+    hasCachedForUser ? sidebarTreeCache.databases : [],
+  );
+  const [pageLinks, setPageLinks] = useState(() =>
+    hasCachedForUser ? sidebarTreeCache.pageLinks : [],
+  );
+  const pagesSigRef = useRef(hasCachedForUser ? sidebarTreeCache.pagesSig : "");
+  const dbsSigRef = useRef(hasCachedForUser ? sidebarTreeCache.dbsSig : "");
+  const linksSigRef = useRef(hasCachedForUser ? sidebarTreeCache.linksSig : "");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [showAllRootPages, setShowAllRootPages] = useState(false);
@@ -418,19 +463,53 @@ export default function Sidebar({ onCloseMobile }) {
   }, []);
 
   const loadTree = useCallback(async () => {
-    const uid = user?.id;
-    if (!uid) return;
+    if (!userId) {
+      sidebarTreeCache = {
+        userId: null,
+        pages: [],
+        databases: [],
+        pageLinks: [],
+        pagesSig: "",
+        dbsSig: "",
+        linksSig: "",
+      };
+      return;
+    }
     const db = getLocalDb();
     if (!db) return;
     const [p, d, l] = await Promise.all([
-      db.pages.where("userId").equals(uid).toArray(),
-      db.databases.where("userId").equals(uid).toArray(),
-      db.pageLinks.where("userId").equals(uid).toArray(),
+      db.pages.where("userId").equals(userId).toArray(),
+      db.databases.where("userId").equals(userId).toArray(),
+      db.pageLinks.where("userId").equals(userId).toArray(),
     ]);
-    setPages(p);
-    setDatabases(d.filter((x) => !x.deletedAt));
-    setPageLinks(l);
-  }, [user]);
+    const activeDbs = d.filter((x) => !x.deletedAt);
+    const nextPagesSig = computePagesSignature(p);
+    const nextDbsSig = computeDbsSignature(activeDbs);
+    const nextLinksSig = computeLinksSignature(l);
+
+    if (nextPagesSig !== pagesSigRef.current) {
+      pagesSigRef.current = nextPagesSig;
+      setPages(p);
+    }
+    if (nextDbsSig !== dbsSigRef.current) {
+      dbsSigRef.current = nextDbsSig;
+      setDatabases(activeDbs);
+    }
+    if (nextLinksSig !== linksSigRef.current) {
+      linksSigRef.current = nextLinksSig;
+      setPageLinks(l);
+    }
+
+    sidebarTreeCache = {
+      userId,
+      pages: p,
+      databases: activeDbs,
+      pageLinks: l,
+      pagesSig: nextPagesSig,
+      dbsSig: nextDbsSig,
+      linksSig: nextLinksSig,
+    };
+  }, [userId]);
 
   useEffect(() => {
     const tid = setTimeout(() => {
@@ -1029,6 +1108,7 @@ export default function Sidebar({ onCloseMobile }) {
         <div className="flex items-center gap-1 min-w-0">
           <button
             type="button"
+            data-sidebar-toggle="true"
             onClick={toggleSidebar}
             aria-label={t.sidebar.collapseSidebar}
             title={`${t.sidebar.collapseSidebar} (Ctrl+\\)`}

@@ -342,13 +342,17 @@ export default function ImportExportModal({ currentPageId = null }) {
         </div>
 
         <div className="space-y-3">
-          <label className="flex flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-5 text-[13px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer">
+          <label
+            aria-busy={busy || undefined}
+            className="nosha-skeleton-btn flex flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-5 text-[13px] text-[var(--text-muted)] hover:border-[var(--accent)] hover:bg-[var(--surface-hover)] transition-colors cursor-pointer"
+          >
             <FileUp className="h-5 w-5 text-[var(--text-muted)]" />
-            <span>{busy ? t.common.loading : t.importExport.chooseFile}</span>
+            <span>{t.importExport.chooseFile}</span>
             <input
               type="file"
               accept=".md,.markdown,.txt,.html,.htm,.pdf,.docx,.csv,.zip"
               className="hidden"
+              disabled={busy}
               onChange={handleFileSelect}
             />
           </label>
@@ -363,8 +367,9 @@ export default function ImportExportModal({ currentPageId = null }) {
           <button
             type="button"
             disabled={!pasteText.trim() || busy}
+            aria-busy={busy || undefined}
             onClick={handlePasteImport}
-            className="w-full h-[36px] rounded-[6px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-4 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
+            className="nosha-skeleton-btn w-full h-[36px] rounded-[6px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-4 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
           >
             {t.importExport.importAsNewPage}
           </button>

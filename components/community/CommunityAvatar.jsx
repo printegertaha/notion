@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
+import { SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 /**
  * Renders a community user's avatar strictly via `/api/community/avatar/[userId]`
@@ -23,15 +24,17 @@ export default function CommunityAvatar({
 
   if (src) {
     return (
-      /* eslint-disable-next-line @next/next/no-img-element */
-      <img
+      <SkeletonImage
         src={src}
         alt={name}
         width={size}
         height={size}
-        style={style}
+        local
+        wrapperStyle={style}
         onError={() => setImgError(true)}
-        className={`rounded-full object-cover shrink-0 border border-[var(--border)] bg-[var(--surface-muted)] ${className}`}
+        wrapperClassName={`rounded-full shrink-0 border border-[var(--border)] bg-[var(--surface-muted)] ${className}`}
+        skeletonClassName="rounded-full"
+        className="w-full h-full object-cover"
       />
     );
   }

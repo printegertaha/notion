@@ -5,6 +5,7 @@ import { Clock, History } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
+import { CommentHistorySkeleton } from "@/components/common/Skeleton.jsx";
 
 function formatDateTime(iso, isAr) {
   if (!iso) return "—";
@@ -55,11 +56,7 @@ export default function CommentEditHistoryDialog({
     >
       <div className="p-4 sm:p-5 space-y-3">
         {isLoading ? (
-          <div className="space-y-2.5 animate-pulse py-4">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-16 rounded-xl bg-[var(--surface-muted)]" />
-            ))}
-          </div>
+          <CommentHistorySkeleton count={2} />
         ) : isError ? (
           <div className="py-8 text-center text-xs text-red-500">
             {L("تعذّر تحميل سجل التعديلات حالياً.", "Failed to load edit history.")}

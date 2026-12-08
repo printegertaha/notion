@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { resolveAssetUrl } from "@/lib/storage/uploader.js";
+import { SkeletonBox, SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 const assetUrlCache = new Map();
 
@@ -17,13 +18,17 @@ export default function PageIcon({
 }) {
   const assetId = icon?.type === "asset" && icon.assetId ? icon.assetId : null;
   const [urlsByAsset, setUrlsByAsset] = useState({});
+  const [failedAssets, setFailedAssets] = useState({});
 
   useEffect(() => {
     if (!assetId || assetUrlCache.has(assetId)) return undefined;
     let active = true;
     resolveAssetUrl(assetId)
       .then((res) => {
-        if (!res?.url) return;
+        if (!res?.url) {
+          if (active) setFailedAssets((prev) => ({ ...prev, [assetId]: true }));
+          return;
+        }
         assetUrlCache.set(assetId, res.url);
         if (active) {
           setUrlsByAsset((prev) =>
@@ -31,25 +36,29 @@ export default function PageIcon({
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setFailedAssets((prev) => ({ ...prev, [assetId]: true }));
+      });
     return () => {
       active = false;
     };
   }, [assetId]);
 
-  if (assetId) {
+  if (assetId && !failedAssets[assetId]) {
     const resolvedUrl = assetUrlCache.get(assetId) || urlsByAsset[assetId] || "";
     if (resolvedUrl) {
       return (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <SkeletonImage
           src={resolvedUrl}
           alt=""
-          className={`object-cover shrink-0 ${imgClassName}`}
+          local
+          onError={() => setFailedAssets((prev) => ({ ...prev, [assetId]: true }))}
+          wrapperClassName={`shrink-0 ${imgClassName}`}
+          className="w-full h-full object-cover"
         />
       );
     }
-    return fallback;
+    return <SkeletonBox local className={`shrink-0 ${imgClassName}`} />;
   }
 
   if (icon?.value) {

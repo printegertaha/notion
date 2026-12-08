@@ -13,6 +13,11 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import { queueAndUploadAsset } from "@/lib/storage/uploader.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import {
+  CommunitySettingsSkeleton,
+  SkeletonCircle,
+  SkeletonText,
+} from "@/components/common/Skeleton.jsx";
 
 const PRIVACY_OPTIONS = [
   {
@@ -184,6 +189,10 @@ export default function CommunitySettingsPage() {
     }
   }
 
+  if (!authReady) {
+    return <CommunitySettingsSkeleton />;
+  }
+
   return (
     <form
       onSubmit={handleSave}
@@ -282,9 +291,13 @@ export default function CommunitySettingsPage() {
               className="relative rounded-full group cursor-pointer block"
             >
               <CommunityAvatar user={user} size={56} />
-              <span className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                <Camera className="h-4 w-4" />
-              </span>
+              {uploadingPhoto ? (
+                <SkeletonCircle size={56} local className="absolute inset-0" />
+              ) : (
+                <span className="absolute inset-0 rounded-full bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                  <Camera className="h-4 w-4" />
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -295,7 +308,7 @@ export default function CommunitySettingsPage() {
               {L("اسم المستخدم", "Username")}
             </label>
             {usernameStatus === "checking" && (
-              <span className="text-[11px] text-[var(--text-muted)]">{L("جاري التحقق…", "Checking…")}</span>
+              <SkeletonText inline local className="text-[11px]" width="3.5rem" />
             )}
             {usernameStatus === "available" && (
               <span className="text-[11px] text-emerald-500 inline-flex items-center gap-0.5">
@@ -362,9 +375,10 @@ export default function CommunitySettingsPage() {
         <button
           type="submit"
           disabled={saving || usernameStatus === "taken" || usernameStatus === "invalid"}
-          className="w-full rounded-xl bg-[var(--text)] text-[var(--bg)] py-2.5 text-sm font-bold hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
+          aria-busy={saving || undefined}
+          className="nosha-skeleton-btn w-full rounded-xl bg-[var(--text)] text-[var(--bg)] py-2.5 text-sm font-bold hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
         >
-          {saving ? L("جاري الحفظ…", "Saving…") : L("حفظ التغييرات", "Save changes")}
+          {L("حفظ التغييرات", "Save changes")}
         </button>
       </section>
     </form>

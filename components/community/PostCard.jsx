@@ -27,6 +27,7 @@ import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import CommentsDialog from "@/components/community/CommentsDialog.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import ReportContentDialog from "@/components/community/ReportContentDialog.jsx";
+import { SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 export default function PostCard({
   post,
@@ -326,11 +327,11 @@ export default function PostCard({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
           {post.coverUrl && (
             <div className="h-40 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--surface-muted)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SkeletonImage
                 src={post.coverUrl}
                 alt={post.title || ""}
                 loading="lazy"
+                wrapperClassName="w-full h-full"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -470,7 +471,8 @@ export default function PostCard({
                   ? L("نسخ الملف بالكامل إلى مساحتك", "Duplicate the full file to your workspace")
                   : L("صاحب الملف لم يفعل خيار النسخ", "The author has disabled duplicating")
               }
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
+              aria-busy={duplicating || undefined}
+              className={`nosha-skeleton-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
                 post.allowDuplicate || post.isOwner
                   ? "text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer"
                   : "text-[var(--text-subtle)] opacity-60 cursor-not-allowed"
@@ -478,11 +480,9 @@ export default function PostCard({
             >
               <Copy className="h-3.5 w-3.5" />
               <span>
-                {duplicating
-                  ? L("جاري النسخ…", "Duplicating…")
-                  : post.forksCount > 0
-                    ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
-                    : L("نسخ لمساحتي", "Duplicate")}
+                {post.forksCount > 0
+                  ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                  : L("نسخ لمساحتي", "Duplicate")}
               </span>
             </button>
           )}
@@ -610,10 +610,11 @@ export default function PostCard({
             <button
               type="button"
               disabled={deleting}
+              aria-busy={deleting || undefined}
               onClick={() => void handleDelete(deleteReason)}
-              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {deleting ? L("جاري الحذف…", "Deleting…") : L("تأكيد الحذف", "Confirm delete")}
+              {L("تأكيد الحذف", "Confirm delete")}
             </button>
           </div>
         </div>

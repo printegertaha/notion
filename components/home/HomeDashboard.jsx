@@ -14,14 +14,20 @@ import {
   formatRelativeVisitTime,
   getMenoufiaPrayerPeriod,
 } from "@/lib/time/menoufiaPrayerTimes.js";
+import { HomeRecentCardsSkeleton } from "@/components/common/Skeleton.jsx";
 
 const MAX_RECENT_PAGES = 10;
+let recentPagesCache = { userId: null, items: [] };
 
 export default function HomeDashboard() {
   const { user, lang, t } = useApp();
   const { openContextMenu } = useContextMenu();
-  const [recentPages, setRecentPages] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const userId = user?.id || null;
+  const hasCachedRecents = Boolean(userId && recentPagesCache.userId === userId);
+  const [recentPages, setRecentPages] = useState(() =>
+    hasCachedRecents ? recentPagesCache.items : [],
+  );
+  const [loaded, setLoaded] = useState(() => hasCachedRecents);
   const [now, setNow] = useState(() => Date.now());
   const scrollerRef = useRef(null);
 
@@ -54,6 +60,7 @@ export default function HomeDashboard() {
         .filter(Boolean)
         .slice(0, MAX_RECENT_PAGES);
 
+      recentPagesCache = { userId: uid, items };
       setRecentPages(items);
     } finally {
       setLoaded(true);
@@ -149,7 +156,9 @@ export default function HomeDashboard() {
             <span>{t.home.recentlyVisited}</span>
           </div>
 
-          {loaded && recentPages.length === 0 ? (
+          {!loaded && recentPages.length === 0 ? (
+            <HomeRecentCardsSkeleton />
+          ) : loaded && recentPages.length === 0 ? (
             <div className="rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-5 py-6 text-center text-sm text-[var(--text-muted)]">
               {t.home.noRecent}
             </div>

@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import NoshaEditor from "@/components/editor/NoshaEditor.jsx";
+import { PrintablePageSkeleton } from "@/components/common/Skeleton.jsx";
 
 export default function PrintablePageView({ params }) {
   const { pageId } = use(params);
@@ -25,7 +26,7 @@ export default function PrintablePageView({ params }) {
   }, [pageId, user?.id]);
 
   if (!page || !doc) {
-    return <div className="p-8 text-sm">{t.common.loading}</div>;
+    return <PrintablePageSkeleton />;
   }
 
   return (

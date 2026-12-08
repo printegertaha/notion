@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Globe, PenLine, ShieldAlert, X } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
+import { SkeletonBox } from "@/components/common/Skeleton.jsx";
 
 export default function CreatePostModal({ open, onClose }) {
   const { user, refreshUser, lang } = useApp();
@@ -189,12 +190,11 @@ export default function CreatePostModal({ open, onClose }) {
                 <button
                   type="button"
                   disabled={switchingPrivacy}
+                  aria-busy={switchingPrivacy || undefined}
                   onClick={handleEnableCommunity}
-                  className="rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                  className="nosha-skeleton-btn rounded-lg bg-[var(--accent)] text-white px-3 py-1.5 text-[11px] font-medium hover:opacity-90 cursor-pointer"
                 >
-                  {switchingPrivacy
-                    ? L("جاري التفعيل…", "Enabling…")
-                    : L("تفعيل الحساب (عام) الآن", "Enable Public Profile Now")}
+                  {L("تفعيل الحساب (عام) الآن", "Enable Public Profile Now")}
                 </button>
               </div>
             </div>
@@ -234,9 +234,7 @@ export default function CreatePostModal({ open, onClose }) {
                 {L("اختر الصفحة التي تريد نشرها", "Choose a page to publish")}
               </label>
               {loadingPages ? (
-                <div className="text-xs text-[var(--text-muted)] py-3 text-center">
-                  {L("جاري تحميل صفحاتك…", "Loading your pages…")}
-                </div>
+                <SkeletonBox local className="h-[42px] w-full rounded-xl" />
               ) : myPages.length === 0 ? (
                 <div className="text-xs text-[var(--text-muted)] py-3 text-center rounded-xl border border-dashed border-[var(--border)]">
                   {L(
@@ -328,12 +326,11 @@ export default function CreatePostModal({ open, onClose }) {
             <button
               type="submit"
               disabled={submitting || isSolo}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              aria-busy={submitting || undefined}
+              className="nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>
-                {submitting ? L("جاري النشر…", "Publishing…") : L("نشر الآن", "Publish Now")}
-              </span>
+              <span>{L("نشر الآن", "Publish Now")}</span>
             </button>
           </div>
         </form>

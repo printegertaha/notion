@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { resolveAssetUrl } from "@/lib/storage/uploader.js";
+import { SkeletonCircle, SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 const avatarUrlCache = new Map();
 
@@ -22,13 +23,17 @@ export default function UserAvatar({
       ? user.image.slice(6)
       : null;
   const [urlsByAsset, setUrlsByAsset] = useState({});
+  const [failedAssets, setFailedAssets] = useState({});
 
   useEffect(() => {
     if (!assetId || avatarUrlCache.has(assetId)) return undefined;
     let active = true;
     resolveAssetUrl(assetId)
       .then((res) => {
-        if (!res?.url) return;
+        if (!res?.url) {
+          if (active) setFailedAssets((prev) => ({ ...prev, [assetId]: true }));
+          return;
+        }
         avatarUrlCache.set(assetId, res.url);
         if (active) {
           setUrlsByAsset((prev) =>
@@ -36,7 +41,9 @@ export default function UserAvatar({
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setFailedAssets((prev) => ({ ...prev, [assetId]: true }));
+      });
     return () => {
       active = false;
     };
@@ -45,15 +52,24 @@ export default function UserAvatar({
   const resolvedUrl =
     previewUrl || (assetId ? avatarUrlCache.get(assetId) || urlsByAsset[assetId] || "" : "");
 
-  if (resolvedUrl) {
+  if (resolvedUrl && !failedAssets[assetId]) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <SkeletonImage
         src={resolvedUrl}
         alt={user?.name || "Profile"}
-        className={`${sizeClass} rounded-full object-cover shrink-0 border border-[var(--border)]`}
+        local
+        onError={() => {
+          if (assetId) setFailedAssets((prev) => ({ ...prev, [assetId]: true }));
+        }}
+        wrapperClassName={`${sizeClass} rounded-full shrink-0 border border-[var(--border)]`}
+        skeletonClassName="rounded-full"
+        className="w-full h-full object-cover"
       />
     );
+  }
+
+  if (assetId && !failedAssets[assetId]) {
+    return <SkeletonCircle local className={`${sizeClass} border border-[var(--border)]`} />;
   }
 
   const initial = (user?.name?.trim()?.[0] || (lang === "ar" ? "ن" : "N")).toUpperCase();

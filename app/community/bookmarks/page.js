@@ -7,6 +7,11 @@ import { useApp } from "@/components/providers/AppProviders.jsx";
 import { communityQueryKeys } from "@/lib/community/queryKeys.js";
 import PostCard from "@/components/community/PostCard.jsx";
 import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
+import {
+  PostCardSkeleton,
+  SkeletonRegion,
+  SkeletonText,
+} from "@/components/common/Skeleton.jsx";
 
 export default function CommunityBookmarksPage() {
   const { user, authReady, lang } = useApp();
@@ -45,17 +50,23 @@ export default function CommunityBookmarksPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-bold">{L("المحفوظات", "Bookmarks")}</h1>
-        <span className="text-xs text-[var(--text-muted)]">
-          {isAr
-            ? `${items.length} عنصر محفوظ`
-            : `${items.length} ${items.length === 1 ? "saved item" : "saved items"}`}
-        </span>
+        {!authReady || isLoading ? (
+          <SkeletonText inline className="text-xs" width="5.5rem" />
+        ) : (
+          <span className="text-xs text-[var(--text-muted)]">
+            {isAr
+              ? `${items.length} عنصر محفوظ`
+              : `${items.length} ${items.length === 1 ? "saved item" : "saved items"}`}
+          </span>
+        )}
       </div>
 
-      {isLoading ? (
-        <div className="text-xs text-[var(--text-muted)] text-center py-8">
-          {L("جاري تحميل المحفوظات…", "Loading bookmarks…")}
-        </div>
+      {!authReady || isLoading ? (
+        <SkeletonRegion className="space-y-3">
+          <PostCardSkeleton withCover />
+          <PostCardSkeleton compact />
+          <PostCardSkeleton compact />
+        </SkeletonRegion>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
           <Bookmark className="h-7 w-7 mx-auto text-[var(--text-subtle)]" />

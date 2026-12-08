@@ -7,6 +7,12 @@ import { Download, ExternalLink, Eye, FileIcon, Trash2, Upload, X } from "lucide
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import { queueAndUploadAsset, resolveAssetUrl } from "@/lib/storage/uploader.js";
+import {
+  SkeletonBox,
+  SkeletonImage,
+  SkeletonRegion,
+  SkeletonText,
+} from "@/components/common/Skeleton.jsx";
 
 const TEXT_EXT_RE = /\.(txt|md|markdown|json|csv|tsv|log|xml|yaml|yml|js|jsx|mjs|cjs|ts|tsx|py|css|scss|sql|sh|bash|env|html|htm|svg|php|java|c|cpp|go|rs|rb|ini|toml|conf)$/i;
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif|bmp)$/i;
@@ -292,12 +298,18 @@ export default function FileMediaBlockView({
                   </div>
                 </div>
 
-                {mediaKind === "video" && url && (
-                  <video src={url} controls className="w-full max-h-[380px] rounded-lg bg-black" />
-                )}
-                {mediaKind === "audio" && url && (
-                  <audio src={url} controls className="w-full" />
-                )}
+                {mediaKind === "video" &&
+                  (url ? (
+                    <video src={url} controls className="w-full max-h-[380px] rounded-lg bg-black" />
+                  ) : (
+                    <SkeletonBox className="w-full aspect-video max-h-[380px] rounded-lg" />
+                  ))}
+                {mediaKind === "audio" &&
+                  (url ? (
+                    <audio src={url} controls className="w-full" />
+                  ) : (
+                    <SkeletonBox className="w-full h-11 rounded-full" />
+                  ))}
               </div>
             );
           })}
@@ -385,10 +397,11 @@ export default function FileMediaBlockView({
                   />
                 )}
                 {previewFile.url && previewFile.previewKind === "image" && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <SkeletonImage
                     src={previewFile.url}
                     alt={previewFile.file?.fileName || "attachment"}
+                    local
+                    wrapperClassName="max-w-full max-h-full rounded min-w-[200px] min-h-[160px]"
                     className="max-w-full max-h-full object-contain rounded"
                   />
                 )}
@@ -402,11 +415,24 @@ export default function FileMediaBlockView({
                 {previewFile.url && previewFile.previewKind === "audio" && (
                   <audio src={previewFile.url} controls className="w-full max-w-md" />
                 )}
-                {previewFile.previewKind === "text" && (
-                  <pre className="w-full h-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs font-editor-mono text-[var(--text)] whitespace-pre-wrap break-words self-start">
-                    {textPreviewMap[previewFile.key] ?? "..."}
-                  </pre>
-                )}
+                {previewFile.previewKind === "text" &&
+                  (textPreviewMap[previewFile.key] === undefined ? (
+                    <SkeletonRegion
+                      local
+                      className="w-full h-full rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1.5 self-start"
+                    >
+                      <SkeletonText
+                        lines={8}
+                        widths={["86%", "94%", "72%", "98%", "64%", "88%", "91%", "54%"]}
+                        className="text-xs font-editor-mono leading-relaxed"
+                        local
+                      />
+                    </SkeletonRegion>
+                  ) : (
+                    <pre className="w-full h-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs font-editor-mono text-[var(--text)] whitespace-pre-wrap break-words self-start">
+                      {textPreviewMap[previewFile.key]}
+                    </pre>
+                  ))}
                 {previewFile.previewKind === "other" && (
                   <div className="max-w-sm w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center space-y-3">
                     <FileIcon className="h-10 w-10 mx-auto text-[var(--accent)]" />

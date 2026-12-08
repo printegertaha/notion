@@ -93,10 +93,11 @@ export default function SignOutConfirmModal({ open, onClose, onConfirm }) {
           <button
             type="button"
             disabled={submitting}
+            aria-busy={submitting || undefined}
             onClick={() => void handleConfirm()}
-            className="h-[34px] rounded-[7px] bg-[var(--danger)] px-4 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
+            className="nosha-skeleton-btn h-[34px] rounded-[7px] bg-[var(--danger)] px-4 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-60 cursor-pointer transition-opacity"
           >
-            {submitting ? t.common.loading : t.settings.signOut}
+            {t.settings.signOut}
           </button>
         </div>
       </div>

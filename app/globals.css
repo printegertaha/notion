@@ -22,6 +22,9 @@
   --accent-soft: rgba(35, 131, 226, 0.12);
   --danger: #eb5757;
   --danger-soft: rgba(235, 87, 87, 0.1);
+  --skeleton-tone: color-mix(in oklab, var(--surface) 88%, var(--text) 12%);
+  --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 92%, var(--text) 8%);
+  --skeleton-highlight: color-mix(in oklab, var(--surface) 98%, var(--text) 2%);
   --shadow-popover: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px, rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
 }
 
@@ -46,6 +49,9 @@
     --accent-soft: rgba(35, 131, 226, 0.18);
     --danger: #eb5757;
     --danger-soft: rgba(235, 87, 87, 0.14);
+    --skeleton-tone: color-mix(in oklab, var(--surface) 86%, var(--text) 14%);
+    --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 91%, var(--text) 9%);
+    --skeleton-highlight: color-mix(in oklab, var(--surface) 74%, var(--text) 26%);
     --shadow-popover: rgba(15, 15, 15, 0.1) 0px 0px 0px 1px, rgba(15, 15, 15, 0.2) 0px 3px 6px, rgba(15, 15, 15, 0.4) 0px 9px 24px;
   }
 }
@@ -71,6 +77,9 @@
   --accent-soft: rgba(35, 131, 226, 0.12);
   --danger: #eb5757;
   --danger-soft: rgba(235, 87, 87, 0.1);
+  --skeleton-tone: color-mix(in oklab, var(--surface) 88%, var(--text) 12%);
+  --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 92%, var(--text) 8%);
+  --skeleton-highlight: color-mix(in oklab, var(--surface) 98%, var(--text) 2%);
   --shadow-popover: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px, rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
 }
 
@@ -95,6 +104,9 @@
   --accent-soft: rgba(35, 131, 226, 0.18);
   --danger: #eb5757;
   --danger-soft: rgba(235, 87, 87, 0.14);
+  --skeleton-tone: color-mix(in oklab, var(--surface) 86%, var(--text) 14%);
+  --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 91%, var(--text) 9%);
+  --skeleton-highlight: color-mix(in oklab, var(--surface) 74%, var(--text) 26%);
   --shadow-popover: rgba(15, 15, 15, 0.1) 0px 0px 0px 1px, rgba(15, 15, 15, 0.2) 0px 3px 6px, rgba(15, 15, 15, 0.4) 0px 9px 24px;
 }
 
@@ -797,4 +809,472 @@ dialog.nosha-dialog-focus::backdrop {
   scrollbar-width: thin;
   min-block-size: calc(var(--mt-min-lines, 1) * 1lh + var(--mt-pad-y, 0.5rem));
   max-block-size: calc(var(--mt-max-lines, 5) * 1lh + var(--mt-pad-y, 0.5rem));
+}
+
+/* Smooth compositor-only page & media entry transitions */
+.nosha-page-enter {
+  opacity: 1;
+  translate: none;
+}
+
+.nosha-fade-enter {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nosha-page-enter {
+    transition:
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nosha-fade-enter {
+    transition: opacity 180ms ease-out;
+  }
+
+  @starting-style {
+    .nosha-page-enter {
+      opacity: 0;
+      translate: 0 8px;
+    }
+
+    .nosha-fade-enter {
+      opacity: 0;
+    }
+  }
+}
+
+@supports not (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes noshaPageEnterFallback {
+      from {
+        opacity: 0;
+        translate: 0 8px;
+      }
+      to {
+        opacity: 1;
+        translate: none;
+      }
+    }
+
+    @keyframes noshaFadeEnterFallback {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .nosha-page-enter {
+      animation: noshaPageEnterFallback 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nosha-fade-enter {
+      animation: noshaFadeEnterFallback 180ms ease-out;
+    }
+  }
+}
+
+/* ==========================================================================
+   Site-Wide Shimmer Skeleton Loading System
+   - Theme-derived OKLab tokens (--skeleton-tone / --skeleton-highlight)
+   - Glyph & line-box matched sizing (1.25cap bars inside 1lh line slots)
+   - Synchronized shimmer sweep (RTL + LTR) gated by prefers-reduced-motion
+   - Forced-colors compliant & zero layout shift
+   ========================================================================== */
+
+@supports not (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --skeleton-tone: #e5e5e3;
+    --skeleton-tone-subtle: #eeeeec;
+    --skeleton-highlight: #f7f7f6;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --skeleton-tone: #383838;
+      --skeleton-tone-subtle: #2f2f2f;
+      --skeleton-highlight: #505050;
+    }
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    --skeleton-tone: #e5e5e3;
+    --skeleton-tone-subtle: #eeeeec;
+    --skeleton-highlight: #f7f7f6;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    --skeleton-tone: #383838;
+    --skeleton-tone-subtle: #2f2f2f;
+    --skeleton-highlight: #505050;
+  }
+}
+
+@keyframes nosha-skeleton-sweep-ltr {
+  from {
+    background-position: -160vw 0;
+  }
+  to {
+    background-position: 100vw 0;
+  }
+}
+
+@keyframes nosha-skeleton-sweep-rtl {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -160vw 0;
+  }
+}
+
+@keyframes nosha-skeleton-local-ltr {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes nosha-skeleton-local-rtl {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+/* Base shimmer fill for shapes (blocks, circles, text bars, media frames) */
+.nosha-skeleton-shape {
+  background-color: var(--skeleton-tone);
+  user-select: none;
+}
+
+.nosha-skeleton-shape-subtle {
+  background-color: var(--skeleton-tone-subtle);
+  user-select: none;
+}
+
+/* Typography-matched text line slot: reserves exact 1lh height and draws a 1.25cap glyph-sized bar */
+.nosha-skeleton-line {
+  --bar-height: 1.25cap;
+  --bar-radius: calc(var(--bar-height) / 3);
+  display: flex;
+  align-items: center;
+  min-block-size: 1lh;
+  block-size: 1lh;
+  user-select: none;
+}
+
+.nosha-skeleton-line-inline {
+  --bar-height: 1.25cap;
+  --bar-radius: calc(var(--bar-height) / 3);
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-block-size: 1lh;
+  block-size: 1lh;
+  user-select: none;
+}
+
+@supports not (height: 1cap) {
+  .nosha-skeleton-line,
+  .nosha-skeleton-line-inline {
+    --bar-height: 0.78em;
+  }
+}
+
+.nosha-skeleton-line-bar {
+  display: block;
+  block-size: var(--bar-height);
+  border-radius: var(--bar-radius);
+  max-inline-size: 100%;
+}
+
+/* Busy control / button skeleton: preserves exact real label width, height, padding, and radius */
+.nosha-skeleton-btn[aria-busy="true"] {
+  position: relative;
+  overflow: hidden;
+  color: transparent !important;
+  border-color: transparent !important;
+  caret-color: transparent;
+  background-color: var(--skeleton-tone) !important;
+  background-image: none;
+  pointer-events: none;
+  user-select: none;
+  cursor: progress;
+  opacity: 1 !important;
+}
+
+.nosha-skeleton-btn[aria-busy="true"] > * {
+  visibility: hidden;
+}
+
+/* Declarative semantic container skeleton hook (aria-busy="true") */
+.nosha-skeleton[aria-busy="true"] :is(img, video, canvas) {
+  background-color: var(--skeleton-tone);
+  object-position: -9999px 0;
+}
+
+.nosha-skeleton[aria-busy="true"] :is(button, input) {
+  color: transparent;
+  border-color: transparent;
+  caret-color: transparent;
+  background-image: none;
+  user-select: none;
+  background-color: var(--skeleton-tone);
+}
+
+.nosha-skeleton[aria-busy="true"] input::placeholder {
+  color: transparent;
+}
+
+.nosha-skeleton[aria-busy="true"] button > * {
+  visibility: hidden;
+}
+
+/* Shimmer sweep enabled strictly when user has not requested reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .nosha-skeleton-shape,
+  .nosha-skeleton-shape-subtle {
+    background-image: linear-gradient(
+      110deg,
+      transparent 28%,
+      var(--skeleton-highlight) 50%,
+      transparent 72%
+    );
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: 160vw 100vh;
+    animation: nosha-skeleton-sweep-ltr 1.75s linear infinite;
+
+    &:dir(rtl) {
+      background-image: linear-gradient(
+        250deg,
+        transparent 28%,
+        var(--skeleton-highlight) 50%,
+        transparent 72%
+      );
+      animation-name: nosha-skeleton-sweep-rtl;
+    }
+  }
+
+  /* Element-local shimmer for buttons, dialogs, popovers, and compact widgets */
+  .nosha-skeleton-local,
+  .nosha-skeleton-btn[aria-busy="true"],
+  dialog .nosha-skeleton-shape,
+  dialog .nosha-skeleton-shape-subtle,
+  [data-skeleton-local="true"] .nosha-skeleton-shape,
+  [data-skeleton-local="true"] .nosha-skeleton-shape-subtle,
+  .nosha-page-enter .nosha-skeleton-shape,
+  .nosha-page-enter .nosha-skeleton-shape-subtle {
+    background-image: linear-gradient(
+      110deg,
+      transparent 22%,
+      var(--skeleton-highlight) 50%,
+      transparent 78%
+    );
+    background-repeat: no-repeat;
+    background-attachment: scroll;
+    background-size: 200% 100%;
+    animation: nosha-skeleton-local-ltr 1.45s linear infinite;
+
+    &:dir(rtl) {
+      background-image: linear-gradient(
+        250deg,
+        transparent 22%,
+        var(--skeleton-highlight) 50%,
+        transparent 78%
+      );
+      animation-name: nosha-skeleton-local-rtl;
+    }
+  }
+}
+
+/* Forced Colors / High Contrast Mode: opt only placeholder shapes out, never layout containers */
+@media (forced-colors: active) {
+  :root,
+  .nosha-skeleton,
+  [data-nosha-skeleton="true"] {
+    --skeleton-tone: GrayText;
+    --skeleton-tone-subtle: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+
+  .nosha-skeleton-shape,
+  .nosha-skeleton-shape-subtle,
+  .nosha-skeleton-btn[aria-busy="true"],
+  .nosha-skeleton[aria-busy="true"] :is(p, h1, h2, h3, li, a, input, button, img, video, canvas) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Top-Layer Slide-Out Inbox Drawer (emerges from under the Sidebar, overlays all page content) */
+.nosha-inbox-layer {
+  --inbox-sidebar-offset: 0px;
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: var(--inbox-sidebar-offset);
+  inset-inline-end: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
+  z-index: 210;
+  transition: inset-inline-start 200ms ease-out;
+}
+
+@media (min-width: 768px) {
+  .nosha-inbox-layer[data-sidebar-open="true"] {
+    --inbox-sidebar-offset: 240px;
+  }
+}
+
+.nosha-inbox-layer[popover] {
+  transition-property: inset-inline-start;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+.nosha-inbox-layer[data-state="closing"],
+.nosha-inbox-layer[data-state="closed"] {
+  pointer-events: none;
+}
+
+.nosha-inbox-layer[popover]::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+.nosha-inbox-layer[popover]:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+@supports not selector(:popover-open) {
+  .nosha-inbox-layer[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.nosha-inbox-layer:not([popover]) {
+  display: none;
+}
+
+.nosha-inbox-layer:not([popover])[data-fallback-open="true"] {
+  display: block;
+}
+
+.nosha-inbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  .nosha-inbox-backdrop {
+    background: rgba(0, 0, 0, 0.42);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nosha-inbox-backdrop {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .nosha-inbox-backdrop {
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.nosha-inbox-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(400px, 92vw);
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border-inline-end: 1px solid var(--border-strong);
+  box-shadow: 12px 0 36px -6px rgba(0, 0, 0, 0.24), 2px 0 12px -2px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  overscroll-behavior: contain;
+  will-change: transform, opacity;
+  transition-property: transform, opacity;
+  transition-duration: 240ms, 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), ease-out;
+
+  &:dir(rtl) {
+    box-shadow: -12px 0 36px -6px rgba(0, 0, 0, 0.24), -2px 0 12px -2px rgba(0, 0, 0, 0.14);
+  }
+}
+
+@media (min-width: 640px) {
+  .nosha-inbox-panel {
+    width: min(400px, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nosha-inbox-panel {
+    transform: translateX(-100%);
+
+    &:dir(rtl) {
+      transform: translateX(100%);
+    }
+  }
+}
+
+.nosha-inbox-layer[data-state="open"] .nosha-inbox-backdrop {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.nosha-inbox-layer[data-state="open"] .nosha-inbox-panel {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+.nosha-inbox-layer[data-state="open"] .nosha-inbox-panel:dir(rtl) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nosha-inbox-layer,
+  .nosha-inbox-backdrop,
+  .nosha-inbox-panel {
+    transition-duration: 100ms;
+  }
 }

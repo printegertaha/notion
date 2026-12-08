@@ -18,6 +18,7 @@ import { formatRelativeTimeAr } from "@/components/community/timeAgoAr.js";
 import { useMediaStatus } from "@/components/community/MediaStatusContext.jsx";
 import NativeDialog from "@/components/common/NativeDialog.jsx";
 import CommentsDialog from "@/components/community/CommentsDialog.jsx";
+import { SkeletonImage } from "@/components/common/Skeleton.jsx";
 
 export default function IssueCard({
   issue,
@@ -273,8 +274,7 @@ export default function IssueCard({
                 }
                 className="relative group h-20 w-28 sm:h-24 sm:w-32 shrink-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer touch-manipulation transition"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <SkeletonImage
                   src={img.url}
                   alt={
                     isAr
@@ -282,6 +282,7 @@ export default function IssueCard({
                       : `Screenshot ${idx + 1} for issue ${issue.title}`
                   }
                   loading="lazy"
+                  wrapperClassName="w-full h-full"
                   className="w-full h-full object-cover group-hover:scale-[1.04] transition duration-200"
                 />
               </button>
@@ -378,10 +379,11 @@ export default function IssueCard({
             <button
               type="button"
               disabled={busy}
+              aria-busy={busy || undefined}
               onClick={() => void handleConfirmDelete()}
-              className="rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="nosha-skeleton-btn rounded-xl bg-red-600 text-white px-4 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
-              {busy ? L("جاري الحذف…", "Deleting…") : L("حذف نهائي", "Delete permanently")}
+              {L("حذف نهائي", "Delete permanently")}
             </button>
           </div>
         </div>

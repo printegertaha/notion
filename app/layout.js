@@ -3,6 +3,7 @@ import { IBM_Plex_Sans_Arabic, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { getServerSession } from "@/lib/auth/session.js";
 import AppProviders from "@/components/providers/AppProviders.jsx";
+import WorkspaceShellHost from "@/components/shell/WorkspaceShellHost.jsx";
 import ServiceWorkerRegistrar from "@/components/shell/ServiceWorkerRegistrar.jsx";
 import ForceSyncYellowDot from "@/components/shell/ForceSyncYellowDot.jsx";
 
@@ -70,7 +71,7 @@ export default async function RootLayout({ children }) {
           initialUser={sessionData?.user || null}
         >
           <ServiceWorkerRegistrar />
-          {children}
+          <WorkspaceShellHost>{children}</WorkspaceShellHost>
           <ForceSyncYellowDot />
         </AppProviders>
       </body>

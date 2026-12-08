@@ -11,6 +11,7 @@ import {
   renderNotificationText,
   resolveNotificationHref,
 } from "@/lib/community/notificationsFormat.js";
+import { NotificationsListSkeleton } from "@/components/common/Skeleton.jsx";
 
 export default function CommunityNotificationsPage() {
   const { user, authReady, lang } = useApp();
@@ -90,10 +91,8 @@ export default function CommunityNotificationsPage() {
         )}
       </div>
 
-      {isLoading ? (
-        <div className="text-xs text-[var(--text-muted)] text-center py-8">
-          {L("جاري تحميل الإشعارات…", "Loading notifications…")}
-        </div>
+      {!authReady || isLoading ? (
+        <NotificationsListSkeleton count={5} />
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
           <Bell className="h-7 w-7 mx-auto text-[var(--text-subtle)]" />

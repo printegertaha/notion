@@ -27,6 +27,10 @@ import EditProfileModal from "@/components/community/EditProfileModal.jsx";
 import CreatePostModal from "@/components/community/CreatePostModal.jsx";
 import { formatRelativeTimeAr, getPrivacyLabelAr } from "@/components/community/timeAgoAr.js";
 import { buildAuthRedirectUrl } from "@/lib/community/pendingIntent.js";
+import {
+  ProfileAnalyticsSkeleton,
+  ProfileSkeleton,
+} from "@/components/common/Skeleton.jsx";
 
 /**
  * Threads.com-style Profile Page:
@@ -66,7 +70,11 @@ export default function CommunityProfilePage({ params }) {
   const isOwner = Boolean(data?.isOwner);
   const profile = data?.profile || null;
 
-  const { data: analytics, refetch: refetchAnalytics } = useQuery({
+  const {
+    data: analytics,
+    isLoading: analyticsLoading,
+    refetch: refetchAnalytics,
+  } = useQuery({
     queryKey: communityQueryKeys.analytics(),
     enabled: Boolean(isOwner && tab === "analytics"),
     queryFn: async () => {
@@ -137,18 +145,7 @@ export default function CommunityProfilePage({ params }) {
   }
 
   if (isLoading) {
-    return (
-      <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 animate-pulse">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2.5 flex-1">
-            <div className="h-6 w-40 rounded-lg bg-[var(--surface-muted)]" />
-            <div className="h-3.5 w-24 rounded bg-[var(--surface-muted)]" />
-          </div>
-          <div className="h-20 w-20 rounded-full bg-[var(--surface-muted)]" />
-        </div>
-        <div className="h-9 w-full rounded-xl bg-[var(--surface-muted)]" />
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   if (isError || !profile) {
@@ -472,6 +469,10 @@ export default function CommunityProfilePage({ params }) {
             {/* Tab 3: Owner-only Analytics */}
             {tab === "analytics" && isOwner && (
               <div className="p-5 space-y-5">
+                {analyticsLoading && !analytics ? (
+                  <ProfileAnalyticsSkeleton />
+                ) : (
+                  <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
                     {
@@ -630,6 +631,8 @@ export default function CommunityProfilePage({ params }) {
                     </div>
                   )}
                 </section>
+                  </>
+                )}
               </div>
             )}
           </>

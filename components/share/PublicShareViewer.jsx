@@ -32,6 +32,10 @@ import {
   consumePendingIntent,
 } from "@/lib/community/pendingIntent.js";
 import { importDuplicatedBundleToDexie } from "@/lib/local/shareImport.js";
+import {
+  PublicShareSkeleton,
+  SkeletonImage,
+} from "@/components/common/Skeleton.jsx";
 
 function buildSubpageTree(pages, rootPageId) {
   const byParent = new Map();
@@ -448,17 +452,7 @@ export default function PublicShareViewer({ token, fromPath = null }) {
   }, [data]);
 
   if (loading) {
-    return (
-      <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-        <div className="h-14 border-b border-[var(--border)] bg-[var(--surface)]/80 animate-pulse" />
-        <div className="max-w-3xl mx-auto px-6 py-12 space-y-4">
-          <div className="h-9 w-2/3 rounded-lg bg-[var(--surface-muted)] animate-pulse" />
-          <div className="h-4 w-full rounded bg-[var(--surface-muted)] animate-pulse" />
-          <div className="h-4 w-5/6 rounded bg-[var(--surface-muted)] animate-pulse" />
-          <div className="h-4 w-3/4 rounded bg-[var(--surface-muted)] animate-pulse" />
-        </div>
-      </div>
-    );
+    return <PublicShareSkeleton dir={isAr ? "rtl" : "ltr"} />;
   }
 
   if (errorCode || !data) {
@@ -700,6 +694,7 @@ export default function PublicShareViewer({ token, fromPath = null }) {
             <button
               type="button"
               disabled={!canDuplicate || duplicating}
+              aria-busy={duplicating || undefined}
               onClick={executeDuplicate}
               title={
                 canDuplicate
@@ -709,7 +704,7 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                     )
                   : L("صاحب الملف لم يفعل خيار النسخ", "The file owner hasn't enabled duplicating")
               }
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                 canDuplicate
                   ? "bg-[var(--accent)] text-white hover:opacity-90 cursor-pointer shadow-xs"
                   : "bg-[var(--surface-muted)] text-[var(--text-subtle)] cursor-not-allowed"
@@ -717,11 +712,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
             >
               <Copy className="h-3.5 w-3.5" />
               <span>
-                {duplicating
-                  ? L("جاري النسخ…", "Duplicating…")
-                  : canDuplicate
-                    ? L("نسخ إلى مساحتي", "Duplicate to workspace")
-                    : L("النسخ غير مفعل", "Duplicate disabled")}
+                {canDuplicate
+                  ? L("نسخ إلى مساحتي", "Duplicate to workspace")
+                  : L("النسخ غير مفعل", "Duplicate disabled")}
               </span>
             </button>
           </div>
@@ -755,12 +748,12 @@ export default function PublicShareViewer({ token, fromPath = null }) {
           {/* Cover Image */}
           {coverUrl && (
             <div className="w-full h-48 sm:h-56 overflow-hidden border-b border-[var(--border)] bg-[var(--surface-muted)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SkeletonImage
                 src={coverUrl}
                 alt=""
+                wrapperClassName="w-full h-full"
                 className="w-full h-full object-cover"
-                style={{
+                imgStyle={{
                   objectPosition: `${activePage.cover?.posX ?? 50}% ${activePage.cover?.posY ?? 50}%`,
                 }}
               />
