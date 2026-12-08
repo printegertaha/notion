@@ -73,7 +73,12 @@ export default function CreatePostModal({ open, onClose }) {
       return;
     }
     if (tab === "SHARED_PAGE" && !selectedPageId) {
-      setErrorMsg(L("اختر ملفاً من صفحاتك لمشاركته.", "Select one of your pages to share."));
+      setErrorMsg(
+        L(
+          "اختر ملفاً من صفحاتك لمشاركته.",
+          "Select one of your pages to share.",
+        ),
+      );
       return;
     }
 
@@ -115,7 +120,10 @@ export default function CreatePostModal({ open, onClose }) {
                     "Your account is in read-only mode and cannot post.",
                   )
                 : json.error === "MEDIA_BANNED"
-                  ? L("حسابك محظور من الميديا.", "Your account is banned from Media.")
+                  ? L(
+                      "حسابك محظور من الميديا.",
+                      "Your account is banned from Media.",
+                    )
                   : L("تعذّر نشر المنشور حالياً.", "Failed to publish post."),
         );
         return;
@@ -128,7 +136,10 @@ export default function CreatePostModal({ open, onClose }) {
           const [first, ...rest] = old.pages;
           return {
             ...old,
-            pages: [{ ...first, items: [json.post, ...(first.items || [])] }, ...rest],
+            pages: [
+              { ...first, items: [json.post, ...(first.items || [])] },
+              ...rest,
+            ],
           };
         });
       }
@@ -158,7 +169,7 @@ export default function CreatePostModal({ open, onClose }) {
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]">
           <h2 className="text-base font-bold">
-            {L("نشر جديد في مجتمع نوشه", "New Post in Nosha Community")}
+            {L("نشر جديد في مجتمع نوشا", "New Post in Nosha Community")}
           </h2>
           <button
             type="button"
@@ -183,7 +194,7 @@ export default function CreatePostModal({ open, onClose }) {
                 </p>
                 <p className="text-[var(--text-muted)]">
                   {L(
-                    "للنشر في مجتمع نوشه، فعّل حسابك للظهور في المجتمع بضغطة واحدة.",
+                    "للنشر في مجتمع نوشا، فعّل حسابك للظهور في المجتمع بضغطة واحدة.",
                     "To post in Nosha Community, enable your public profile with one click.",
                   )}
                 </p>
@@ -224,7 +235,7 @@ export default function CreatePostModal({ open, onClose }) {
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
-              <span>{L("مشاركة ملف من نوشه", "Share a Nosha Page")}</span>
+              <span>{L("مشاركة ملف من نوشا", "Share a Nosha Page")}</span>
             </button>
           </div>
 
@@ -249,7 +260,10 @@ export default function CreatePostModal({ open, onClose }) {
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                 >
                   <option value="">
-                    {L("— اختر صفحة من مساحتك —", "— Select a page from your workspace —")}
+                    {L(
+                      "— اختر صفحة من مساحتك —",
+                      "— Select a page from your workspace —",
+                    )}
                   </option>
                   {myPages.map((p) => (
                     <option key={p.id} value={p.id}>

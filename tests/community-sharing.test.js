@@ -21,7 +21,10 @@ import {
   remapDocIdsInJson,
 } from "@/lib/community/assetHelpers.js";
 import { extractBlockSubtree } from "@/lib/community/blockExtractor.js";
-import { isValidUsername, normalizeUsername } from "@/lib/community/username.js";
+import {
+  isValidUsername,
+  normalizeUsername,
+} from "@/lib/community/username.js";
 import { decodeCursor, encodeCursor } from "@/lib/community/cursor.js";
 import {
   createOrUpdateShareSchema,
@@ -29,7 +32,10 @@ import {
   rateSchema,
   sendMessageSchema,
 } from "@/lib/community/validators.js";
-import { sanitizeCommunityUser, sanitizeUserForClient } from "@/lib/auth/phone.js";
+import {
+  sanitizeCommunityUser,
+  sanitizeUserForClient,
+} from "@/lib/auth/phone.js";
 import {
   isModifiedClickEvent,
   scrollMediaPageToTop,
@@ -45,15 +51,29 @@ test("Account Privacy Matrix (SOLO / PRIVATE / PUBLIC)", () => {
   assert.equal(canAppearInSearch(publicUser), true);
 
   // SOLO profile is 404 to strangers, visible to owner
-  assert.equal(canViewProfile({ targetUser: soloUser, viewerId: "other" }).allowed, false);
-  assert.equal(canViewProfile({ targetUser: soloUser, viewerId: "u1" }).allowed, true);
+  assert.equal(
+    canViewProfile({ targetUser: soloUser, viewerId: "other" }).allowed,
+    false,
+  );
+  assert.equal(
+    canViewProfile({ targetUser: soloUser, viewerId: "u1" }).allowed,
+    true,
+  );
 
   // PRIVATE profile is locked unless ACCEPTED follower or owner
-  const lockedRes = canViewProfile({ targetUser: privateUser, viewerId: "other", followStatus: "PENDING" });
+  const lockedRes = canViewProfile({
+    targetUser: privateUser,
+    viewerId: "other",
+    followStatus: "PENDING",
+  });
   assert.equal(lockedRes.allowed, true);
   assert.equal(lockedRes.locked, true);
 
-  const unlockedRes = canViewProfile({ targetUser: privateUser, viewerId: "other", followStatus: "ACCEPTED" });
+  const unlockedRes = canViewProfile({
+    targetUser: privateUser,
+    viewerId: "other",
+    followStatus: "ACCEPTED",
+  });
   assert.equal(unlockedRes.allowed, true);
   assert.equal(unlockedRes.locked, false);
 
@@ -69,34 +89,127 @@ test("Account Privacy Matrix (SOLO / PRIVATE / PUBLIC)", () => {
   assert.equal(canPublishToCommunity(publicUser).allowed, true);
 
   // Follow actions
-  assert.equal(resolveFollowAction({ targetUser: soloUser, viewerId: "other" }).allowed, false);
-  assert.equal(resolveFollowAction({ targetUser: privateUser, viewerId: "other" }).status, "PENDING");
-  assert.equal(resolveFollowAction({ targetUser: publicUser, viewerId: "other" }).status, "ACCEPTED");
+  assert.equal(
+    resolveFollowAction({ targetUser: soloUser, viewerId: "other" }).allowed,
+    false,
+  );
+  assert.equal(
+    resolveFollowAction({ targetUser: privateUser, viewerId: "other" }).status,
+    "PENDING",
+  );
+  assert.equal(
+    resolveFollowAction({ targetUser: publicUser, viewerId: "other" }).status,
+    "ACCEPTED",
+  );
 
   // Messaging permissions
-  assert.equal(canMessageUser({ senderId: "other", recipientUser: soloUser }).allowed, false);
-  assert.equal(canMessageUser({ senderId: "other", recipientUser: privateUser, hasAcceptedFollow: false }).allowed, false);
-  assert.equal(canMessageUser({ senderId: "other", recipientUser: privateUser, hasAcceptedFollow: true }).allowed, true);
-  assert.equal(canMessageUser({ senderId: "other", recipientUser: publicUser }).allowed, true);
+  assert.equal(
+    canMessageUser({ senderId: "other", recipientUser: soloUser }).allowed,
+    false,
+  );
+  assert.equal(
+    canMessageUser({
+      senderId: "other",
+      recipientUser: privateUser,
+      hasAcceptedFollow: false,
+    }).allowed,
+    false,
+  );
+  assert.equal(
+    canMessageUser({
+      senderId: "other",
+      recipientUser: privateUser,
+      hasAcceptedFollow: true,
+    }).allowed,
+    true,
+  );
+  assert.equal(
+    canMessageUser({ senderId: "other", recipientUser: publicUser }).allowed,
+    true,
+  );
 
   // Post visibility
   const post = { authorId: "u2", privacy: "PUBLIC" };
-  assert.equal(canViewPost({ post, author: privateUser, viewerId: "other", followStatus: null }), false);
-  assert.equal(canViewPost({ post, author: privateUser, viewerId: "other", followStatus: "ACCEPTED" }), true);
-  assert.equal(canViewPost({ post: { authorId: "u1", privacy: "PUBLIC" }, author: soloUser, viewerId: "other" }), false);
+  assert.equal(
+    canViewPost({
+      post,
+      author: privateUser,
+      viewerId: "other",
+      followStatus: null,
+    }),
+    false,
+  );
+  assert.equal(
+    canViewPost({
+      post,
+      author: privateUser,
+      viewerId: "other",
+      followStatus: "ACCEPTED",
+    }),
+    true,
+  );
+  assert.equal(
+    canViewPost({
+      post: { authorId: "u1", privacy: "PUBLIC" },
+      author: soloUser,
+      viewerId: "other",
+    }),
+    false,
+  );
 });
 
 test("ShareLink visibility & Allow Duplicate rules", () => {
   const activePage = { id: "p1", deletedAt: null };
-  const activeLink = { id: "s1", ownerId: "u1", privacy: "UNLISTED_LINK", isActive: true, allowDuplicate: false };
+  const activeLink = {
+    id: "s1",
+    ownerId: "u1",
+    privacy: "UNLISTED_LINK",
+    isActive: true,
+    allowDuplicate: false,
+  };
 
-  assert.equal(canViewShareLink({ shareLink: activeLink, page: activePage, viewerId: null }).allowed, true);
-  assert.equal(canDuplicateShareLink({ shareLink: activeLink, page: activePage, viewerId: "u2" }).allowed, false);
-  assert.equal(canDuplicateShareLink({ shareLink: activeLink, page: activePage, viewerId: "u2" }).reason, "DUPLICATE_DISABLED");
-  assert.equal(canDuplicateShareLink({ shareLink: activeLink, page: activePage, viewerId: "u1" }).allowed, true);
+  assert.equal(
+    canViewShareLink({
+      shareLink: activeLink,
+      page: activePage,
+      viewerId: null,
+    }).allowed,
+    true,
+  );
+  assert.equal(
+    canDuplicateShareLink({
+      shareLink: activeLink,
+      page: activePage,
+      viewerId: "u2",
+    }).allowed,
+    false,
+  );
+  assert.equal(
+    canDuplicateShareLink({
+      shareLink: activeLink,
+      page: activePage,
+      viewerId: "u2",
+    }).reason,
+    "DUPLICATE_DISABLED",
+  );
+  assert.equal(
+    canDuplicateShareLink({
+      shareLink: activeLink,
+      page: activePage,
+      viewerId: "u1",
+    }).allowed,
+    true,
+  );
 
   const revokedLink = { ...activeLink, isActive: false };
-  assert.equal(canViewShareLink({ shareLink: revokedLink, page: activePage, viewerId: "u2" }).reason, "REVOKED");
+  assert.equal(
+    canViewShareLink({
+      shareLink: revokedLink,
+      page: activePage,
+      viewerId: "u2",
+    }).reason,
+    "REVOKED",
+  );
 });
 
 test("Standalone Block extraction leaks ZERO sibling blocks, popups, or assets", () => {
@@ -140,14 +253,27 @@ test("Standalone Block extraction leaks ZERO sibling blocks, popups, or assets",
       sourceBlockId: "blk-secret",
       parentPopupDocumentId: null,
       title: "Secret Popup",
-      contentJson: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Do not leak" }] }] },
+      contentJson: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Do not leak" }],
+          },
+        ],
+      },
     },
     {
       id: "pop-target",
       sourceBlockId: "blk-child-1",
       parentPopupDocumentId: null,
       title: "شرح القانون",
-      contentJson: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "تفصيل مهم" }] }] },
+      contentJson: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "تفصيل مهم" }] },
+        ],
+      },
     },
     {
       id: "pop-nested",
@@ -168,14 +294,17 @@ test("Standalone Block extraction leaks ZERO sibling blocks, popups, or assets",
   });
 
   assert.ok(extracted);
-  assert.equal(JSON.stringify(extracted.doc).includes("SECRET SIBLING DATA"), false);
+  assert.equal(
+    JSON.stringify(extracted.doc).includes("SECRET SIBLING DATA"),
+    false,
+  );
   assert.equal(extracted.assetIds.includes(secretAssetId), false);
   assert.equal(extracted.assetIds.includes(sharedAssetId), true);
   assert.equal(extracted.assetIds.includes(popupAssetId), true);
-  assert.deepEqual(
-    extracted.popups.map((p) => p.id).sort(),
-    ["pop-nested", "pop-target"],
-  );
+  assert.deepEqual(extracted.popups.map((p) => p.id).sort(), [
+    "pop-nested",
+    "pop-target",
+  ]);
 });
 
 test("Asset extraction & deep remapping handle both asset:<uuid> and { assetId } forms", () => {
@@ -193,8 +322,20 @@ test("Asset extraction & deep remapping handle both asset:<uuid> and { assetId }
     doc: {
       type: "doc",
       content: [
-        { type: "fileBlock", attrs: { files: [{ assetId: oldB, fileName: "notes.pdf" }] } },
-        { type: "paragraph", content: [{ type: "text", text: "مرحبا بكم في نوشه", marks: [{ type: "link", attrs: { href: "/page/old-page-1" } }] }] },
+        {
+          type: "fileBlock",
+          attrs: { files: [{ assetId: oldB, fileName: "notes.pdf" }] },
+        },
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "مرحبا بكم في نوشا",
+              marks: [{ type: "link", attrs: { href: "/page/old-page-1" } }],
+            },
+          ],
+        },
       ],
     },
   };
@@ -215,8 +356,14 @@ test("Asset extraction & deep remapping handle both asset:<uuid> and { assetId }
   const docRemapped = remapDocIdsInJson(remapped.doc, {
     pageIdMap: new Map([["old-page-1", "new-page-9"]]),
   });
-  assert.equal(docRemapped.content[1].content[0].marks[0].attrs.href, "/page/new-page-9");
-  assert.equal(extractSummarySnippetFromDoc(docRemapped, 100), "مرحبا بكم في نوشه");
+  assert.equal(
+    docRemapped.content[1].content[0].marks[0].attrs.href,
+    "/page/new-page-9",
+  );
+  assert.equal(
+    extractSummarySnippetFromDoc(docRemapped, 100),
+    "مرحبا بكم في نوشا",
+  );
 });
 
 test("sanitizeCommunityUser strips synthetic .invalid emails and private fields", () => {
@@ -251,18 +398,52 @@ test("Username validation, cursor round-trip, Zod validators & zero idb-keyval",
   assert.equal(isValidUsername("admin"), false);
   assert.equal(isValidUsername("ab"), false);
 
-  const encoded = encodeCursor({ id: "p1", createdAt: "2026-12-05T00:00:00.000Z" });
-  assert.deepEqual(decodeCursor(encoded), { id: "p1", createdAt: "2026-12-05T00:00:00.000Z" });
+  const encoded = encodeCursor({
+    id: "p1",
+    createdAt: "2026-12-05T00:00:00.000Z",
+  });
+  assert.deepEqual(decodeCursor(encoded), {
+    id: "p1",
+    createdAt: "2026-12-05T00:00:00.000Z",
+  });
 
-  assert.equal(createPostSchema.safeParse({ type: "TEXT_POST", caption: "" }).success, false);
-  assert.equal(createPostSchema.safeParse({ type: "TEXT_POST", caption: "ملخص رائع" }).success, true);
-  assert.equal(createOrUpdateShareSchema.safeParse({ pageId: "p1", privacy: "UNLISTED_LINK" }).success, true);
-  assert.equal(rateSchema.safeParse({ postId: "post1", stars: 6 }).success, false);
-  assert.equal(rateSchema.safeParse({ postId: "post1", stars: 5 }).success, true);
-  assert.equal(sendMessageSchema.safeParse({ recipientId: "u2", body: "" }).success, false);
-  assert.equal(sendMessageSchema.safeParse({ recipientId: "u2", shareLinkId: "s1" }).success, true);
+  assert.equal(
+    createPostSchema.safeParse({ type: "TEXT_POST", caption: "" }).success,
+    false,
+  );
+  assert.equal(
+    createPostSchema.safeParse({ type: "TEXT_POST", caption: "ملخص رائع" })
+      .success,
+    true,
+  );
+  assert.equal(
+    createOrUpdateShareSchema.safeParse({
+      pageId: "p1",
+      privacy: "UNLISTED_LINK",
+    }).success,
+    true,
+  );
+  assert.equal(
+    rateSchema.safeParse({ postId: "post1", stars: 6 }).success,
+    false,
+  );
+  assert.equal(
+    rateSchema.safeParse({ postId: "post1", stars: 5 }).success,
+    true,
+  );
+  assert.equal(
+    sendMessageSchema.safeParse({ recipientId: "u2", body: "" }).success,
+    false,
+  );
+  assert.equal(
+    sendMessageSchema.safeParse({ recipientId: "u2", shareLinkId: "s1" })
+      .success,
+    true,
+  );
 
-  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"));
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"),
+  );
   assert.equal(Boolean(pkg.dependencies?.["idb-keyval"]), false);
   assert.equal(Boolean(pkg.dependencies?.["@tanstack/react-query"]), true);
 });

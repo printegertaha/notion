@@ -75,7 +75,9 @@ function readPersistedExpandedIds(userId) {
     const raw = window.localStorage.getItem(getExpandedStorageKey(userId));
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.filter((id) => typeof id === "string")) : new Set();
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((id) => typeof id === "string"))
+      : new Set();
   } catch {
     return new Set();
   }
@@ -136,7 +138,9 @@ function TreeItem({
       <div
         draggable={!isRenaming}
         onMouseEnter={() => setHoveredPageId?.(node.id)}
-        onMouseLeave={() => setHoveredPageId?.((prev) => (prev === node.id ? null : prev))}
+        onMouseLeave={() =>
+          setHoveredPageId?.((prev) => (prev === node.id ? null : prev))
+        }
         onContextMenu={(e) => {
           if (isRenaming) return;
           e.preventDefault();
@@ -178,7 +182,9 @@ function TreeItem({
               icon={node.icon}
               imgClassName="h-4 w-4 rounded-[3px]"
               emojiClassName="text-[14px] leading-none"
-              fallback={<FileText className="h-4 w-4 text-[var(--text-subtle)]" />}
+              fallback={
+                <FileText className="h-4 w-4 text-[var(--text-subtle)]" />
+              }
             />
           </span>
           <span className="hidden group-hover:flex items-center justify-center">
@@ -199,7 +205,9 @@ function TreeItem({
               onToggleSelectPage(node.id, { shiftKey: e.shiftKey });
             }}
             aria-pressed={isSelected}
-            aria-label={isSelected ? t.contextMenu.deselectPage : t.contextMenu.selectPage}
+            aria-label={
+              isSelected ? t.contextMenu.deselectPage : t.contextMenu.selectPage
+            }
             className={`h-4 w-4 shrink-0 flex items-center justify-center rounded-[4px] border transition-colors cursor-pointer ${
               isSelected
                 ? "border-[var(--accent)] bg-[var(--accent)] text-white"
@@ -313,7 +321,9 @@ function TreeItem({
               className="flex items-center gap-1.5 rounded-[6px] pe-2 h-[28px] text-[13px] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
             >
               <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-subtle)]" />
-              <span className="truncate">{target.title || t.page.untitled}</span>
+              <span className="truncate">
+                {target.title || t.page.untitled}
+              </span>
             </Link>
           ))}
         </div>
@@ -344,14 +354,20 @@ function computePagesSignature(pages) {
 
 function computeDbsSignature(dbs) {
   return dbs
-    .map((d) => `${d.id}:${d.title || ""}:${d.icon?.value || d.icon?.assetId || ""}:${d.deletedAt || ""}`)
+    .map(
+      (d) =>
+        `${d.id}:${d.title || ""}:${d.icon?.value || d.icon?.assetId || ""}:${d.deletedAt || ""}`,
+    )
     .sort()
     .join("|");
 }
 
 function computeLinksSignature(links) {
   return links
-    .map((l) => `${l.id || ""}:${l.sourcePageId || ""}:${l.targetPageId || ""}:${l.linkType || ""}`)
+    .map(
+      (l) =>
+        `${l.id || ""}:${l.sourcePageId || ""}:${l.targetPageId || ""}:${l.linkType || ""}`,
+    )
     .sort()
     .join("|");
 }
@@ -375,7 +391,9 @@ export default function Sidebar({ onCloseMobile }) {
   } = useApp();
 
   const userId = user?.id || null;
-  const hasCachedForUser = Boolean(userId && sidebarTreeCache.userId === userId);
+  const hasCachedForUser = Boolean(
+    userId && sidebarTreeCache.userId === userId,
+  );
   const [pages, setPages] = useState(() =>
     hasCachedForUser ? sidebarTreeCache.pages : [],
   );
@@ -391,7 +409,9 @@ export default function Sidebar({ onCloseMobile }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [showAllRootPages, setShowAllRootPages] = useState(false);
-  const [expandedIds, setExpandedIds] = useState(() => readPersistedExpandedIds(user?.id));
+  const [expandedIds, setExpandedIds] = useState(() =>
+    readPersistedExpandedIds(user?.id),
+  );
   const [draggedPageId, setDraggedPageId] = useState(null);
   const [pageMenu, setPageMenu] = useState(null); // { node, x, y }
   const [workspaceMenuPos, setWorkspaceMenuPos] = useState(null); // { left, bottom }
@@ -534,7 +554,13 @@ export default function Sidebar({ onCloseMobile }) {
   }, [loadTree]);
 
   useEffect(() => {
-    if (!pageMenu && !workspaceMenuOpen && !bulkMenuPos && !folderDialogOpen && !bulkDeleteConfirmOpen) {
+    if (
+      !pageMenu &&
+      !workspaceMenuOpen &&
+      !bulkMenuPos &&
+      !folderDialogOpen &&
+      !bulkDeleteConfirmOpen
+    ) {
       return;
     }
     const onDown = () => {
@@ -557,7 +583,14 @@ export default function Sidebar({ onCloseMobile }) {
       window.removeEventListener("click", onDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [bulkDeleteConfirmOpen, bulkMenuPos, closeWorkspaceMenu, folderDialogOpen, pageMenu, workspaceMenuOpen]);
+  }, [
+    bulkDeleteConfirmOpen,
+    bulkMenuPos,
+    closeWorkspaceMenu,
+    folderDialogOpen,
+    pageMenu,
+    workspaceMenuOpen,
+  ]);
 
   const tree = useMemo(
     () => buildSidebarTree(pages, pageLinks),
@@ -684,11 +717,18 @@ export default function Sidebar({ onCloseMobile }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [bulkDeleteConfirmOpen, bulkMenuPos, clearPageSelection, folderDialogOpen, showCheckboxes]);
+  }, [
+    bulkDeleteConfirmOpen,
+    bulkMenuPos,
+    clearPageSelection,
+    folderDialogOpen,
+    showCheckboxes,
+  ]);
 
   useEffect(() => {
     const onF2 = (e) => {
-      if (e.key !== "F2" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key !== "F2" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
+        return;
       const active = document.activeElement;
       const tag = active?.tagName?.toLowerCase();
       if (
@@ -702,9 +742,12 @@ export default function Sidebar({ onCloseMobile }) {
         activeSelectedPages.length === 1
           ? activeSelectedPages[0]
           : hoveredPageId
-            ? pages.find((p) => !p.deletedAt && !p.databaseId && p.id === hoveredPageId)
+            ? pages.find(
+                (p) => !p.deletedAt && !p.databaseId && p.id === hoveredPageId,
+              )
             : pages.find(
-                (p) => !p.deletedAt && !p.databaseId && pathname === `/page/${p.id}`,
+                (p) =>
+                  !p.deletedAt && !p.databaseId && pathname === `/page/${p.id}`,
               );
       if (!target) return;
       e.preventDefault();
@@ -738,10 +781,16 @@ export default function Sidebar({ onCloseMobile }) {
         setExpandedIds(new Set(e.detail.ids));
       }
     };
-    window.addEventListener("nosha:sidebar-expanded-changed", onExpandedChanged);
+    window.addEventListener(
+      "nosha:sidebar-expanded-changed",
+      onExpandedChanged,
+    );
     return () => {
       clearTimeout(tid);
-      window.removeEventListener("nosha:sidebar-expanded-changed", onExpandedChanged);
+      window.removeEventListener(
+        "nosha:sidebar-expanded-changed",
+        onExpandedChanged,
+      );
     };
   }, [user?.id]);
 
@@ -756,7 +805,10 @@ export default function Sidebar({ onCloseMobile }) {
 
   async function handleNewPage(parentId = null) {
     if (!user?.id) return;
-    const res = await createLocalPage({ userId: user.id, parentPageId: parentId });
+    const res = await createLocalPage({
+      userId: user.id,
+      parentPageId: parentId,
+    });
     if (res?.page) {
       if (parentId) {
         updateExpandedIds((prev) => new Set([...prev, parentId]));
@@ -780,7 +832,8 @@ export default function Sidebar({ onCloseMobile }) {
   async function handleDropOnPage(targetParentId) {
     if (!draggedPageId || !user?.id || draggedPageId === targetParentId) return;
     const siblings = pages.filter(
-      (p) => (p.parentPageId || null) === (targetParentId || null) && !p.deletedAt,
+      (p) =>
+        (p.parentPageId || null) === (targetParentId || null) && !p.deletedAt,
     );
     const lastKey = siblings[siblings.length - 1]?.sortKey || null;
     const nextSortKey = generateSortKeyBetween(lastKey, null);
@@ -796,7 +849,12 @@ export default function Sidebar({ onCloseMobile }) {
     const trimmed = renameDraft.trim();
     setRenamingPageId(null);
     if (!user?.id) return;
-    await updateLocalPageMeta(user.id, pageId, { title: trimmed }, { recordUndo: true });
+    await updateLocalPageMeta(
+      user.id,
+      pageId,
+      { title: trimmed },
+      { recordUndo: true },
+    );
     await loadTree();
   }
 
@@ -864,10 +922,7 @@ export default function Sidebar({ onCloseMobile }) {
     const combinedHtml = files.map((f) => f.html).join("\n<hr />\n");
     const combinedMd = files.map((f) => f.markdown).join("\n\n---\n\n");
     try {
-      if (
-        typeof ClipboardItem !== "undefined" &&
-        navigator.clipboard?.write
-      ) {
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
         await navigator.clipboard.write([
           new ClipboardItem({
             "text/html": new Blob([combinedHtml], { type: "text/html" }),
@@ -960,7 +1015,10 @@ export default function Sidebar({ onCloseMobile }) {
     const zipBaseName =
       activeSelectedPages.length === 1
         ? sanitizeExportFilename(activeSelectedPages[0].title, "page")
-        : sanitizeExportFilename(t.contextMenu.folderNameDefault, "noshah-pages");
+        : sanitizeExportFilename(
+            t.contextMenu.folderNameDefault,
+            "nosha-pages",
+          );
     triggerBlobDownload(
       new Blob([zipBytes], { type: "application/zip" }),
       `${zipBaseName}.zip`,
@@ -1368,7 +1426,9 @@ export default function Sidebar({ onCloseMobile }) {
                             : "border-[var(--border-strong)] bg-[var(--bg)]"
                         }`}
                       >
-                        {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                        {isSelected && (
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        )}
                       </span>
                     )}
                     <PageIcon
@@ -1379,7 +1439,9 @@ export default function Sidebar({ onCloseMobile }) {
                         <FileText className="h-4 w-4 shrink-0 text-[var(--text-subtle)]" />
                       }
                     />
-                    <span className="truncate">{p.title || t.page.untitled}</span>
+                    <span className="truncate">
+                      {p.title || t.page.untitled}
+                    </span>
                   </Link>
                 );
               })
@@ -1810,7 +1872,9 @@ export default function Sidebar({ onCloseMobile }) {
                 >
                   <Shield className="h-3.5 w-3.5 text-emerald-500" />
                   <span>
-                    {user?.isSuperAdmin ? t.sidebar.adminPanel : t.sidebar.moderationPanel}
+                    {user?.isSuperAdmin
+                      ? t.sidebar.adminPanel
+                      : t.sidebar.moderationPanel}
                   </span>
                 </Link>
               )}
@@ -2013,7 +2077,8 @@ export default function Sidebar({ onCloseMobile }) {
                 </button>
               </div>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                {activeSelectedPages.length} — {t.contextMenu.confirmTrashMultiBody}
+                {activeSelectedPages.length} —{" "}
+                {t.contextMenu.confirmTrashMultiBody}
               </p>
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button

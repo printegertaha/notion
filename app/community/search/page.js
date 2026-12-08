@@ -64,7 +64,9 @@ export default function CommunitySearchPage() {
 
   async function toggleFollow(targetUser) {
     if (!user) {
-      router.push(buildAuthRedirectUrl({ next: "/community/search", intent: "follow" }));
+      router.push(
+        buildAuthRedirectUrl({ next: "/community/search", intent: "follow" }),
+      );
       return;
     }
     const res = await fetch("/api/community/follow", {
@@ -76,7 +78,9 @@ export default function CommunitySearchPage() {
     if (res.ok) {
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === targetUser.id ? { ...u, followStatus: json.status || null } : u,
+          u.id === targetUser.id
+            ? { ...u, followStatus: json.status || null }
+            : u,
         ),
       );
     }
@@ -85,7 +89,9 @@ export default function CommunitySearchPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <h1 className="text-lg font-bold">{L("البحث في مجتمع نوشه", "Search Nosha Community")}</h1>
+        <h1 className="text-lg font-bold">
+          {L("البحث في مجتمع نوشا", "Search Nosha Community")}
+        </h1>
         <div className="relative">
           <Search className="h-4 w-4 text-[var(--text-subtle)] absolute top-1/2 -translate-y-1/2 start-3.5" />
           <input
@@ -138,12 +144,17 @@ export default function CommunitySearchPage() {
                   <CommunityAvatar user={u} size={42} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold truncate">{u.name}</span>
+                      <span className="text-sm font-semibold truncate">
+                        {u.name}
+                      </span>
                       {u.accountPrivacy === "PRIVATE" && (
                         <Lock className="h-3 w-3 text-[var(--text-subtle)] shrink-0" />
                       )}
                     </div>
-                    <div dir="ltr" className="inline-block text-xs text-[var(--text-subtle)] truncate max-w-full">
+                    <div
+                      dir="ltr"
+                      className="inline-block text-xs text-[var(--text-subtle)] truncate max-w-full"
+                    >
                       @{u.username}
                     </div>
                     {u.bio && (

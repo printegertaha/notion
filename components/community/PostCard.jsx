@@ -29,11 +29,7 @@ import NativeDialog from "@/components/common/NativeDialog.jsx";
 import ReportContentDialog from "@/components/community/ReportContentDialog.jsx";
 import { SkeletonImage } from "@/components/common/Skeleton.jsx";
 
-export default function PostCard({
-  post,
-  onMutatePost,
-  onDeletePost,
-}) {
+export default function PostCard({ post, onMutatePost, onDeletePost }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, lang } = useApp();
@@ -72,12 +68,17 @@ export default function PostCard({
 
   const canModerate = Boolean(post.canModerate || mediaStatus?.canModerate);
   const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin);
-  const canReport = Boolean(user && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia);
+  const canReport = Boolean(
+    user && !mediaStatus?.readOnly && !mediaStatus?.blockedFromMedia,
+  );
   const canDeletePost = Boolean(post.isOwner || canModerate);
   const showPostMenu = Boolean(
     canReport ||
-      canDeletePost ||
-      (isSuperAdmin && author?.id && author.id !== user?.id && openUserModeration),
+    canDeletePost ||
+    (isSuperAdmin &&
+      author?.id &&
+      author.id !== user?.id &&
+      openUserModeration),
   );
 
   function flash(msg) {
@@ -115,7 +116,12 @@ export default function PostCard({
           ratingAvg: json.ratingAvg,
           ratingCount: json.ratingCount,
         });
-        flash(L(`تم تسجيل تقييمك (${stars}/5)`, `Your rating was saved (${stars}/5)`));
+        flash(
+          L(
+            `تم تسجيل تقييمك (${stars}/5)`,
+            `Your rating was saved (${stars}/5)`,
+          ),
+        );
       } else {
         onMutatePost?.(post.id, prev);
       }
@@ -126,7 +132,9 @@ export default function PostCard({
 
   async function handleBookmark() {
     if (!user) {
-      router.push(buildAuthRedirectUrl({ next: "/community", intent: "bookmark" }));
+      router.push(
+        buildAuthRedirectUrl({ next: "/community", intent: "bookmark" }),
+      );
       return;
     }
     const prev = Boolean(post.isBookmarked);
@@ -173,7 +181,10 @@ export default function PostCard({
       if (!res.ok) {
         flash(
           json.error === "DUPLICATE_DISABLED"
-            ? L("النسخ غير مفعل لهذا الملف", "Duplicating is disabled for this file")
+            ? L(
+                "النسخ غير مفعل لهذا الملف",
+                "Duplicating is disabled for this file",
+              )
             : L("تعذّر النسخ حالياً", "Could not duplicate right now"),
         );
         return;
@@ -199,13 +210,16 @@ export default function PostCard({
     if (deleting) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/community/posts/${encodeURIComponent(post.id)}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reason: reasonText?.trim() || undefined,
-        }),
-      });
+      const res = await fetch(
+        `/api/community/posts/${encodeURIComponent(post.id)}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reason: reasonText?.trim() || undefined,
+          }),
+        },
+      );
       if (res.ok) {
         setDeleteDialogOpen(false);
         setDeleteReason("");
@@ -235,15 +249,18 @@ export default function PostCard({
                   href={profileUrl}
                   className="text-sm font-semibold hover:underline truncate"
                 >
-                  {author?.name || L("مستخدم نوشه", "Nosha User")}
+                  {author?.name || L("مستخدم نوشا", "Nosha User")}
                 </Link>
               ) : (
                 <span className="text-sm font-semibold truncate">
-                  {author?.name || L("مستخدم نوشه", "Nosha User")}
+                  {author?.name || L("مستخدم نوشا", "Nosha User")}
                 </span>
               )}
               {author?.username && (
-                <span dir="ltr" className="inline-block text-xs text-[var(--text-subtle)]">
+                <span
+                  dir="ltr"
+                  className="inline-block text-xs text-[var(--text-subtle)]"
+                >
                   @{author.username}
                 </span>
               )}
@@ -348,7 +365,7 @@ export default function PostCard({
                   ) : (
                     <>
                       <FileText className="h-3 w-3" />
-                      <span>{L("ملف نوشه", "Nosha file")}</span>
+                      <span>{L("ملف نوشا", "Nosha file")}</span>
                     </>
                   )}
                 </div>
@@ -414,10 +431,14 @@ export default function PostCard({
                 }`}
               />
               <span>
-                {post.ratingCount > 0 ? Number(post.ratingAvg || 0).toFixed(1) : L("قيّم", "Rate")}
+                {post.ratingCount > 0
+                  ? Number(post.ratingAvg || 0).toFixed(1)
+                  : L("قيّم", "Rate")}
               </span>
               {post.ratingCount > 0 && (
-                <span className="text-[10px] opacity-75">({post.ratingCount})</span>
+                <span className="text-[10px] opacity-75">
+                  ({post.ratingCount})
+                </span>
               )}
             </button>
 
@@ -456,7 +477,9 @@ export default function PostCard({
           >
             <MessageCircle className="h-3.5 w-3.5" />
             <span>
-              {post.commentsCount > 0 ? post.commentsCount : L("تعليق", "Comment")}
+              {post.commentsCount > 0
+                ? post.commentsCount
+                : L("تعليق", "Comment")}
             </span>
           </button>
 
@@ -468,8 +491,14 @@ export default function PostCard({
               onClick={handleDuplicate}
               title={
                 post.allowDuplicate || post.isOwner
-                  ? L("نسخ الملف بالكامل إلى مساحتك", "Duplicate the full file to your workspace")
-                  : L("صاحب الملف لم يفعل خيار النسخ", "The author has disabled duplicating")
+                  ? L(
+                      "نسخ الملف بالكامل إلى مساحتك",
+                      "Duplicate the full file to your workspace",
+                    )
+                  : L(
+                      "صاحب الملف لم يفعل خيار النسخ",
+                      "The author has disabled duplicating",
+                    )
               }
               aria-busy={duplicating || undefined}
               className={`nosha-skeleton-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
@@ -481,7 +510,10 @@ export default function PostCard({
               <Copy className="h-3.5 w-3.5" />
               <span>
                 {post.forksCount > 0
-                  ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                  ? L(
+                      `نسخ (${post.forksCount})`,
+                      `Duplicate (${post.forksCount})`,
+                    )
                   : L("نسخ لمساحتي", "Duplicate")}
               </span>
             </button>
@@ -526,7 +558,9 @@ export default function PostCard({
       </div>
 
       {feedback && (
-        <div className="text-[11px] font-medium text-emerald-600">{feedback}</div>
+        <div className="text-[11px] font-medium text-emerald-600">
+          {feedback}
+        </div>
       )}
 
       <CommentsDialog
@@ -551,7 +585,9 @@ export default function PostCard({
               }
             : null,
         }}
-        onCountChange={(count) => onMutatePost?.(post.id, { commentsCount: count })}
+        onCountChange={(count) =>
+          onMutatePost?.(post.id, { commentsCount: count })
+        }
       />
 
       <ReportContentDialog
@@ -559,14 +595,20 @@ export default function PostCard({
         onClose={() => setReportDialogOpen(false)}
         targetType="POST"
         postId={post.id}
-        targetPreview={post.title || post.caption || L("منشور في المجتمع", "Community post")}
+        targetPreview={
+          post.title || post.caption || L("منشور في المجتمع", "Community post")
+        }
       />
 
       <NativeDialog
         open={deleteDialogOpen}
         onClose={() => !deleting && setDeleteDialogOpen(false)}
         title={L("حذف المنشور", "Delete post")}
-        subtitle={post.title || post.caption?.slice(0, 80) || L("منشور في المجتمع", "Community post")}
+        subtitle={
+          post.title ||
+          post.caption?.slice(0, 80) ||
+          L("منشور في المجتمع", "Community post")
+        }
         maxWidthClass="max-w-md"
       >
         <div className="p-5 space-y-4">

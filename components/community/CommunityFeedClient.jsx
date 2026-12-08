@@ -69,29 +69,24 @@ export default function CommunityFeedClient() {
 
   const queryKey = communityQueryKeys.feed(sort);
 
-  const {
-    data,
-    isLoading,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
-  } = useInfiniteQuery({
-    queryKey,
-    initialPageParam: null,
-    staleTime: 45_000,
-    queryFn: async ({ pageParam }) => {
-      const params = new URLSearchParams({ sort, limit: "15" });
-      if (pageParam) params.set("cursor", pageParam);
-      const res = await fetch(`/api/community/feed?${params.toString()}`);
-      if (!res.ok) throw new Error("FEED_LOAD_FAILED");
-      const json = await res.json();
-      if (!pageParam) {
-        void setCommunitySnapshot(cacheKey, json);
-      }
-      return json;
-    },
-    getNextPageParam: (lastPage) => lastPage?.nextCursor || undefined,
-  });
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useInfiniteQuery({
+      queryKey,
+      initialPageParam: null,
+      staleTime: 45_000,
+      queryFn: async ({ pageParam }) => {
+        const params = new URLSearchParams({ sort, limit: "15" });
+        if (pageParam) params.set("cursor", pageParam);
+        const res = await fetch(`/api/community/feed?${params.toString()}`);
+        if (!res.ok) throw new Error("FEED_LOAD_FAILED");
+        const json = await res.json();
+        if (!pageParam) {
+          void setCommunitySnapshot(cacheKey, json);
+        }
+        return json;
+      },
+      getNextPageParam: (lastPage) => lastPage?.nextCursor || undefined,
+    });
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -187,7 +182,7 @@ export default function CommunityFeedClient() {
               <CommunityAvatar user={user} size={36} />
               <span className="text-sm text-[var(--text-subtle)] truncate">
                 {L(
-                  "شارك ملخصاً من نوشه أو فكرة جديدة…",
+                  "شارك ملخصاً من نوشا أو فكرة جديدة…",
                   "Share a Nosha summary or a new idea…",
                 )}
               </span>
@@ -211,7 +206,10 @@ export default function CommunityFeedClient() {
         ) : sort === "following" && !user ? (
           <div className="p-12 text-center space-y-3">
             <p className="text-sm font-semibold">
-              {L("سجّل دخولك لمتابعة أصدقائك", "Sign in to follow your friends")}
+              {L(
+                "سجّل دخولك لمتابعة أصدقائك",
+                "Sign in to follow your friends",
+              )}
             </p>
             <p className="text-xs text-[var(--text-muted)]">
               {L(
@@ -230,7 +228,10 @@ export default function CommunityFeedClient() {
           <div className="p-12 text-center space-y-2">
             <p className="text-sm font-semibold">
               {sort === "following"
-                ? L("لا توجد منشورات من المتابَعين بعد", "No posts from people you follow yet")
+                ? L(
+                    "لا توجد منشورات من المتابَعين بعد",
+                    "No posts from people you follow yet",
+                  )
                 : L("لا توجد منشورات عامة بعد", "No public posts yet")}
             </p>
             <p className="text-xs text-[var(--text-muted)]">
@@ -240,7 +241,7 @@ export default function CommunityFeedClient() {
                     "Search for your friends and follow them to see their new summaries here.",
                   )
                 : L(
-                    "كن أول من يشارك ملخصاً أو نصيحة مذاكرة مع مجتمع نوشه!",
+                    "كن أول من يشارك ملخصاً أو نصيحة مذاكرة مع مجتمع نوشا!",
                     "Be the first to share a summary or study tip with the Nosha community!",
                   )}
             </p>
@@ -268,7 +269,10 @@ export default function CommunityFeedClient() {
         </div>
       </div>
 
-      <CreatePostModal open={composerOpen} onClose={() => setComposerOpen(false)} />
+      <CreatePostModal
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+      />
     </>
   );
 }

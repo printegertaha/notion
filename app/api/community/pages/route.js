@@ -5,7 +5,7 @@ import { enforceMediaAccess } from "@/lib/moderation/guard.js";
 /**
  * GET /api/community/pages?q=...
  * Lightweight metadata-only list of the authenticated user's non-deleted pages
- * for the Community "مشاركة ملف من نوشه" picker and DM file attachment picker.
+ * for the Community "مشاركة ملف من نوشا" picker and DM file attachment picker.
  */
 export async function GET(request) {
   const { user, errorResponse } = await enforceMediaAccess(request, {
@@ -23,9 +23,7 @@ export async function GET(request) {
     where: {
       ownerId: user.id,
       deletedAt: null,
-      ...(q
-        ? { title: { contains: q, mode: "insensitive" } }
-        : {}),
+      ...(q ? { title: { contains: q, mode: "insensitive" } } : {}),
     },
     orderBy: { updatedAt: "desc" },
     take: 40,

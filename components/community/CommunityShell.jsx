@@ -40,15 +40,22 @@ import ModerationUserModal from "@/components/admin/ModerationUserModal.jsx";
 
 function getHeaderTitle(pathname, isAr) {
   if (!pathname || pathname === "/community") return isAr ? "الرئيسية" : "Home";
-  if (pathname.startsWith("/community/issues")) return isAr ? "المشاكل" : "Issues";
-  if (pathname.startsWith("/community/admin")) return isAr ? "لوحة الإدارة" : "Admin Panel";
+  if (pathname.startsWith("/community/issues"))
+    return isAr ? "المشاكل" : "Issues";
+  if (pathname.startsWith("/community/admin"))
+    return isAr ? "لوحة الإدارة" : "Admin Panel";
   if (pathname.startsWith("/community/search")) return isAr ? "بحث" : "Search";
-  if (pathname.startsWith("/community/messages")) return isAr ? "الرسائل" : "Messages";
-  if (pathname.startsWith("/community/notifications")) return isAr ? "النشاط" : "Activity";
-  if (pathname.startsWith("/community/bookmarks")) return isAr ? "المحفوظات" : "Bookmarks";
-  if (pathname.startsWith("/community/settings")) return isAr ? "الإعدادات" : "Settings";
-  if (pathname.startsWith("/community/u/")) return isAr ? "الملف الشخصي" : "Profile";
-  return isAr ? "مجتمع نوشه" : "Nosha Community";
+  if (pathname.startsWith("/community/messages"))
+    return isAr ? "الرسائل" : "Messages";
+  if (pathname.startsWith("/community/notifications"))
+    return isAr ? "النشاط" : "Activity";
+  if (pathname.startsWith("/community/bookmarks"))
+    return isAr ? "المحفوظات" : "Bookmarks";
+  if (pathname.startsWith("/community/settings"))
+    return isAr ? "الإعدادات" : "Settings";
+  if (pathname.startsWith("/community/u/"))
+    return isAr ? "الملف الشخصي" : "Profile";
+  return isAr ? "مجتمع نوشا" : "Nosha Community";
 }
 
 function formatExpiry(iso, isAr) {
@@ -121,10 +128,14 @@ function buildCommentFailureMessageEn({
   isReply = false,
   reason = "",
 } = {}) {
-  const cleanBody = String(body || "").trim().replace(/\s+/g, " ");
+  const cleanBody = String(body || "")
+    .trim()
+    .replace(/\s+/g, " ");
   const snippet =
     cleanBody.length > 55 ? `${cleanBody.slice(0, 55).trimEnd()}…` : cleanBody;
-  const prefix = isReply ? "Your reply could not be posted" : "Your comment could not be posted";
+  const prefix = isReply
+    ? "Your reply could not be posted"
+    : "Your comment could not be posted";
   const quoted = snippet ? ` "${snippet}"` : "";
   return `${prefix}${quoted}: ${reason}`;
 }
@@ -288,7 +299,8 @@ export default function CommunityShell({ children }) {
     };
   }, []);
 
-  const latestAlertId = commentFailureAlerts[commentFailureAlerts.length - 1]?.id || null;
+  const latestAlertId =
+    commentFailureAlerts[commentFailureAlerts.length - 1]?.id || null;
 
   useEffect(() => {
     const el = toastPopoverRef.current;
@@ -317,7 +329,9 @@ export default function CommunityShell({ children }) {
     (postId, exactCount) => {
       if (!postId || typeof exactCount !== "number") return;
       const patchPost = (post) =>
-        post && post.id === postId ? { ...post, commentsCount: exactCount } : post;
+        post && post.id === postId
+          ? { ...post, commentsCount: exactCount }
+          : post;
 
       queryClient.setQueriesData({ queryKey: ["community", "feed"] }, (old) => {
         if (!old?.pages) return old;
@@ -330,31 +344,42 @@ export default function CommunityShell({ children }) {
         };
       });
 
-      queryClient.setQueriesData({ queryKey: ["community", "bookmarks"] }, (old) => {
-        if (!old?.items) return old;
-        return {
-          ...old,
-          items: old.items.map((entry) =>
-            entry?.post?.id === postId ? { ...entry, post: patchPost(entry.post) } : entry,
-          ),
-        };
-      });
+      queryClient.setQueriesData(
+        { queryKey: ["community", "bookmarks"] },
+        (old) => {
+          if (!old?.items) return old;
+          return {
+            ...old,
+            items: old.items.map((entry) =>
+              entry?.post?.id === postId
+                ? { ...entry, post: patchPost(entry.post) }
+                : entry,
+            ),
+          };
+        },
+      );
 
-      queryClient.setQueriesData({ queryKey: ["community", "profile"] }, (old) => {
-        if (!old?.posts) return old;
-        return {
-          ...old,
-          posts: old.posts.map(patchPost),
-        };
-      });
+      queryClient.setQueriesData(
+        { queryKey: ["community", "profile"] },
+        (old) => {
+          if (!old?.posts) return old;
+          return {
+            ...old,
+            posts: old.posts.map(patchPost),
+          };
+        },
+      );
 
-      queryClient.setQueriesData({ queryKey: ["community", "search"] }, (old) => {
-        if (!old?.posts) return old;
-        return {
-          ...old,
-          posts: old.posts.map(patchPost),
-        };
-      });
+      queryClient.setQueriesData(
+        { queryKey: ["community", "search"] },
+        (old) => {
+          if (!old?.posts) return old;
+          return {
+            ...old,
+            posts: old.posts.map(patchPost),
+          };
+        },
+      );
     },
     [queryClient],
   );
@@ -380,7 +405,10 @@ export default function CommunityShell({ children }) {
       }
 
       const keyStr = `${targetType}:${targetId}`;
-      const commentsQueryKey = communityQueryKeys.comments(targetType, targetId);
+      const commentsQueryKey = communityQueryKeys.comments(
+        targetType,
+        targetId,
+      );
       const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const nowIso = new Date().toISOString();
 
@@ -410,7 +438,10 @@ export default function CommunityShell({ children }) {
       };
 
       const existingPending = pendingCommentsRef.current.get(keyStr) || [];
-      pendingCommentsRef.current.set(keyStr, [...existingPending, optimisticComment]);
+      pendingCommentsRef.current.set(keyStr, [
+        ...existingPending,
+        optimisticComment,
+      ]);
 
       let optimisticCount = 1;
       queryClient.setQueryData(commentsQueryKey, (old) => {
@@ -612,7 +643,10 @@ export default function CommunityShell({ children }) {
     const block = mediaStatus?.primaryBlock || {};
     const title =
       block.kind === "DEVICE_BAN"
-        ? L("تم حظر هذا الجهاز من دخول الميديا", "This device is banned from accessing Media")
+        ? L(
+            "تم حظر هذا الجهاز من دخول الميديا",
+            "This device is banned from accessing Media",
+          )
         : block.kind === "MEDIA_DELETED"
           ? L(
               "تم حذف هذا الحساب من الميديا نهائياً",
@@ -673,7 +707,9 @@ export default function CommunityShell({ children }) {
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-white px-5 py-2.5 text-sm font-semibold hover:opacity-90 transition"
           >
             <BookOpen className="h-4 w-4" />
-            <span>{L("العودة إلى مساحة المذاكرة", "Return to Study Workspace")}</span>
+            <span>
+              {L("العودة إلى مساحة المذاكرة", "Return to Study Workspace")}
+            </span>
           </Link>
         </div>
       </div>
@@ -689,9 +725,25 @@ export default function CommunityShell({ children }) {
       : "max-w-[640px]";
 
   const railItems = [
-    { id: "feed", href: "/community", label: L("الرئيسية", "Home"), Icon: Compass, exact: true },
-    { id: "issues", href: "/community/issues", label: L("المشاكل", "Issues"), Icon: Bug },
-    { id: "search", href: "/community/search", label: L("بحث", "Search"), Icon: Search },
+    {
+      id: "feed",
+      href: "/community",
+      label: L("الرئيسية", "Home"),
+      Icon: Compass,
+      exact: true,
+    },
+    {
+      id: "issues",
+      href: "/community/issues",
+      label: L("المشاكل", "Issues"),
+      Icon: Bug,
+    },
+    {
+      id: "search",
+      href: "/community/search",
+      label: L("بحث", "Search"),
+      Icon: Search,
+    },
     ...(canPost
       ? [
           {
@@ -717,8 +769,18 @@ export default function CommunityShell({ children }) {
       Icon: Bell,
       badge: unreadNotifs,
     },
-    { id: "bookmarks", href: "/community/bookmarks", label: L("المحفوظات", "Bookmarks"), Icon: Bookmark },
-    { id: "profile", href: profileHref, label: L("الملف الشخصي", "Profile"), Icon: UserIcon },
+    {
+      id: "bookmarks",
+      href: "/community/bookmarks",
+      label: L("المحفوظات", "Bookmarks"),
+      Icon: Bookmark,
+    },
+    {
+      id: "profile",
+      href: profileHref,
+      label: L("الملف الشخصي", "Profile"),
+      Icon: UserIcon,
+    },
   ];
 
   function isNavActive(item) {
@@ -745,7 +807,10 @@ export default function CommunityShell({ children }) {
           <Link
             href="/"
             title={L("العودة لمساحة المذاكرة", "Return to Study Workspace")}
-            aria-label={L("العودة لمساحة المذاكرة", "Return to Study Workspace")}
+            aria-label={L(
+              "العودة لمساحة المذاكرة",
+              "Return to Study Workspace",
+            )}
             className="h-11 w-11 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] flex items-center justify-center text-[var(--text)] transition shadow-2xs"
           >
             <ArrowRight className={`h-5 w-5 ${isAr ? "" : "rotate-180"}`} />
@@ -790,7 +855,10 @@ export default function CommunityShell({ children }) {
                       : "text-[var(--text-subtle)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]/70"
                   }`}
                 >
-                  <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.4 : 1.9} />
+                  <Icon
+                    className="h-[21px] w-[21px]"
+                    strokeWidth={active ? 2.4 : 1.9}
+                  />
                   {item.badge > 0 && (
                     <span className="absolute top-2 end-2.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[var(--bg)]" />
                   )}
@@ -804,8 +872,16 @@ export default function CommunityShell({ children }) {
             {canModerate && (
               <Link
                 href="/community/admin"
-                title={isSuperAdmin ? L("لوحة الإدارة", "Admin Panel") : L("لوحة الإشراف", "Moderation Panel")}
-                aria-label={isSuperAdmin ? L("لوحة الإدارة", "Admin Panel") : L("لوحة الإشراف", "Moderation Panel")}
+                title={
+                  isSuperAdmin
+                    ? L("لوحة الإدارة", "Admin Panel")
+                    : L("لوحة الإشراف", "Moderation Panel")
+                }
+                aria-label={
+                  isSuperAdmin
+                    ? L("لوحة الإدارة", "Admin Panel")
+                    : L("لوحة الإشراف", "Moderation Panel")
+                }
                 className={`h-10 w-11 rounded-2xl flex items-center justify-center transition ${
                   isAdminRoute
                     ? "text-emerald-600 bg-emerald-500/12"
@@ -877,7 +953,9 @@ export default function CommunityShell({ children }) {
         {/* Desktop Top Centered Page Header (hidden on full-bleed Messages view) */}
         {!isMessagesRoute && (
           <div className="hidden md:flex sticky top-0 z-20 h-14 items-center justify-center bg-[var(--bg)]/90 backdrop-blur-md ps-[76px]">
-            <div className={`w-full ${columnWidthClass} px-4 flex items-center justify-between`}>
+            <div
+              className={`w-full ${columnWidthClass} px-4 flex items-center justify-between`}
+            >
               <div className="w-20" />
               <button
                 type="button"
@@ -912,13 +990,26 @@ export default function CommunityShell({ children }) {
               <span>
                 {isAr ? (
                   <>
-                    حسابك في <strong>{readOnlyLabel}</strong> في الميديا حالياً (محظور من النشر والتفاعل حتى{" "}
-                    {formatExpiry(mediaStatus?.restrictionsByType?.MEDIA_READ_ONLY?.expiresAt, true)}).
+                    حسابك في <strong>{readOnlyLabel}</strong> في الميديا حالياً
+                    (محظور من النشر والتفاعل حتى{" "}
+                    {formatExpiry(
+                      mediaStatus?.restrictionsByType?.MEDIA_READ_ONLY
+                        ?.expiresAt,
+                      true,
+                    )}
+                    ).
                   </>
                 ) : (
                   <>
-                    Your account is currently in <strong>{readOnlyLabel}</strong> in Media (posting and interactions disabled until{" "}
-                    {formatExpiry(mediaStatus?.restrictionsByType?.MEDIA_READ_ONLY?.expiresAt, false)}).
+                    Your account is currently in{" "}
+                    <strong>{readOnlyLabel}</strong> in Media (posting and
+                    interactions disabled until{" "}
+                    {formatExpiry(
+                      mediaStatus?.restrictionsByType?.MEDIA_READ_ONLY
+                        ?.expiresAt,
+                      false,
+                    )}
+                    ).
                   </>
                 )}
               </span>
@@ -929,7 +1020,9 @@ export default function CommunityShell({ children }) {
         {/* Main Centered Column (full-bleed split canvas for Messages) */}
         <main
           className={`flex-1 w-full md:ps-[76px] ${
-            isMessagesRoute ? "pb-14 md:pb-0 px-0" : "pb-20 md:pb-10 px-0 sm:px-4"
+            isMessagesRoute
+              ? "pb-14 md:pb-0 px-0"
+              : "pb-20 md:pb-10 px-0 sm:px-4"
           }`}
         >
           <div className={`w-full ${columnWidthClass} mx-auto`}>{children}</div>
@@ -941,25 +1034,51 @@ export default function CommunityShell({ children }) {
           !isAdminRoute &&
           !isMessagesRoute &&
           !pathname?.startsWith("/community/issues") && (
-          <button
-            type="button"
-            onClick={() => setComposerOpen(true)}
-            title={L("منشور جديد", "New post")}
-            aria-label={L("منشور جديد", "New post")}
-            className="hidden md:flex fixed bottom-6 end-6 z-30 h-14 w-16 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] items-center justify-center shadow-lg transition hover:scale-[1.03] cursor-pointer"
-          >
-            <Plus className="h-6 w-6" />
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => setComposerOpen(true)}
+              title={L("منشور جديد", "New post")}
+              aria-label={L("منشور جديد", "New post")}
+              className="hidden md:flex fixed bottom-6 end-6 z-30 h-14 w-16 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] items-center justify-center shadow-lg transition hover:scale-[1.03] cursor-pointer"
+            >
+              <Plus className="h-6 w-6" />
+            </button>
+          )}
 
         {/* Mobile Fixed 5-Icon Bottom Bar */}
         <nav className="fixed bottom-0 inset-x-0 z-30 md:hidden border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md h-14 px-2 flex items-center justify-around">
           {[
-            { id: "m-feed", href: "/community", label: L("الرئيسية", "Home"), Icon: Compass, exact: true },
-            { id: "m-issues", href: "/community/issues", label: L("المشاكل", "Issues"), Icon: Bug },
+            {
+              id: "m-feed",
+              href: "/community",
+              label: L("الرئيسية", "Home"),
+              Icon: Compass,
+              exact: true,
+            },
+            {
+              id: "m-issues",
+              href: "/community/issues",
+              label: L("المشاكل", "Issues"),
+              Icon: Bug,
+            },
             ...(canPost
-              ? [{ id: "m-compose", href: "__compose__", label: L("نشر", "Post"), Icon: Plus, isCompose: true }]
-              : [{ id: "m-search", href: "/community/search", label: L("بحث", "Search"), Icon: Search }]),
+              ? [
+                  {
+                    id: "m-compose",
+                    href: "__compose__",
+                    label: L("نشر", "Post"),
+                    Icon: Plus,
+                    isCompose: true,
+                  },
+                ]
+              : [
+                  {
+                    id: "m-search",
+                    href: "/community/search",
+                    label: L("بحث", "Search"),
+                    Icon: Search,
+                  },
+                ]),
             {
               id: "m-messages",
               href: "/community/messages",
@@ -1006,7 +1125,10 @@ export default function CommunityShell({ children }) {
                   active ? "text-[var(--text)]" : "text-[var(--text-subtle)]"
                 }`}
               >
-                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 1.9} />
+                <Icon
+                  className="h-[22px] w-[22px]"
+                  strokeWidth={active ? 2.4 : 1.9}
+                />
                 {tab.badge > 0 && (
                   <span className="absolute top-1.5 end-2 h-2 w-2 rounded-full bg-red-500" />
                 )}
@@ -1015,7 +1137,10 @@ export default function CommunityShell({ children }) {
           })}
         </nav>
 
-        <CreatePostModal open={composerOpen} onClose={() => setComposerOpen(false)} />
+        <CreatePostModal
+          open={composerOpen}
+          onClose={() => setComposerOpen(false)}
+        />
 
         {isSuperAdmin && (
           <ModerationUserModal

@@ -1,8 +1,9 @@
 import AdminDashboardClient from "@/components/admin/AdminDashboardClient.jsx";
 
 export const metadata = {
-  title: "لوحة الإدارة | مجتمع نوشه",
-  description: "إدارة الميديا، المشاكل، البلاغات، الحسابات، الأجهزة، وسجل الإجراءات.",
+  title: "لوحة الإدارة | مجتمع نوشا",
+  description:
+    "إدارة الميديا، المشاكل، البلاغات، الحسابات، الأجهزة، وسجل الإجراءات.",
 };
 
 export default async function CommunityAdminPage({ searchParams }) {

@@ -24,8 +24,8 @@ const fontMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: "نوشه",
-  description: "نوشه — Personal Knowledge & Notes Library",
+  title: "نوشا",
+  description: "نوشا — Personal Knowledge & Notes Library",
   icons: {
     icon: "/logo.png",
     shortcut: "/logo.png",

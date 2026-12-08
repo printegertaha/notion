@@ -3,7 +3,7 @@ import IssuesClient from "@/components/issues/IssuesClient.jsx";
 import { IssuesPageSuspenseSkeleton } from "@/components/common/Skeleton.jsx";
 
 export const metadata = {
-  title: "المشاكل | مجتمع نوشه",
+  title: "المشاكل | مجتمع نوشا",
   description: "الإبلاغ عن مشاكل الموقع مع صور توضيحية ومتابعة حالة حلها.",
 };
 

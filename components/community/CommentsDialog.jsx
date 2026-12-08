@@ -132,7 +132,10 @@ export default function CommentsDialog({
   useEffect(() => {
     if (!openMenuId) return undefined;
     const onOutside = (e) => {
-      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target)) {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target)
+      ) {
         setOpenMenuId(null);
       }
     };
@@ -231,7 +234,13 @@ export default function CommentsDialog({
           (a) => a.targetType === targetType && a.targetId === targetId,
         );
     return [...localAlerts, ...contextAlerts];
-  }, [commentFailureAlerts, localAlerts, supportsPopover, targetId, targetType]);
+  }, [
+    commentFailureAlerts,
+    localAlerts,
+    supportsPopover,
+    targetId,
+    targetType,
+  ]);
 
   function fallbackPublishInBackground({
     parentId = null,
@@ -309,8 +318,16 @@ export default function CommentsDialog({
       try {
         const payload =
           targetType === "post"
-            ? { postId: targetId, parentId: parentId || undefined, body: trimmedBody }
-            : { issueId: targetId, parentId: parentId || undefined, body: trimmedBody };
+            ? {
+                postId: targetId,
+                parentId: parentId || undefined,
+                body: trimmedBody,
+              }
+            : {
+                issueId: targetId,
+                parentId: parentId || undefined,
+                body: trimmedBody,
+              };
         const res = await fetch("/api/community/comments", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -539,14 +556,20 @@ export default function CommentsDialog({
 
   function renderCommentNode(
     node,
-    { depth = 0, isLast = true, threadRootId = node.id, hasThreadStem = false } = {},
+    {
+      depth = 0,
+      isLast = true,
+      threadRootId = node.id,
+      hasThreadStem = false,
+    } = {},
   ) {
     const profileUrl = node.author?.username
       ? `/community/u/${encodeURIComponent(node.author.username)}`
       : null;
     const isOptimistic = Boolean(node._optimistic);
     const canDelete = Boolean(
-      !isOptimistic && (node.isOwner || node.canModerate || mediaStatus?.canModerate),
+      !isOptimistic &&
+      (node.isOwner || node.canModerate || mediaStatus?.canModerate),
     );
     const canEdit = Boolean(!isOptimistic && node.isOwner && canComment);
     const hasEditHistory = Boolean(
@@ -558,24 +581,26 @@ export default function CommentsDialog({
 
     const showAnyMenuItem = Boolean(
       !isOptimistic &&
-        (canEdit ||
-          hasEditHistory ||
-          canReport ||
-          canDelete ||
-          (isSuperAdmin && node.author?.id && node.author.id !== user?.id)),
+      (canEdit ||
+        hasEditHistory ||
+        canReport ||
+        canDelete ||
+        (isSuperAdmin && node.author?.id && node.author.id !== user?.id)),
     );
 
     const avatarSize = depth === 0 ? 34 : depth === 1 ? 28 : 24;
     const childReplies = Array.isArray(node.replies) ? node.replies : [];
 
     // For root level, show collapsed/expanded logic if thread has > 2 descendants
-    const totalDescendants = depth === 0 ? countCommentDescendants(node) : childReplies.length;
+    const totalDescendants =
+      depth === 0 ? countCommentDescendants(node) : childReplies.length;
     const isExpanded =
       depth === 0
         ? expandedThreads.has(node.id) || totalDescendants <= 2
         : true;
     const showChildren = childReplies.length > 0 && isExpanded;
-    const showCollapsedToggle = depth === 0 && childReplies.length > 0 && !isExpanded;
+    const showCollapsedToggle =
+      depth === 0 && childReplies.length > 0 && !isExpanded;
     const showStemUnderAvatar =
       hasThreadStem || showChildren || showCollapsedToggle;
 
@@ -623,7 +648,10 @@ export default function CommentsDialog({
                   </span>
                 )}
                 {node.author?.username && (
-                  <span dir="ltr" className="text-[11px] text-[var(--text-subtle)]">
+                  <span
+                    dir="ltr"
+                    className="text-[11px] text-[var(--text-subtle)]"
+                  >
                     @{node.author.username}
                   </span>
                 )}
@@ -632,7 +660,9 @@ export default function CommentsDialog({
               {isEditing ? (
                 <div className="space-y-2 pt-1 min-w-[220px] sm:min-w-[300px]">
                   {editError && (
-                    <p className="text-[11px] text-red-500 font-medium">{editError}</p>
+                    <p className="text-[11px] text-red-500 font-medium">
+                      {editError}
+                    </p>
                   )}
                   <MentionTextarea
                     rows={2}
@@ -720,7 +750,9 @@ export default function CommentsDialog({
                         className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                       >
                         <History className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                        <span>{L("عرض التعديلات السابقة", "View edit history")}</span>
+                        <span>
+                          {L("عرض التعديلات السابقة", "View edit history")}
+                        </span>
                       </button>
                     )}
 
@@ -754,7 +786,9 @@ export default function CommentsDialog({
                           className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                         >
                           <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
-                          <span>{L("إدارة حساب المعلق", "Manage commenter account")}</span>
+                          <span>
+                            {L("إدارة حساب المعلق", "Manage commenter account")}
+                          </span>
                         </button>
                       )}
 
@@ -784,7 +818,12 @@ export default function CommentsDialog({
               <span>{formatRelativeTimeAr(node.createdAt, lang)}</span>
 
               {isOptimistic ? (
-                <SkeletonText inline local className="text-[10.5px]" width="2.25rem" />
+                <SkeletonText
+                  inline
+                  local
+                  className="text-[10.5px]"
+                  width="2.25rem"
+                />
               ) : (
                 canComment && (
                   <button
@@ -895,11 +934,12 @@ export default function CommentsDialog({
   const postProfileUrl = postAuthor?.username
     ? `/community/u/${encodeURIComponent(postAuthor.username)}`
     : null;
-  const liveCommentsCount = comments.length > 0 ? comments.length : post?.commentsCount || 0;
+  const liveCommentsCount =
+    comments.length > 0 ? comments.length : post?.commentsCount || 0;
 
   const dialogTitle = isPostMode
     ? L(
-        `منشور ${postAuthor?.name || "مستخدم نوشه"}`,
+        `منشور ${postAuthor?.name || "مستخدم نوشا"}`,
         `${postAuthor?.name || "Nosha User"}'s Post`,
       )
     : L("التعليقات", "Comments");
@@ -916,7 +956,8 @@ export default function CommentsDialog({
     </div>
   ) : !canComment ? (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-      {restrictedHint || L("غير مسموح بالتعليق حالياً.", "Commenting is currently disabled.")}
+      {restrictedHint ||
+        L("غير مسموح بالتعليق حالياً.", "Commenting is currently disabled.")}
     </div>
   ) : (
     <form onSubmit={submitTopLevelComment} className="flex items-end gap-2.5">
@@ -976,7 +1017,11 @@ export default function CommentsDialog({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {postProfileUrl ? (
-                      <Link href={postProfileUrl} onClick={onClose} className="shrink-0">
+                      <Link
+                        href={postProfileUrl}
+                        onClick={onClose}
+                        className="shrink-0"
+                      >
                         <CommunityAvatar user={postAuthor} size={40} />
                       </Link>
                     ) : (
@@ -990,15 +1035,18 @@ export default function CommentsDialog({
                             onClick={onClose}
                             className="text-sm font-bold hover:underline truncate"
                           >
-                            {postAuthor?.name || L("مستخدم نوشه", "Nosha User")}
+                            {postAuthor?.name || L("مستخدم نوشا", "Nosha User")}
                           </Link>
                         ) : (
                           <span className="text-sm font-bold truncate">
-                            {postAuthor?.name || L("مستخدم نوشه", "Nosha User")}
+                            {postAuthor?.name || L("مستخدم نوشا", "Nosha User")}
                           </span>
                         )}
                         {postAuthor?.username && (
-                          <span dir="ltr" className="text-xs text-[var(--text-subtle)]">
+                          <span
+                            dir="ltr"
+                            className="text-xs text-[var(--text-subtle)]"
+                          >
                             @{postAuthor.username}
                           </span>
                         )}
@@ -1018,7 +1066,8 @@ export default function CommentsDialog({
                 )}
 
                 {/* Shared Page / Block Preview Card */}
-                {(post.type === "SHARED_PAGE" || post.type === "SHARED_BLOCK") && (
+                {(post.type === "SHARED_PAGE" ||
+                  post.type === "SHARED_BLOCK") && (
                   <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
                     {post.coverUrl && (
                       <div className="max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-[var(--surface-muted)]">
@@ -1037,12 +1086,14 @@ export default function CommentsDialog({
                             {post.type === "SHARED_BLOCK" ? (
                               <>
                                 <Layers className="h-3 w-3" />
-                                <span>{L("مقطع مستقل", "Standalone Block")}</span>
+                                <span>
+                                  {L("مقطع مستقل", "Standalone Block")}
+                                </span>
                               </>
                             ) : (
                               <>
                                 <FileText className="h-3 w-3" />
-                                <span>{L("ملف نوشه", "Nosha Page")}</span>
+                                <span>{L("ملف نوشا", "Nosha Page")}</span>
                               </>
                             )}
                           </div>
@@ -1177,7 +1228,10 @@ export default function CommentsDialog({
                       <Copy className="h-3.5 w-3.5" />
                       <span>
                         {post.forksCount > 0
-                          ? L(`نسخ (${post.forksCount})`, `Duplicate (${post.forksCount})`)
+                          ? L(
+                              `نسخ (${post.forksCount})`,
+                              `Duplicate (${post.forksCount})`,
+                            )
                           : L("نسخ لمساحتي", "Duplicate to workspace")}
                       </span>
                     </button>
@@ -1228,7 +1282,10 @@ export default function CommentsDialog({
           )}
 
           {/* Comments Section */}
-          <div ref={commentsSectionTopRef} className="px-4 sm:px-5 py-3.5 space-y-3">
+          <div
+            ref={commentsSectionTopRef}
+            className="px-4 sm:px-5 py-3.5 space-y-3"
+          >
             {/* Fallback In-Dialog Failure Alert (when Top-Layer Popover API isn't supported) */}
             {fallbackAlerts.length > 0 && (
               <div className="space-y-2">
@@ -1268,7 +1325,10 @@ export default function CommentsDialog({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[var(--text-muted)]">
                 {comments.length > 0
-                  ? L(`التعليقات (${comments.length})`, `Comments (${comments.length})`)
+                  ? L(
+                      `التعليقات (${comments.length})`,
+                      `Comments (${comments.length})`,
+                    )
                   : L("التعليقات", "Comments")}
               </span>
 
@@ -1363,7 +1423,10 @@ export default function CommentsDialog({
                     {replyTarget.authorName}
                   </span>
                   {replyTarget.author?.username && (
-                    <span dir="ltr" className="text-[11px] text-[var(--text-subtle)]">
+                    <span
+                      dir="ltr"
+                      className="text-[11px] text-[var(--text-subtle)]"
+                    >
                       @{replyTarget.author.username}
                     </span>
                   )}
@@ -1463,8 +1526,8 @@ export default function CommentsDialog({
           </p>
           {Boolean(
             deleteTarget &&
-              !deleteTarget.isOwner &&
-              (deleteTarget.canModerate || mediaStatus?.canModerate),
+            !deleteTarget.isOwner &&
+            (deleteTarget.canModerate || mediaStatus?.canModerate),
           ) && (
             <div className="space-y-1">
               <label className="text-xs font-semibold block">

@@ -88,39 +88,39 @@ test("convertBlockNodeType preserves text and block id across headings, lists, t
   const paragraph = {
     type: "paragraph",
     attrs: { id: "blk-1", direction: "rtl", alignment: "right" },
-    content: [{ type: "text", text: "مرحبا بنوشه" }],
+    content: [{ type: "text", text: "مرحبا بنوشا" }],
   };
 
   const h2 = convertBlockNodeType(paragraph, "heading", { level: 2 });
   assert.equal(h2.type, "heading");
   assert.equal(h2.attrs.id, "blk-1");
   assert.equal(h2.attrs.level, 2);
-  assert.equal(h2.content[0].text, "مرحبا بنوشه");
+  assert.equal(h2.content[0].text, "مرحبا بنوشا");
 
   const toggle = convertBlockNodeType(h2, "toggle");
   assert.equal(toggle.type, "toggle");
   assert.equal(toggle.attrs.id, "blk-1");
   assert.equal(toggle.content[0].type, "toggleSummary");
-  assert.equal(toggle.content[0].content[0].text, "مرحبا بنوشه");
+  assert.equal(toggle.content[0].content[0].text, "مرحبا بنوشا");
 
   const taskList = convertBlockNodeType(toggle, "taskList");
   assert.equal(taskList.type, "taskList");
   assert.equal(taskList.content[0].type, "taskItem");
-  assert.equal(taskList.content[0].content[0].content[0].text, "مرحبا بنوشه");
+  assert.equal(taskList.content[0].content[0].content[0].text, "مرحبا بنوشا");
 
   const codeBlock = convertBlockNodeType(taskList, "codeBlock");
   assert.equal(codeBlock.type, "codeBlock");
-  assert.equal(codeBlock.content[0].text, "مرحبا بنوشه");
+  assert.equal(codeBlock.content[0].text, "مرحبا بنوشا");
 
   const quote = convertBlockNodeType(codeBlock, "blockquote");
   assert.equal(quote.type, "blockquote");
   assert.equal(quote.content[0].type, "paragraph");
-  assert.equal(quote.content[0].content[0].text, "مرحبا بنوشه");
+  assert.equal(quote.content[0].content[0].text, "مرحبا بنوشا");
 
   const backToPara = convertBlockNodeType(quote, "paragraph");
   assert.equal(backToPara.type, "paragraph");
   assert.equal(backToPara.attrs.id, "blk-1");
-  assert.equal(backToPara.content[0].text, "مرحبا بنوشه");
+  assert.equal(backToPara.content[0].text, "مرحبا بنوشا");
 });
 
 test("buildSidebarTree places pinned pages at top of Private ordered oldest-pinned first", () => {
@@ -156,7 +156,9 @@ test("buildSidebarTree places pinned pages at top of Private ordered oldest-pinn
 
 test("userPreferencesSchema validates profile image asset or null removal", () => {
   assert.equal(
-    userPreferencesSchema.safeParse({ image: "asset:11111111-1111-4111-8111-111111111111" }).success,
+    userPreferencesSchema.safeParse({
+      image: "asset:11111111-1111-4111-8111-111111111111",
+    }).success,
     true,
   );
   assert.equal(userPreferencesSchema.safeParse({ image: null }).success, true);

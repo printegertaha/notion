@@ -54,7 +54,9 @@ export default function IssueCard({
 
   const canModerate = Boolean(issue.canModerate || mediaStatus?.canModerate);
   const isSuperAdmin = Boolean(mediaStatus?.isSuperAdmin);
-  const isOwner = Boolean(issue.isOwner || (user?.id && user.id === issue.author?.id));
+  const isOwner = Boolean(
+    issue.isOwner || (user?.id && user.id === issue.author?.id),
+  );
   const showMenu = isOwner || canModerate;
 
   const isResolved = issue.status === "RESOLVED";
@@ -68,13 +70,16 @@ export default function IssueCard({
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/community/issues/${encodeURIComponent(issue.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: nextStatus,
-        }),
-      });
+      const res = await fetch(
+        `/api/community/issues/${encodeURIComponent(issue.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: nextStatus,
+          }),
+        },
+      );
       if (res.ok) {
         const json = await res.json();
         onUpdated?.(issue.id, json.issue);
@@ -88,11 +93,14 @@ export default function IssueCard({
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/community/issues/${encodeURIComponent(issue.id)}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: deleteReason.trim() || undefined }),
-      });
+      const res = await fetch(
+        `/api/community/issues/${encodeURIComponent(issue.id)}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: deleteReason.trim() || undefined }),
+        },
+      );
       if (res.ok) {
         setDeleteDialogOpen(false);
         onDeleted?.(issue.id);
@@ -128,11 +136,11 @@ export default function IssueCard({
                     href={profileUrl}
                     className="text-sm font-semibold hover:underline truncate"
                   >
-                    {author?.name || L("مستخدم نوشه", "Nosha User")}
+                    {author?.name || L("مستخدم نوشا", "Nosha User")}
                   </Link>
                 ) : (
                   <span className="text-sm font-semibold truncate">
-                    {author?.name || L("مستخدم نوشه", "Nosha User")}
+                    {author?.name || L("مستخدم نوشا", "Nosha User")}
                   </span>
                 )}
                 {author?.username && (
@@ -192,7 +200,9 @@ export default function IssueCard({
                         className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-50 cursor-pointer transition"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>{L("تحديد كـ «تم الحل»", 'Mark as "Resolved"')}</span>
+                        <span>
+                          {L("تحديد كـ «تم الحل»", 'Mark as "Resolved"')}
+                        </span>
                       </button>
                     )}
 
@@ -207,7 +217,9 @@ export default function IssueCard({
                         className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 disabled:opacity-50 cursor-pointer transition"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        <span>{L("إعادة فتح («لم تُحل»)", 'Reopen ("Open")')}</span>
+                        <span>
+                          {L("إعادة فتح («لم تُحل»)", 'Reopen ("Open")')}
+                        </span>
                       </button>
                     )}
 
@@ -224,7 +236,12 @@ export default function IssueCard({
                           className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[var(--text)] hover:bg-[var(--surface-hover)] cursor-pointer transition"
                         >
                           <Shield className="h-3.5 w-3.5 text-[var(--accent)]" />
-                          <span>{L("إدارة حساب صاحب المشكلة…", "Manage issue author account…")}</span>
+                          <span>
+                            {L(
+                              "إدارة حساب صاحب المشكلة…",
+                              "Manage issue author account…",
+                            )}
+                          </span>
                         </button>
                       )}
 

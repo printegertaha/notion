@@ -47,7 +47,14 @@ function buildSubpageTree(pages, rootPageId) {
   return { byParent, rootId: rootPageId };
 }
 
-function SubpageNode({ page, byParent, activePageId, onSelect, isAr, depth = 0 }) {
+function SubpageNode({
+  page,
+  byParent,
+  activePageId,
+  onSelect,
+  isAr,
+  depth = 0,
+}) {
   const children = byParent.get(page.id) || [];
   const [expanded, setExpanded] = useState(true);
   const isActive = activePageId === page.id;
@@ -84,7 +91,9 @@ function SubpageNode({ page, byParent, activePageId, onSelect, isAr, depth = 0 }
           imgClassName="h-4 w-4 rounded-[3px]"
           emojiClassName="text-[14px] leading-none"
         />
-        <span className="truncate flex-1">{page.title || (isAr ? "بدون عنوان" : "Untitled")}</span>
+        <span className="truncate flex-1">
+          {page.title || (isAr ? "بدون عنوان" : "Untitled")}
+        </span>
       </div>
 
       {expanded && children.length > 0 && (
@@ -273,10 +282,18 @@ export default function PublicShareViewer({ token, fromPath = null }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.error === "DUPLICATE_DISABLED") {
-          showToast(L("صاحب الملف عطّل خيار النسخ.", "The file owner disabled duplicating."));
+          showToast(
+            L(
+              "صاحب الملف عطّل خيار النسخ.",
+              "The file owner disabled duplicating.",
+            ),
+          );
         } else {
           showToast(
-            L("تعذّر نسخ الملف حالياً. حاول مرة أخرى.", "Couldn't duplicate the file right now. Please try again."),
+            L(
+              "تعذّر نسخ الملف حالياً. حاول مرة أخرى.",
+              "Couldn't duplicate the file right now. Please try again.",
+            ),
           );
         }
         return;
@@ -284,12 +301,19 @@ export default function PublicShareViewer({ token, fromPath = null }) {
 
       await importDuplicatedBundleToDexie(user.id, json);
       setForksCount((c) => c + 1);
-      showToast(L("تم نسخ الملف بنجاح إلى مساحتك! جاري الفتح…", "File duplicated to your workspace! Opening…"));
+      showToast(
+        L(
+          "تم نسخ الملف بنجاح إلى مساحتك! جاري الفتح…",
+          "File duplicated to your workspace! Opening…",
+        ),
+      );
       setTimeout(() => {
         router.push(`/page/${json.clonedRootPageId}`);
       }, 450);
     } catch {
-      showToast(L("حدث خطأ أثناء النسخ.", "An error occurred while duplicating."));
+      showToast(
+        L("حدث خطأ أثناء النسخ.", "An error occurred while duplicating."),
+      );
     } finally {
       setDuplicating(false);
     }
@@ -328,7 +352,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
         if (res.ok) {
           setRatingAvg(Number(json.ratingAvg || 0));
           setRatingCount(Number(json.ratingCount || 0));
-          showToast(L(`تم تسجيل تقييمك (${stars}/5)`, `Rating saved (${stars}/5)`));
+          showToast(
+            L(`تم تسجيل تقييمك (${stars}/5)`, `Rating saved (${stars}/5)`),
+          );
         } else {
           setViewerRating(prevRating);
         }
@@ -418,12 +444,16 @@ export default function PublicShareViewer({ token, fromPath = null }) {
 
   // Auto-resume pending intent right after returning from Preview-First Auth!
   useEffect(() => {
-    if (!authReady || !user || !data || resumedIntentRef.current) return undefined;
+    if (!authReady || !user || !data || resumedIntentRef.current)
+      return undefined;
     const pending = consumePendingIntent((item) => item.token === token);
     if (!pending) return undefined;
     resumedIntentRef.current = true;
     const tid = setTimeout(() => {
-      if (pending.intent === "duplicate" && (data.share.allowDuplicate || data.isOwner)) {
+      if (
+        pending.intent === "duplicate" &&
+        (data.share.allowDuplicate || data.isOwner)
+      ) {
         void executeDuplicate();
       } else if (pending.intent === "rate" && pending.stars) {
         void executeRate(Number(pending.stars));
@@ -434,16 +464,31 @@ export default function PublicShareViewer({ token, fromPath = null }) {
       }
     }, 0);
     return () => clearTimeout(tid);
-  }, [authReady, data, executeBookmark, executeDuplicate, executeFollow, executeRate, token, user]);
+  }, [
+    authReady,
+    data,
+    executeBookmark,
+    executeDuplicate,
+    executeFollow,
+    executeRate,
+    token,
+    user,
+  ]);
 
   const activePage = useMemo(() => {
     if (!data?.pages) return null;
-    return data.pages.find((p) => p.id === activePageId) || data.pages[0] || null;
+    return (
+      data.pages.find((p) => p.id === activePageId) || data.pages[0] || null
+    );
   }, [activePageId, data]);
 
   const activeDoc = useMemo(() => {
     if (!data?.documents || !activePage) return null;
-    return data.documents.find((d) => d.pageId === activePage.id) || data.documents[0] || null;
+    return (
+      data.documents.find((d) => d.pageId === activePage.id) ||
+      data.documents[0] ||
+      null
+    );
   }, [activePage, data]);
 
   const subpageTree = useMemo(() => {
@@ -482,7 +527,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
               onClick={handleGoBack}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] text-white px-4 py-2 text-xs font-medium hover:opacity-90 transition cursor-pointer"
             >
-              <ArrowRight className={`h-3.5 w-3.5 ${isAr ? "" : "rotate-180"}`} />
+              <ArrowRight
+                className={`h-3.5 w-3.5 ${isAr ? "" : "rotate-180"}`}
+              />
               <span>{backLabel}</span>
             </button>
             <Link
@@ -503,7 +550,10 @@ export default function PublicShareViewer({ token, fromPath = null }) {
     : null;
 
   return (
-    <div dir={isAr ? "rtl" : "ltr"} className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col">
+    <div
+      dir={isAr ? "rtl" : "ltr"}
+      className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col"
+    >
       {/* Sticky Minimal Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
@@ -514,7 +564,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
               title={backLabel}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] transition cursor-pointer shrink-0"
             >
-              <ArrowRight className={`h-3.5 w-3.5 ${isAr ? "" : "rotate-180"}`} />
+              <ArrowRight
+                className={`h-3.5 w-3.5 ${isAr ? "" : "rotate-180"}`}
+              />
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
 
@@ -533,7 +585,7 @@ export default function PublicShareViewer({ token, fromPath = null }) {
               href={user ? "/" : "/community"}
               className="font-bold text-sm tracking-tight text-[var(--text)] hover:opacity-80 shrink-0"
             >
-              {L("نوشه", "Nosha")}
+              {L("نوشا", "Nosha")}
             </Link>
 
             <span className="text-[var(--border-strong)]">/</span>
@@ -607,7 +659,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                       : "text-[var(--text-muted)]"
                   }`}
                 />
-                <span>{ratingCount > 0 ? ratingAvg.toFixed(1) : L("قيّم", "Rate")}</span>
+                <span>
+                  {ratingCount > 0 ? ratingAvg.toFixed(1) : L("قيّم", "Rate")}
+                </span>
                 {ratingCount > 0 && (
                   <span className="text-[10px] text-[var(--text-subtle)]">
                     ({ratingCount})
@@ -619,8 +673,14 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                 <div className="absolute top-10 end-0 z-40 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-lg p-3 w-48 space-y-2">
                   <div className="text-[11px] font-medium text-[var(--text-muted)] text-center">
                     {viewerRating
-                      ? L(`تقييمك الحالي: ${viewerRating} من 5`, `Your rating: ${viewerRating} of 5`)
-                      : L("قيّم جودة هذا الملخص", "Rate the quality of this note")}
+                      ? L(
+                          `تقييمك الحالي: ${viewerRating} من 5`,
+                          `Your rating: ${viewerRating} of 5`,
+                        )
+                      : L(
+                          "قيّم جودة هذا الملخص",
+                          "Rate the quality of this note",
+                        )}
                   </div>
                   <div
                     className="flex items-center justify-center gap-1"
@@ -635,7 +695,10 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                           onMouseEnter={() => setHoverStar(star)}
                           onClick={() => executeRate(star)}
                           className="p-1 cursor-pointer transition-transform hover:scale-110"
-                          aria-label={L(`تقييم ${star} نجوم`, `Rate ${star} stars`)}
+                          aria-label={L(
+                            `تقييم ${star} نجوم`,
+                            `Rate ${star} stars`,
+                          )}
                         >
                           <Star
                             className={`h-5 w-5 ${
@@ -667,7 +730,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                   : "bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
               }`}
             >
-              <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? "fill-current" : ""}`} />
+              <Bookmark
+                className={`h-3.5 w-3.5 ${isBookmarked ? "fill-current" : ""}`}
+              />
             </button>
 
             {/* Copy Link */}
@@ -702,7 +767,10 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                       "نسخ هذا الملف بكل محتوياته إلى مساحتك الخاصة",
                       "Duplicate this file with all its contents to your workspace",
                     )
-                  : L("صاحب الملف لم يفعل خيار النسخ", "The file owner hasn't enabled duplicating")
+                  : L(
+                      "صاحب الملف لم يفعل خيار النسخ",
+                      "The file owner hasn't enabled duplicating",
+                    )
               }
               className={`nosha-skeleton-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                 canDuplicate
@@ -727,7 +795,12 @@ export default function PublicShareViewer({ token, fromPath = null }) {
           <aside className="w-60 shrink-0 border-e border-[var(--border)] bg-[var(--surface)]/40 p-3 hidden md:block">
             <div className="text-[11px] font-semibold text-[var(--text-subtle)] px-2 mb-2 flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5" />
-              <span>{L(`الصفحات (${data.pages.length})`, `Pages (${data.pages.length})`)}</span>
+              <span>
+                {L(
+                  `الصفحات (${data.pages.length})`,
+                  `Pages (${data.pages.length})`,
+                )}
+              </span>
             </div>
             <div className="space-y-0.5">
               {(subpageTree.byParent.get("__root__") || []).map((rootP) => (
@@ -767,22 +840,34 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                 {data.share.targetType === "BLOCK" ? (
                   <>
                     <Layers className="h-3 w-3 text-[var(--accent)]" />
-                    <span>{L("مقطع مستقل مشترك", "Shared standalone section")}</span>
+                    <span>
+                      {L("مقطع مستقل مشترك", "Shared standalone section")}
+                    </span>
                   </>
                 ) : (
                   <>
                     <FileText className="h-3 w-3 text-[var(--accent)]" />
-                    <span>{L("صفحة نوشه مشتركة", "Shared Nosha page")}</span>
+                    <span>{L("صفحة نوشا مشتركة", "Shared Nosha page")}</span>
                   </>
                 )}
               </span>
               {forksCount > 0 && (
                 <span>
-                  · {L(`${forksCount} نسخة`, `${forksCount} ${forksCount === 1 ? "copy" : "copies"}`)}
+                  ·{" "}
+                  {L(
+                    `${forksCount} نسخة`,
+                    `${forksCount} ${forksCount === 1 ? "copy" : "copies"}`,
+                  )}
                 </span>
               )}
               {data.pages.length > 1 && (
-                <span>· {L(`${data.pages.length} صفحات`, `${data.pages.length} pages`)}</span>
+                <span>
+                  ·{" "}
+                  {L(
+                    `${data.pages.length} صفحات`,
+                    `${data.pages.length} pages`,
+                  )}
+                </span>
               )}
             </div>
 
@@ -800,7 +885,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                         : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
                     }`}
                   >
-                    <ChevronLeft className={`h-3 w-3 opacity-60 ${isAr ? "" : "rotate-180"}`} />
+                    <ChevronLeft
+                      className={`h-3 w-3 opacity-60 ${isAr ? "" : "rotate-180"}`}
+                    />
                     <span>{p.title || L("بدون عنوان", "Untitled")}</span>
                   </button>
                 ))}
@@ -820,7 +907,9 @@ export default function PublicShareViewer({ token, fromPath = null }) {
                 dir={activePage?.titleDirection || (isAr ? "rtl" : "ltr")}
                 className="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text)] leading-tight"
               >
-                {activePage?.title || data.share.title || L("بدون عنوان", "Untitled")}
+                {activePage?.title ||
+                  data.share.title ||
+                  L("بدون عنوان", "Untitled")}
               </h1>
             </div>
 

@@ -25,7 +25,10 @@ import CommunityAvatar from "@/components/community/CommunityAvatar.jsx";
 import PostCard from "@/components/community/PostCard.jsx";
 import EditProfileModal from "@/components/community/EditProfileModal.jsx";
 import CreatePostModal from "@/components/community/CreatePostModal.jsx";
-import { formatRelativeTimeAr, getPrivacyLabelAr } from "@/components/community/timeAgoAr.js";
+import {
+  formatRelativeTimeAr,
+  getPrivacyLabelAr,
+} from "@/components/community/timeAgoAr.js";
 import { buildAuthRedirectUrl } from "@/lib/community/pendingIntent.js";
 import {
   ProfileAnalyticsSkeleton,
@@ -78,7 +81,9 @@ export default function CommunityProfilePage({ params }) {
     queryKey: communityQueryKeys.analytics(),
     enabled: Boolean(isOwner && tab === "analytics"),
     queryFn: async () => {
-      const res = await fetch("/api/community/analytics", { cache: "no-store" });
+      const res = await fetch("/api/community/analytics", {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error("FAILED");
       return res.json();
     },
@@ -130,16 +135,21 @@ export default function CommunityProfilePage({ params }) {
   }
 
   async function handleFollowRequestDecision(followId, action) {
-    const res = await fetch(`/api/community/follow/${encodeURIComponent(followId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
+    const res = await fetch(
+      `/api/community/follow/${encodeURIComponent(followId)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      },
+    );
     if (res.ok) {
       await Promise.all([
         refetch(),
         refetchAnalytics(),
-        queryClient.invalidateQueries({ queryKey: communityQueryKeys.unreadSummary() }),
+        queryClient.invalidateQueries({
+          queryKey: communityQueryKeys.unreadSummary(),
+        }),
       ]);
     }
   }
@@ -152,7 +162,9 @@ export default function CommunityProfilePage({ params }) {
     return (
       <div className="sm:rounded-[28px] sm:border border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-3">
         <Lock className="h-8 w-8 mx-auto text-[var(--text-subtle)]" />
-        <h1 className="text-base font-bold">{L("هذا الملف الشخصي غير متاح", "This profile is unavailable")}</h1>
+        <h1 className="text-base font-bold">
+          {L("هذا الملف الشخصي غير متاح", "This profile is unavailable")}
+        </h1>
         <p className="text-xs text-[var(--text-muted)]">
           {L(
             "قد يكون المعرّف غير صحيح أو أن صاحب الحساب يفضّل وضع «مذاكرة فقط».",
@@ -209,7 +221,9 @@ export default function CommunityProfilePage({ params }) {
               type="button"
               onClick={() => isOwner && setEditOpen(true)}
               className={`shrink-0 rounded-full ${isOwner ? "cursor-pointer hover:opacity-90 transition" : "cursor-default"}`}
-              title={isOwner ? L("تعديل الملف الشخصي", "Edit profile") : profile.name}
+              title={
+                isOwner ? L("تعديل الملف الشخصي", "Edit profile") : profile.name
+              }
             >
               <CommunityAvatar user={profile} size={84} />
             </button>
@@ -252,7 +266,10 @@ export default function CommunityProfilePage({ params }) {
                 <button
                   type="button"
                   onClick={() => openUserModeration(profile.id)}
-                  title={L("إدارة الحساب (Super Admin)", "Manage account (Super Admin)")}
+                  title={L(
+                    "إدارة الحساب (Super Admin)",
+                    "Manage account (Super Admin)",
+                  )}
                   aria-label={L("إدارة الحساب", "Manage account")}
                   className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-emerald-600 hover:bg-emerald-500/10 transition cursor-pointer"
                 >
@@ -338,7 +355,9 @@ export default function CommunityProfilePage({ params }) {
         {data.locked ? (
           <section className="border-t border-[var(--border)] px-6 py-14 text-center space-y-2.5">
             <Lock className="h-7 w-7 mx-auto text-[var(--text-subtle)]" />
-            <h2 className="text-sm font-bold">{L("هذا الملف الشخصي خاص", "This profile is private")}</h2>
+            <h2 className="text-sm font-bold">
+              {L("هذا الملف الشخصي خاص", "This profile is private")}
+            </h2>
             <p className="text-xs text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
               {isAr
                 ? `أرسل طلب متابعة، وبمجرد قبول ${profile.name} ستتمكن من مشاهدة ملفاته ومنشوراته.`
@@ -350,8 +369,16 @@ export default function CommunityProfilePage({ params }) {
             {/* Threads Full-Width Underline Tabs */}
             <div className="grid grid-cols-2 sm:flex border-b border-[var(--border)]">
               {[
-                { key: "files", label: L("الملفات", "Files"), count: filePosts.length },
-                { key: "posts", label: L("البوستات", "Posts"), count: textPosts.length },
+                {
+                  key: "files",
+                  label: L("الملفات", "Files"),
+                  count: filePosts.length,
+                },
+                {
+                  key: "posts",
+                  label: L("البوستات", "Posts"),
+                  count: textPosts.length,
+                },
                 ...(isOwner
                   ? [
                       {
@@ -394,25 +421,30 @@ export default function CommunityProfilePage({ params }) {
             </div>
 
             {/* Threads Owner Quick Compose Bar ("ما الجديد؟") */}
-            {isOwner && tab !== "analytics" && mediaStatus?.canPost !== false && (
-              <div
-                onClick={() => setComposerOpen(true)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && setComposerOpen(true)}
-                className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3 cursor-pointer hover:bg-[var(--surface-hover)]/40 transition"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <CommunityAvatar user={profile} size={36} />
-                  <span className="text-sm text-[var(--text-subtle)] truncate">
-                    {L("شارك ملخصاً من نوشه أو فكرة جديدة…", "Share a Nosha summary or a new idea…")}
+            {isOwner &&
+              tab !== "analytics" &&
+              mediaStatus?.canPost !== false && (
+                <div
+                  onClick={() => setComposerOpen(true)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && setComposerOpen(true)}
+                  className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3 cursor-pointer hover:bg-[var(--surface-hover)]/40 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CommunityAvatar user={profile} size={36} />
+                    <span className="text-sm text-[var(--text-subtle)] truncate">
+                      {L(
+                        "شارك ملخصاً من نوشا أو فكرة جديدة…",
+                        "Share a Nosha summary or a new idea…",
+                      )}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-xl border border-[var(--border)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)]">
+                    {L("نشر", "Post")}
                   </span>
                 </div>
-                <span className="shrink-0 rounded-xl border border-[var(--border)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text)]">
-                  {L("نشر", "Post")}
-                </span>
-              </div>
-            )}
+              )}
 
             {/* Tab 1: Files */}
             {tab === "files" && (
@@ -429,7 +461,10 @@ export default function CommunityProfilePage({ params }) {
                         onClick={() => setComposerOpen(true)}
                         className="mt-1 inline-flex items-center rounded-xl border border-[var(--border)] px-4 py-1.5 text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
                       >
-                        {L("شارك أول ملف من نوشه", "Share your first Nosha file")}
+                        {L(
+                          "شارك أول ملف من نوشا",
+                          "Share your first Nosha file",
+                        )}
                       </button>
                     )}
                   </div>
@@ -473,164 +508,209 @@ export default function CommunityProfilePage({ params }) {
                   <ProfileAnalyticsSkeleton />
                 ) : (
                   <>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {[
-                    {
-                      label: L("زيارات البروفايل", "Profile views"),
-                      value: analytics?.kpis?.profileViewsCount ?? 0,
-                      Icon: Eye,
-                    },
-                    {
-                      label: L("إجمالي النسخ", "Total copies"),
-                      value: analytics?.kpis?.totalForksCount ?? 0,
-                      Icon: Copy,
-                    },
-                    {
-                      label: L("متوسط التقييم", "Average rating"),
-                      value: analytics?.kpis?.ratingCount
-                        ? `${analytics.kpis.ratingAvg} ★`
-                        : "—",
-                      Icon: Star,
-                    },
-                    {
-                      label: L("الملفات المنشورة", "Published files"),
-                      value: analytics?.kpis?.publicPostsCount ?? 0,
-                      Icon: FileText,
-                    },
-                  ].map(({ label, value, Icon }) => (
-                    <div
-                      key={label}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1"
-                    >
-                      <Icon className="h-4 w-4 text-[var(--text-muted)]" />
-                      <div className="text-lg font-bold tabular-nums">{value}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {analytics?.pendingFollows?.length > 0 && (
-                  <section className="space-y-2.5">
-                    <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                      {L("طلبات المتابعة", "Follow requests")} ({analytics.pendingFollows.length})
-                    </h2>
-                    <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden">
-                      {analytics.pendingFollows.map((req) => (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {[
+                        {
+                          label: L("زيارات البروفايل", "Profile views"),
+                          value: analytics?.kpis?.profileViewsCount ?? 0,
+                          Icon: Eye,
+                        },
+                        {
+                          label: L("إجمالي النسخ", "Total copies"),
+                          value: analytics?.kpis?.totalForksCount ?? 0,
+                          Icon: Copy,
+                        },
+                        {
+                          label: L("متوسط التقييم", "Average rating"),
+                          value: analytics?.kpis?.ratingCount
+                            ? `${analytics.kpis.ratingAvg} ★`
+                            : "—",
+                          Icon: Star,
+                        },
+                        {
+                          label: L("الملفات المنشورة", "Published files"),
+                          value: analytics?.kpis?.publicPostsCount ?? 0,
+                          Icon: FileText,
+                        },
+                      ].map(({ label, value, Icon }) => (
                         <div
-                          key={req.id}
-                          className="flex items-center justify-between gap-2 p-3 bg-[var(--bg)]/40"
+                          key={label}
+                          className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1"
                         >
-                          <Link
-                            href={`/community/u/${encodeURIComponent(req.follower?.username || "")}`}
-                            className="flex items-center gap-2.5 min-w-0"
-                          >
-                            <CommunityAvatar user={req.follower} size={34} />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold truncate">
-                                {req.follower?.name}
-                              </div>
-                              <div dir="ltr" className="inline-block text-[11px] text-[var(--text-subtle)]">
-                                @{req.follower?.username}
-                              </div>
-                            </div>
-                          </Link>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleFollowRequestDecision(req.id, "ACCEPT")}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[var(--text)] text-[var(--bg)] px-3 py-1 text-xs font-semibold cursor-pointer"
-                            >
-                              <Check className="h-3 w-3" />
-                              <span>{L("قبول", "Accept")}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleFollowRequestDecision(req.id, "REJECT")}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-muted)] cursor-pointer"
-                            >
-                              <X className="h-3 w-3" />
-                              <span>{L("رفض", "Decline")}</span>
-                            </button>
+                          <Icon className="h-4 w-4 text-[var(--text-muted)]" />
+                          <div className="text-lg font-bold tabular-nums">
+                            {value}
+                          </div>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {label}
                           </div>
                         </div>
                       ))}
                     </div>
-                  </section>
-                )}
 
-                <section className="space-y-2.5">
-                  <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                    {L("من نسخ ملفاتي", "Who copied my files")} ({analytics?.forks?.length || 0})
-                  </h2>
-                  {!analytics?.forks?.length ? (
-                    <p className="text-xs text-[var(--text-subtle)] py-2">
-                      {L("لم ينسخ أحد ملفاتك بعد.", "No one has copied your files yet.")}
-                    </p>
-                  ) : (
-                    <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
-                      {analytics.forks.map((f) => (
-                        <div
-                          key={f.id}
-                          className="p-3 flex items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <CommunityAvatar user={f.forkedBy} size={30} />
-                            <div className="min-w-0">
-                              <span className="font-semibold">{f.forkedBy?.name}</span>{" "}
-                              <span className="text-[var(--text-muted)]">{L("نسخ", "copied")}</span>{" "}
-                              <span className="font-medium">
-                                {isAr ? `«${f.sourceTitle}»` : `"${f.sourceTitle}"`}
+                    {analytics?.pendingFollows?.length > 0 && (
+                      <section className="space-y-2.5">
+                        <h2 className="text-xs font-bold text-[var(--text-muted)]">
+                          {L("طلبات المتابعة", "Follow requests")} (
+                          {analytics.pendingFollows.length})
+                        </h2>
+                        <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden">
+                          {analytics.pendingFollows.map((req) => (
+                            <div
+                              key={req.id}
+                              className="flex items-center justify-between gap-2 p-3 bg-[var(--bg)]/40"
+                            >
+                              <Link
+                                href={`/community/u/${encodeURIComponent(req.follower?.username || "")}`}
+                                className="flex items-center gap-2.5 min-w-0"
+                              >
+                                <CommunityAvatar
+                                  user={req.follower}
+                                  size={34}
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold truncate">
+                                    {req.follower?.name}
+                                  </div>
+                                  <div
+                                    dir="ltr"
+                                    className="inline-block text-[11px] text-[var(--text-subtle)]"
+                                  >
+                                    @{req.follower?.username}
+                                  </div>
+                                </div>
+                              </Link>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleFollowRequestDecision(
+                                      req.id,
+                                      "ACCEPT",
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--text)] text-[var(--bg)] px-3 py-1 text-xs font-semibold cursor-pointer"
+                                >
+                                  <Check className="h-3 w-3" />
+                                  <span>{L("قبول", "Accept")}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleFollowRequestDecision(
+                                      req.id,
+                                      "REJECT",
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-muted)] cursor-pointer"
+                                >
+                                  <X className="h-3 w-3" />
+                                  <span>{L("رفض", "Decline")}</span>
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    <section className="space-y-2.5">
+                      <h2 className="text-xs font-bold text-[var(--text-muted)]">
+                        {L("من نسخ ملفاتي", "Who copied my files")} (
+                        {analytics?.forks?.length || 0})
+                      </h2>
+                      {!analytics?.forks?.length ? (
+                        <p className="text-xs text-[var(--text-subtle)] py-2">
+                          {L(
+                            "لم ينسخ أحد ملفاتك بعد.",
+                            "No one has copied your files yet.",
+                          )}
+                        </p>
+                      ) : (
+                        <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
+                          {analytics.forks.map((f) => (
+                            <div
+                              key={f.id}
+                              className="p-3 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <CommunityAvatar user={f.forkedBy} size={30} />
+                                <div className="min-w-0">
+                                  <span className="font-semibold">
+                                    {f.forkedBy?.name}
+                                  </span>{" "}
+                                  <span className="text-[var(--text-muted)]">
+                                    {L("نسخ", "copied")}
+                                  </span>{" "}
+                                  <span className="font-medium">
+                                    {isAr
+                                      ? `«${f.sourceTitle}»`
+                                      : `"${f.sourceTitle}"`}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
+                                {formatRelativeTimeAr(f.createdAt, lang)}
                               </span>
                             </div>
-                          </div>
-                          <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                            {formatRelativeTimeAr(f.createdAt, lang)}
-                          </span>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
+                      )}
+                    </section>
 
-                <section className="space-y-2.5">
-                  <h2 className="text-xs font-bold text-[var(--text-muted)]">
-                    {L("الزوار الأخيرون", "Recent visitors")} ({analytics?.views?.length || 0})
-                  </h2>
-                  {!analytics?.views?.length ? (
-                    <p className="text-xs text-[var(--text-subtle)] py-2">
-                      {L("لا توجد زيارات مسجلة حتى الآن.", "No recorded visits yet.")}
-                    </p>
-                  ) : (
-                    <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
-                      {analytics.views.map((v) => (
-                        <div
-                          key={v.id}
-                          className="p-3 flex items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <CommunityAvatar
-                              user={v.viewer || { name: L("زائر", "Visitor") }}
-                              size={28}
-                            />
-                            <div className="min-w-0">
-                              <span className="font-semibold">
-                                {v.viewer ? v.viewer.name : L("زائر غير مسجل", "Guest visitor")}
-                              </span>{" "}
-                              <span className="text-[var(--text-muted)]">
-                                {v.targetType === "PROFILE"
-                                  ? L("زار ملفك الشخصي", "visited your profile")
-                                  : L("اطّلع على أحد ملفاتك", "viewed one of your files")}
+                    <section className="space-y-2.5">
+                      <h2 className="text-xs font-bold text-[var(--text-muted)]">
+                        {L("الزوار الأخيرون", "Recent visitors")} (
+                        {analytics?.views?.length || 0})
+                      </h2>
+                      {!analytics?.views?.length ? (
+                        <p className="text-xs text-[var(--text-subtle)] py-2">
+                          {L(
+                            "لا توجد زيارات مسجلة حتى الآن.",
+                            "No recorded visits yet.",
+                          )}
+                        </p>
+                      ) : (
+                        <div className="rounded-2xl border border-[var(--border)] divide-y divide-[var(--border)]">
+                          {analytics.views.map((v) => (
+                            <div
+                              key={v.id}
+                              className="p-3 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <CommunityAvatar
+                                  user={
+                                    v.viewer || { name: L("زائر", "Visitor") }
+                                  }
+                                  size={28}
+                                />
+                                <div className="min-w-0">
+                                  <span className="font-semibold">
+                                    {v.viewer
+                                      ? v.viewer.name
+                                      : L("زائر غير مسجل", "Guest visitor")}
+                                  </span>{" "}
+                                  <span className="text-[var(--text-muted)]">
+                                    {v.targetType === "PROFILE"
+                                      ? L(
+                                          "زار ملفك الشخصي",
+                                          "visited your profile",
+                                        )
+                                      : L(
+                                          "اطّلع على أحد ملفاتك",
+                                          "viewed one of your files",
+                                        )}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
+                                {formatRelativeTimeAr(v.createdAt, lang)}
                               </span>
                             </div>
-                          </div>
-                          <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
-                            {formatRelativeTimeAr(v.createdAt, lang)}
-                          </span>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
+                      )}
+                    </section>
                   </>
                 )}
               </div>
