@@ -20,28 +20,39 @@ import {
   slashTriggerPluginKey,
 } from "@/lib/editor/extensions/slashTrigger.js";
 import { queueAndUploadAsset } from "@/lib/storage/uploader.js";
+import { importHtmlToTiptap } from "@/lib/importExport/markdownImporter.js";
 import {
-  importHtmlToTiptap,
-  importMarkdownToTiptap,
-} from "@/lib/importExport/markdownImporter.js";
-import {
+  consumeCutRescue,
   isSessionPayloadFresh,
   NOSHA_CLIPBOARD_MIME,
+  parseExternalPasteToNodes,
+  registerCutRescue,
   resolveClipboardPaste,
 } from "@/lib/editor/clipboard.js";
-import { pasteNodesIntoDoc } from "@/lib/editor/blockTree.js";
+import {
+  pasteNodesIntoDoc,
+  removeBlockIdsFromDoc,
+} from "@/lib/editor/blockTree.js";
 import { hasRemovedBlockIds } from "@/lib/editor/popupHelpers.js";
+import {
+  collectPopupIdsWithinBlockIds,
+  hasMissingDirectPopupIds,
+  rescueMissingPopupsIntoDoc,
+} from "@/lib/editor/popupProtection.js";
 import {
   captureBlockRelativeSelection,
   isSameSlashTrigger,
   resolveRestoredSelectionRange,
 } from "@/lib/editor/stabilityHelpers.js";
 import { TextSelection } from "@tiptap/pm/state";
-import { pruneOrphanedPopupsForDocument } from "@/lib/local/popupCleanup.js";
+import {
+  cleanupCrossDocCutRescuedToggles,
+  commitPopupEffectsLocal,
+  consumeManuallyDeletedPopups,
+} from "@/lib/local/popupCleanup.js";
 import { getLocalDb } from "@/lib/local/db.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
 import {
-  extractPlainTextFromDoc,
   mergeTiptapDocuments,
   stableStringify,
 } from "@/lib/sync/mergeDocuments.js";
@@ -49,11 +60,6 @@ import FormattingToolbar from "@/components/editor/FormattingToolbar.jsx";
 import SlashCommandMenu from "@/components/editor/SlashCommandMenu.jsx";
 import BlockControls from "@/components/editor/BlockControls.jsx";
 import PageSearchBar from "@/components/editor/PageSearchBar.jsx";
-
-function looksLikeMarkdown(text) {
-  if (!text || typeof text !== "string") return false;
-  return /^(#{1,6}\s|[-*+]\s|\d+\.\s|```|>\s|<details>|---)/m.test(text);
-}
 
 export default function NoshaEditor({
   documentId,
@@ -81,6 +87,7 @@ export default function NoshaEditor({
   const pendingExternalContentRef = useRef(null);
   const pendingPersistAfterCompositionRef = useRef(false);
   const compositionFlushTimerRef = useRef(null);
+  const persistChainRef = useRef(Promise.resolve());
 
   useEffect(() => {
     lastDocRef.current = safeInitialDoc;
@@ -89,46 +96,225 @@ export default function NoshaEditor({
     }
   }, [safeInitialDoc]);
 
-  const persistDocument = useCallback(
-    async (nextDoc, { recordUndo = true } = {}) => {
+  const applyPopupRebinds = useCallback(
+    async (rebinds) => {
       const uid = user?.id;
-      if (!uid || !documentId) return;
-      const beforeDoc = lastDocRef.current;
-      lastDocRef.current = nextDoc;
+      if (!uid || !Array.isArray(rebinds) || rebinds.length === 0) return [];
+      const db = getLocalDb();
+      if (!db) return [];
 
-      if (isPopup && onSavePopupDoc) {
-        await onSavePopupDoc(nextDoc, { recordUndo, beforeDoc });
-        if (hasRemovedBlockIds(beforeDoc, nextDoc)) {
-          await pruneOrphanedPopupsForDocument(uid, documentId, nextDoc);
-        }
-        return;
+      const updates = [];
+      for (const { popupId, toBlockId } of rebinds) {
+        if (!popupId || !toBlockId) continue;
+        const existing = await db.popupDocuments.get(popupId);
+        if (!existing || existing.userId !== uid) continue;
+        if (existing.sourceBlockId === toBlockId) continue;
+        const nextPop = {
+          ...existing,
+          sourceBlockId: toBlockId,
+          localRevision: (existing.localRevision || 0) + 1,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.popupDocuments.put(nextPop);
+        await syncEngine.enqueueOp(uid, {
+          entityType: "popup_document",
+          entityId: nextPop.id,
+          opType: "upsert_popup",
+          baseVersion: existing.serverVersion ?? 1,
+          baseDoc: existing.contentJson || null,
+          baseMeta: { title: existing.title || "" },
+          localRevision: nextPop.localRevision,
+          payload: nextPop,
+        });
+        updates.push({
+          before: structuredClone(existing),
+          after: structuredClone(nextPop),
+        });
       }
 
-      await saveLocalPageDocument(uid, documentId, nextDoc, {
-        recordUndo,
-        beforeDoc,
-      });
-      if (hasRemovedBlockIds(beforeDoc, nextDoc)) {
-        await pruneOrphanedPopupsForDocument(uid, documentId, nextDoc);
+      if (updates.length > 0 && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("nosha:popups-changed", {
+            detail: { documentId },
+          }),
+        );
       }
-
-      // Notion-like Version History cadence: ~10 min during active edits + ~2 min after idle
-      const now = Date.now();
-      if (now - lastIntervalSnapshotRef.current >= 10 * 60 * 1000) {
-        lastIntervalSnapshotRef.current = now;
-        createPageSnapshotVersion(uid, documentId, "interval").catch(() => {});
-      }
-      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = setTimeout(() => {
-        createPageSnapshotVersion(uid, documentId, "idle").catch(() => {});
-      }, 2 * 60 * 1000);
+      return updates;
     },
-    [documentId, isPopup, onSavePopupDoc, user],
+    [documentId, user],
+  );
+
+  const persistDocument = useCallback(
+    (
+      nextDoc,
+      {
+        recordUndo = true,
+        atomic = false,
+        popupRebinds = null,
+        createdPopups = null,
+        extraRemovedPopups = null,
+        skipRescuePopupIds = null,
+        cutIdForRescue = null,
+      } = {},
+    ) => {
+      const run = persistChainRef.current.then(async () => {
+        const uid = user?.id;
+        if (!uid || !documentId) return;
+        const beforeDoc = lastDocRef.current;
+
+        const rebindUpdates =
+          Array.isArray(popupRebinds) && popupRebinds.length > 0
+            ? await applyPopupRebinds(popupRebinds)
+            : [];
+
+        const manuallyDeleted = consumeManuallyDeletedPopups();
+        let finalDoc = nextDoc;
+        let rescue = {
+          doc: nextDoc,
+          rescuedCount: 0,
+          rescuedToggleIds: [],
+          removedPopups: [],
+          updatedPopups: [],
+        };
+
+        const shouldCheckRescue =
+          hasMissingDirectPopupIds(beforeDoc, nextDoc) ||
+          hasRemovedBlockIds(beforeDoc, nextDoc);
+
+        if (shouldCheckRescue) {
+          const db = getLocalDb();
+          const allUserPopups = db
+            ? await db.popupDocuments.where("userId").equals(uid).toArray()
+            : [];
+
+          if (allUserPopups.length > 0) {
+            rescue = rescueMissingPopupsIntoDoc({
+              beforeDoc,
+              nextDoc,
+              documentId,
+              parentPopupId,
+              documentPopups: allUserPopups.filter(
+                (p) => p.sourceDocumentId === documentId,
+              ),
+              allUserPopups,
+              manuallyDeletedPopupIds: manuallyDeleted,
+              skipPopupIds: skipRescuePopupIds || [],
+              fallbackTitle: t.popup?.titlePlaceholder || "Info",
+            });
+
+            if (rescue.rescuedCount > 0) {
+              finalDoc = rescue.doc;
+              const ed = editorRef.current;
+              if (ed && !ed.isDestroyed) {
+                const savedSel = captureBlockRelativeSelection(ed);
+                const wasFocused = Boolean(ed.isFocused);
+                applyingExternalRef.current = true;
+                try {
+                  ed.commands.setContent(finalDoc, { emitUpdate: false });
+                  if (savedSel && ed.state?.doc && ed.view) {
+                    const range = resolveRestoredSelectionRange(
+                      ed.state.doc,
+                      savedSel,
+                    );
+                    if (range) {
+                      try {
+                        const $from = ed.state.doc.resolve(range.from);
+                        const $to = ed.state.doc.resolve(range.to);
+                        const tr = ed.state.tr
+                          .setSelection(TextSelection.between($from, $to))
+                          .setMeta("preventUpdate", true);
+                        ed.view.dispatch(tr);
+                        if (wasFocused && !ed.isFocused) {
+                          ed.view.focus();
+                        }
+                      } catch {
+                        // ignore fallback selection restore
+                      }
+                    }
+                  }
+                } finally {
+                  applyingExternalRef.current = false;
+                }
+              }
+
+              if (cutIdForRescue) {
+                registerCutRescue(cutIdForRescue, {
+                  sourceDocumentId: documentId,
+                  rescuedToggleIds: rescue.rescuedToggleIds,
+                });
+              }
+
+              await commitPopupEffectsLocal(
+                uid,
+                {
+                  removedPopups: rescue.removedPopups,
+                  updatedPopups: rescue.updatedPopups,
+                },
+                { sourceDocumentId: documentId },
+              );
+            }
+          }
+        }
+
+        lastDocRef.current = finalDoc;
+
+        const combinedPopupEffects = {
+          removedPopups: [
+            ...(Array.isArray(extraRemovedPopups) ? extraRemovedPopups : []),
+            ...rescue.removedPopups,
+          ],
+          createdPopups: Array.isArray(createdPopups) ? createdPopups : [],
+          updatedPopups: [...rebindUpdates, ...rescue.updatedPopups],
+        };
+        const hasPopupEffects =
+          combinedPopupEffects.removedPopups.length > 0 ||
+          combinedPopupEffects.createdPopups.length > 0 ||
+          combinedPopupEffects.updatedPopups.length > 0;
+
+        const saveOpts = {
+          recordUndo,
+          beforeDoc,
+          atomic: atomic || hasPopupEffects,
+          popupEffects: hasPopupEffects ? combinedPopupEffects : null,
+        };
+
+        if (isPopup && onSavePopupDoc) {
+          await onSavePopupDoc(finalDoc, saveOpts);
+          return;
+        }
+
+        await saveLocalPageDocument(uid, documentId, finalDoc, saveOpts);
+
+        // Notion-like Version History cadence: ~10 min during active edits + ~2 min after idle
+        const now = Date.now();
+        if (now - lastIntervalSnapshotRef.current >= 10 * 60 * 1000) {
+          lastIntervalSnapshotRef.current = now;
+          createPageSnapshotVersion(uid, documentId, "interval").catch(() => {});
+        }
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = setTimeout(() => {
+          createPageSnapshotVersion(uid, documentId, "idle").catch(() => {});
+        }, 2 * 60 * 1000);
+      });
+
+      persistChainRef.current = run.catch(() => {});
+      return run;
+    },
+    [
+      applyPopupRebinds,
+      documentId,
+      isPopup,
+      onSavePopupDoc,
+      parentPopupId,
+      t.popup?.titlePlaceholder,
+      user,
+    ],
   );
 
   const latestRef = useRef({
     userId: user?.id,
     documentId,
+    parentPopupId,
     persistDocument,
   });
 
@@ -136,9 +322,10 @@ export default function NoshaEditor({
     latestRef.current = {
       userId: user?.id,
       documentId,
+      parentPopupId,
       persistDocument,
     };
-  }, [user?.id, documentId, persistDocument]);
+  }, [user?.id, documentId, parentPopupId, persistDocument]);
 
   const applyExternalContent = useCallback(
     (nextContent, targetEditor = editorRef.current, { preserveSelection = true } = {}) => {
@@ -302,6 +489,7 @@ export default function NoshaEditor({
         const {
           userId,
           documentId: activeDocId,
+          parentPopupId: activeParentPopupId,
           persistDocument: persist,
         } = latestRef.current;
         const ed = editorRef.current;
@@ -351,53 +539,109 @@ export default function NoshaEditor({
               rawJson: internalJson,
               targetPageId: activeDocId,
               userId,
+              forceCloneIds: true,
             });
             if (pasted.nodes.length > 0) {
               event.preventDefault();
-              const db = getLocalDb();
-              if (db && pasted.popups.length > 0) {
-                void (async () => {
-                  for (const pop of pasted.popups) {
-                    const targetPop = {
-                      ...pop,
-                      sourceDocumentId: pop.parentPopupDocumentId
-                        ? pop.sourceDocumentId
-                        : activeDocId,
-                    };
-                    await db.popupDocuments.put(targetPop);
-                    await syncEngine.enqueueOp(userId, {
-                      entityType: "popup_document",
-                      entityId: targetPop.id,
-                      opType: "upsert_popup",
-                      baseVersion: 1,
-                      baseDoc: targetPop.contentJson || null,
-                      baseMeta: { title: targetPop.title || "" },
-                      payload: targetPop,
-                    });
-                  }
-                })();
-              }
-              const json = ed.getJSON();
-              const { $from } = ed.state.selection;
-              let cursorBlockId = null;
-              for (let d = $from.depth; d >= 1; d--) {
-                const candidate = $from.node(d);
-                if (candidate?.attrs?.id) {
-                  cursorBlockId = candidate.attrs.id;
-                  break;
+              void (async () => {
+                const targetPopups = (pasted.popups || []).map((pop) => ({
+                  ...pop,
+                  sourceDocumentId: pop.parentPopupDocumentId
+                    ? pop.sourceDocumentId
+                    : activeDocId,
+                  parentPopupDocumentId: pop.parentPopupDocumentId
+                    ? pop.parentPopupDocumentId
+                    : activeParentPopupId,
+                }));
+
+                // 1. Pre-create independent popupDocuments in IndexedDB BEFORE inserting nodes into TipTap
+                if (targetPopups.length > 0) {
+                  await commitPopupEffectsLocal(
+                    userId,
+                    { createdPopups: targetPopups },
+                    { sourceDocumentId: activeDocId },
+                  );
                 }
-              }
-              const { doc: nextDoc } = pasteNodesIntoDoc(json, {
-                cursorBlockId,
-                nodes: pasted.nodes,
-              });
-              ed.commands.setContent(nextDoc, { emitUpdate: false });
-              void persist(nextDoc, { recordUndo: true });
+
+                // 2. Smart Ctrl+X -> Ctrl+V: remove temporary rescued Toggle(s) so no duplicate Toggle remains
+                let baseJson = ed.getJSON();
+                let cursorBlockId = null;
+                const { $from } = ed.state.selection;
+                for (let d = $from.depth; d >= 1; d--) {
+                  const candidate = $from.node(d);
+                  if (candidate?.attrs?.id) {
+                    cursorBlockId = candidate.attrs.id;
+                    break;
+                  }
+                }
+
+                let skipRescuePopupIds = [];
+                let extraRemovedPopups = [];
+                const cutRescue = pasted.cutId
+                  ? consumeCutRescue(pasted.cutId)
+                  : null;
+                if (cutRescue?.rescuedToggleIds?.length > 0) {
+                  if (cutRescue.sourceDocumentId === activeDocId) {
+                    skipRescuePopupIds = collectPopupIdsWithinBlockIds(
+                      baseJson,
+                      cutRescue.rescuedToggleIds,
+                    );
+                    if (skipRescuePopupIds.length > 0) {
+                      const db = getLocalDb();
+                      if (db) {
+                        const pops = await db.popupDocuments
+                          .where("userId")
+                          .equals(userId)
+                          .toArray();
+                        const skipSet = new Set(skipRescuePopupIds);
+                        extraRemovedPopups = pops.filter((p) => skipSet.has(p.id));
+                        if (extraRemovedPopups.length > 0) {
+                          await commitPopupEffectsLocal(
+                            userId,
+                            { removedPopups: extraRemovedPopups },
+                            { sourceDocumentId: activeDocId },
+                          );
+                        }
+                      }
+                    }
+                    baseJson = removeBlockIdsFromDoc(
+                      baseJson,
+                      cutRescue.rescuedToggleIds,
+                    );
+                    if (
+                      cursorBlockId &&
+                      cutRescue.rescuedToggleIds.includes(cursorBlockId)
+                    ) {
+                      cursorBlockId = null;
+                    }
+                  } else {
+                    await cleanupCrossDocCutRescuedToggles(userId, cutRescue);
+                  }
+                }
+
+                const { doc: nextDoc } = pasteNodesIntoDoc(baseJson, {
+                  cursorBlockId,
+                  nodes: pasted.nodes,
+                });
+                ed.commands.setContent(nextDoc, { emitUpdate: false });
+                await persist(nextDoc, {
+                  recordUndo: true,
+                  atomic: true,
+                  createdPopups: targetPopups,
+                  extraRemovedPopups,
+                  skipRescuePopupIds,
+                });
+              })();
               return true;
             }
           } catch {
             // fall through to standard HTML/Markdown paste
           }
+        }
+
+        // Preserve raw plain-text paste inside Code Blocks
+        if (ed?.isActive("codeBlock")) {
+          return false;
         }
 
         // 3. AI / External rich HTML paste
@@ -412,12 +656,16 @@ export default function NoshaEditor({
           }
         }
 
-        // 4. Markdown plain text paste
-        if (plain && looksLikeMarkdown(plain)) {
-          event.preventDefault();
-          const imported = importMarkdownToTiptap(plain);
-          if (imported.documentJson?.content?.length) {
-            ed?.chain().focus().insertContent(imported.documentJson.content).run();
+        // 4. External Markdown & multi-line plain-text paste -> matching TipTap blocks
+        if (plain) {
+          const parentAttrs = ed?.state?.selection?.$from?.parent?.attrs || {};
+          const externalNodes = parseExternalPasteToNodes(plain, {
+            direction: parentAttrs.direction || "rtl",
+            alignment: parentAttrs.alignment || "right",
+          });
+          if (externalNodes && externalNodes.length > 0) {
+            event.preventDefault();
+            ed?.chain().focus().insertContent(externalNodes).run();
             return true;
           }
         }
@@ -460,7 +708,7 @@ export default function NoshaEditor({
     editable: !readOnly,
     immediatelyRender: false,
     editorProps,
-    onUpdate: ({ editor: ed }) => {
+    onUpdate: ({ editor: ed, transaction }) => {
       if (applyingExternalRef.current) return;
       if (isComposingRef.current || ed.view?.composing) {
         pendingPersistAfterCompositionRef.current = true;
@@ -468,7 +716,12 @@ export default function NoshaEditor({
       }
       pendingPersistAfterCompositionRef.current = false;
       const nextDoc = ed.getJSON();
-      latestRef.current.persistDocument(nextDoc, { recordUndo: true });
+      const skipUndo = Boolean(transaction?.getMeta?.("noshaSkipUndo"));
+      const popupRebinds = transaction?.getMeta?.("noshaPopupRebinds") || null;
+      latestRef.current.persistDocument(nextDoc, {
+        recordUndo: !skipUndo,
+        popupRebinds,
+      });
     },
   });
 
@@ -614,19 +867,105 @@ export default function NoshaEditor({
     [editor],
   );
 
-  const handleOpenSlashFromControls = useCallback(() => {
-    if (!editor) return;
-    const { $from } = editor.state.selection;
-    const prevChar =
-      $from.parentOffset > 0
-        ? $from.parent.textBetween($from.parentOffset - 1, $from.parentOffset, "", "")
-        : "";
-    const textToInsert = prevChar && !/\s/.test(prevChar) ? " /" : "/";
-    editor.chain().focus().insertContent(textToInsert).run();
-  }, [editor]);
+  const handleOpenSlashFromControls = useCallback(
+    (targetBlockId = null) => {
+      if (!editor || editor.isDestroyed) return;
+      const { state, view } = editor;
+      const paragraphType = state.schema.nodes.paragraph;
+
+      if (targetBlockId && paragraphType) {
+        let foundNode = null;
+        let foundPos = null;
+        state.doc.descendants((node, pos) => {
+          if (foundNode) return false;
+          if (node.attrs?.id === targetBlockId) {
+            foundNode = node;
+            foundPos = pos;
+            return false;
+          }
+          return true;
+        });
+
+        if (foundNode && foundPos !== null) {
+          // Empty paragraph: reuse directly and insert `/`
+          if (foundNode.type.name === "paragraph" && foundNode.content.size === 0) {
+            const tr = state.tr
+              .setSelection(TextSelection.create(state.doc, foundPos + 1))
+              .insertText("/", foundPos + 1)
+              .scrollIntoView();
+            view.dispatch(tr);
+            view.focus();
+            return;
+          }
+
+          // Non-empty or non-paragraph block: insert a new empty paragraph right below it and open `/`
+          const baseDir = foundNode.attrs?.direction || "rtl";
+          const baseAlign = foundNode.attrs?.alignment || "right";
+          const isListItem =
+            foundNode.type.name === "listItem" || foundNode.type.name === "taskItem";
+
+          if (isListItem) {
+            const newItem = foundNode.type.create(
+              {
+                ...foundNode.attrs,
+                id: null,
+                popupIds: [],
+                ...(foundNode.type.name === "taskItem" ? { checked: false } : {}),
+              },
+              [
+                paragraphType.create({
+                  id: null,
+                  direction: baseDir,
+                  alignment: baseAlign,
+                  popupIds: [],
+                }),
+              ],
+            );
+            const insertPos = foundPos + foundNode.nodeSize;
+            const tr = state.tr.insert(insertPos, newItem);
+            tr.setSelection(TextSelection.create(tr.doc, insertPos + 2))
+              .insertText("/", insertPos + 2)
+              .scrollIntoView();
+            view.dispatch(tr);
+            view.focus();
+            return;
+          }
+
+          const newPara = paragraphType.create({
+            id: null,
+            direction: baseDir,
+            alignment: baseAlign,
+            indent: foundNode.attrs?.indent || 0,
+            popupIds: [],
+          });
+          const insertPos = foundPos + foundNode.nodeSize;
+          try {
+            const tr = state.tr.insert(insertPos, newPara);
+            tr.setSelection(TextSelection.create(tr.doc, insertPos + 1))
+              .insertText("/", insertPos + 1)
+              .scrollIntoView();
+            view.dispatch(tr);
+            view.focus();
+            return;
+          } catch {
+            // fall through to cursor-relative slash open
+          }
+        }
+      }
+
+      const { $from } = editor.state.selection;
+      const prevChar =
+        $from.parentOffset > 0
+          ? $from.parent.textBetween($from.parentOffset - 1, $from.parentOffset, "", "")
+          : "";
+      const textToInsert = prevChar && !/\s/.test(prevChar) ? " /" : "/";
+      editor.chain().focus().insertContent(textToInsert).run();
+    },
+    [editor],
+  );
 
   const handlePersistDoc = useCallback(
-    (doc) => persistDocument(doc, { recordUndo: true }),
+    (doc, opts = {}) => persistDocument(doc, { recordUndo: true, ...opts }),
     [persistDocument],
   );
 

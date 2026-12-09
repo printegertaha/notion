@@ -140,6 +140,26 @@ body {
   text-align: justify;
 }
 
+/* Logical block indentation (respects RTL & LTR automatically) */
+.nosha-prosemirror [data-indent="1"] {
+  margin-inline-start: 1.5rem;
+}
+.nosha-prosemirror [data-indent="2"] {
+  margin-inline-start: 3rem;
+}
+.nosha-prosemirror [data-indent="3"] {
+  margin-inline-start: 4.5rem;
+}
+.nosha-prosemirror [data-indent="4"] {
+  margin-inline-start: 6rem;
+}
+.nosha-prosemirror [data-indent="5"] {
+  margin-inline-start: 7.5rem;
+}
+.nosha-prosemirror [data-indent="6"] {
+  margin-inline-start: 9rem;
+}
+
 /* ProseMirror / Tiptap Editor Styling */
 .nosha-prosemirror {
   outline: none;

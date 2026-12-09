@@ -27,7 +27,7 @@ import {
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { getLocalDb } from "@/lib/local/db.js";
 import { createLocalDatabase } from "@/lib/local/actions.js";
-import { convertBlockNodeType } from "@/lib/contextMenu/helpers.js";
+import { turnBlockIdsInto } from "@/lib/editor/treeDragAndTurnInto.js";
 import { filterSlashCommands, SLASH_CATEGORY_ORDER } from "@/lib/editor/slashCommands.js";
 
 function HeadingGlyph({ level, toggle = false }) {
@@ -223,25 +223,41 @@ export default function SlashCommandMenu({
       // 1. Delete inline `/query` trigger first
       editor.chain().focus().deleteRange({ from: trigger.from, to: trigger.to }).run();
 
-      // 2. Turn into converts the current block in place (preserving existing text)
+      // 2. Turn into converts the current block in place (preserving existing text, attrs, children & popupIds)
       if (item.kind === "turnInto" && item.turnIntoSpec) {
         const { state, view, schema } = editor;
         const { $from } = state.selection;
-        if ($from.depth >= 1) {
-          const topIdx = $from.index(0);
-          const blockNode = state.doc.child(topIdx);
-          const blockStart = $from.before(1);
-          const blockEnd = blockStart + blockNode.nodeSize;
-          const convertedJson = convertBlockNodeType(
-            blockNode.toJSON(),
+        let targetBlockId = null;
+        for (let d = $from.depth; d >= 1; d--) {
+          const candidate = $from.node(d);
+          if (candidate?.attrs?.id) {
+            targetBlockId = candidate.attrs.id;
+            break;
+          }
+        }
+        if (targetBlockId) {
+          const json = editor.getJSON();
+          const { doc: nextDoc, changed } = turnBlockIdsInto(
+            json,
+            [targetBlockId],
             item.turnIntoSpec.targetType,
             item.turnIntoSpec.extraAttrs,
           );
-          const pmNode = schema.nodeFromJSON(convertedJson);
-          const tr = state.tr.replaceWith(blockStart, blockEnd, pmNode);
-          placeCursorInReplacedBlock(tr, blockStart);
-          view.dispatch(tr.scrollIntoView());
-          view.focus();
+          if (changed) {
+            const pmDoc = schema.nodeFromJSON(nextDoc);
+            const tr = state.tr.replaceWith(0, state.doc.content.size, pmDoc.content);
+            let blockStart = 0;
+            tr.doc.descendants((node, pos) => {
+              if (node.attrs?.id === targetBlockId) {
+                blockStart = pos;
+                return false;
+              }
+              return true;
+            });
+            placeCursorInReplacedBlock(tr, blockStart);
+            view.dispatch(tr.scrollIntoView());
+            view.focus();
+          }
         }
         return;
       }

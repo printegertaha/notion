@@ -31,24 +31,23 @@ import { getLocalDb } from "@/lib/local/db.js";
 import { deepCloneBlocksWithPopups } from "@/lib/editor/deepClone.js";
 import {
   buildClipboardPayload,
+  consumeCutRescue,
   isSessionPayloadFresh,
   NOSHA_CLIPBOARD_MIME,
+  parseExternalPasteToNodes,
   resolveClipboardPaste,
 } from "@/lib/editor/clipboard.js";
 import {
   findHoveredBlockIndex,
-  getIndexRange,
-  moveBlocksToGap,
   removeBlocksAtIndices,
-  resolveDropGapFromRects,
 } from "@/lib/editor/blockOperations.js";
 import {
   applyBlockAttrsToIds,
   buildBlockTreeIndex,
   duplicateBlockIdsInDoc,
   extractClipboardNodesFromSelection,
+  findAdjacentSurvivingBlockId,
   getSelectableOrderedBlockIds,
-  getSelectableParentId,
   getSelectionDirAlignState,
   indentBlockIds,
   normalizeFlexibleBlockSelection,
@@ -58,9 +57,37 @@ import {
   resolveSelectableBlockId,
 } from "@/lib/editor/blockTree.js";
 import {
-  clampMenuPosition,
-  convertBlockNodeType,
-} from "@/lib/contextMenu/helpers.js";
+  collectAllPopupIdsFromDoc,
+  collectPopupIdsWithinBlockIds,
+} from "@/lib/editor/popupProtection.js";
+import {
+  cleanupCrossDocCutRescuedToggles,
+  commitPopupEffectsLocal,
+} from "@/lib/local/popupCleanup.js";
+import { importHtmlToTiptap } from "@/lib/importExport/markdownImporter.js";
+import {
+  DRAG_ACTIVATION_THRESHOLD_PX,
+  TOGGLE_AUTO_OPEN_HOVER_MS,
+  moveBlockIdsByStep,
+  moveBlockIdsInTree,
+  resolveTreeDropTarget,
+  turnBlockIdsInto,
+} from "@/lib/editor/treeDragAndTurnInto.js";
+import {
+  captureBlockRelativeSelection,
+  resolveRestoredSelectionRange,
+} from "@/lib/editor/stabilityHelpers.js";
+import {
+  computeCrossBlockRange,
+  computeMarqueeRect,
+  computeShiftArrowSelection,
+  computeShiftClickSelection,
+  doesRectIntersectBox,
+  resolveEscapeSelectionTransition,
+  shouldEnterCrossBlockSelection,
+} from "@/lib/editor/selectionHelpers.js";
+import { TextSelection } from "@tiptap/pm/state";
+import { clampMenuPosition } from "@/lib/contextMenu/helpers.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
 import {
   BLOCK_BG_MAP,
@@ -70,6 +97,7 @@ import { extractPlainTextFromDoc } from "@/lib/sync/mergeDocuments.js";
 import {
   attachPopupIdToBlock,
   canStartMarqueeTarget,
+  collectAllBlockIdsFromDoc,
   findBlockNodeById,
   hasNonWhitespaceBlockContent,
 } from "@/lib/editor/popupHelpers.js";
@@ -133,9 +161,13 @@ export default function BlockControls({
   const menuStateRef = useRef(menuState);
   const dragStateRef = useRef(dragState);
   const selectionAnchorRef = useRef(selectionAnchorIdx);
+  const selectionFocusIdRef = useRef(null);
   const popupsMapRef = useRef(popupsMap);
   const lastHoverPointerRef = useRef({ x: -1, y: -1 });
   const suppressHoverUntilMoveRef = useRef(false);
+  const didDragRef = useRef(false);
+  const hoverClosedToggleTimerRef = useRef(null);
+  const hoverClosedToggleIdRef = useRef(null);
 
   useEffect(() => {
     blocksRef.current = blocks;
@@ -358,17 +390,23 @@ export default function BlockControls({
         user.id,
       );
 
-      if (db && clonedPopups.length > 0) {
-        for (const pop of clonedPopups) {
-          await db.popupDocuments.put(pop);
-          await syncEngine.enqueueOp(user.id, {
-            entityType: "popup_document",
-            entityId: pop.id,
-            opType: "upsert_popup",
-            baseVersion: 1,
-            payload: pop,
-          });
-        }
+      const targetPopups = (clonedPopups || []).map((pop) => ({
+        ...pop,
+        sourceDocumentId: pop.parentPopupDocumentId
+          ? pop.sourceDocumentId
+          : documentId,
+        parentPopupDocumentId: pop.parentPopupDocumentId
+          ? pop.parentPopupDocumentId
+          : parentPopupId,
+      }));
+
+      // Pre-create independent popupDocuments in IndexedDB BEFORE inserting nodes into TipTap
+      if (targetPopups.length > 0) {
+        await commitPopupEffectsLocal(
+          user.id,
+          { createdPopups: targetPopups },
+          { sourceDocumentId: documentId },
+        );
       }
 
       const { doc: nextDoc, insertedIds } = duplicateBlockIdsInDoc(
@@ -377,53 +415,173 @@ export default function BlockControls({
         clonedNodes,
       );
       editor.commands.setContent(nextDoc, { emitUpdate: false });
-      await onPersistDoc?.(nextDoc);
+      await onPersistDoc?.(nextDoc, {
+        atomic: true,
+        createdPopups: targetPopups,
+      });
       closeMenu();
       setSelectedIds(insertedIds);
     },
-    [closeMenu, documentId, editor, onPersistDoc, user],
+    [closeMenu, documentId, editor, onPersistDoc, parentPopupId, user],
   );
 
   const deleteBlockIds = useCallback(
-    async (targetIds) => {
+    async (targetIds, { cutIdForRescue = null } = {}) => {
       if (!editor || !targetIds?.length) return;
       const json = editor.getJSON();
+      const adjacent = findAdjacentSurvivingBlockId(json, targetIds);
       const nextDoc = removeBlockIdsFromDoc(json, targetIds);
       editor.commands.setContent(nextDoc, { emitUpdate: false });
-      await onPersistDoc?.(nextDoc);
+      await onPersistDoc?.(nextDoc, { atomic: true, cutIdForRescue });
       closeMenu();
       setSelectedIds([]);
       setSelectionAnchorIdx(null);
+      selectionFocusIdRef.current = null;
+
+      // Transfer focus smoothly to the adjacent surviving block in a single step
+      if (editor && !editor.isDestroyed && editor.view) {
+        let targetPos = null;
+        if (adjacent?.blockId) {
+          editor.state.doc.descendants((node, pos) => {
+            if (targetPos !== null) return false;
+            if (node.attrs?.id === adjacent.blockId) {
+              if (node.isTextblock) {
+                targetPos =
+                  adjacent.edge === "end"
+                    ? pos + node.nodeSize - 1
+                    : pos + 1;
+              } else {
+                const startSel = TextSelection.findFrom(
+                  editor.state.doc.resolve(pos + 1),
+                  1,
+                );
+                if (startSel) {
+                  targetPos =
+                    adjacent.edge === "end"
+                      ? startSel.$from.end()
+                      : startSel.$from.start();
+                }
+              }
+              return false;
+            }
+            return true;
+          });
+        }
+        try {
+          if (targetPos !== null) {
+            const clamped = Math.max(
+              0,
+              Math.min(targetPos, editor.state.doc.content.size),
+            );
+            const $pos = editor.state.doc.resolve(clamped);
+            const sel =
+              TextSelection.findFrom($pos, 1) ||
+              TextSelection.findFrom($pos, -1) ||
+              TextSelection.near($pos);
+            if (sel) {
+              editor.view.dispatch(
+                editor.state.tr
+                  .setSelection(sel)
+                  .setMeta("preventUpdate", true)
+                  .scrollIntoView(),
+              );
+              editor.view.focus();
+            }
+          } else {
+            editor.commands.focus("start");
+          }
+        } catch {
+          editor.commands.focus();
+        }
+      }
     },
     [closeMenu, editor, onPersistDoc],
   );
 
-  const moveSelectedBlocksToGap = useCallback(
-    async (sourceIndices, targetGapIndex, keepSelection = false) => {
-      if (!editor) return;
+  const moveBlockIdsDirection = useCallback(
+    async (targetIds, direction, keepSelection = false) => {
+      if (!editor || !targetIds?.length) return;
+      const wasFocused = Boolean(editor.isFocused);
+      const savedSel = !keepSelection && wasFocused
+        ? captureBlockRelativeSelection(editor)
+        : null;
+
       const json = editor.getJSON();
-      const top = [...(json.content || [])];
-      const { content, movedIndices, changed } = moveBlocksToGap(
-        top,
-        sourceIndices,
-        targetGapIndex,
+      const { doc: nextDoc, movedIds, changed } = moveBlockIdsByStep(
+        json,
+        targetIds,
+        direction,
       );
       if (!changed) return;
-      const nextDoc = { type: "doc", content };
+
       editor.commands.setContent(nextDoc, { emitUpdate: false });
-      await onPersistDoc?.(nextDoc);
-      if (keepSelection) {
-        const movedIds = movedIndices
-          .map((i) => content[i]?.attrs?.id)
-          .filter(Boolean);
+      await onPersistDoc?.(nextDoc, { atomic: true });
+
+      if (keepSelection && movedIds.length > 0) {
         setSelectedIds(movedIds);
-        setSelectionAnchorIdx(movedIndices[0] ?? null);
-      }
-      if (movedIndices[0] !== undefined) {
-        setFocusedIdx(movedIndices[0]);
+        setSelectionAnchorIdx(movedIds[0]);
+        selectionFocusIdRef.current = movedIds[movedIds.length - 1];
+      } else if (savedSel && editor.state?.doc && editor.view) {
+        const range = resolveRestoredSelectionRange(editor.state.doc, savedSel);
+        if (range) {
+          try {
+            const $from = editor.state.doc.resolve(range.from);
+            const $to = editor.state.doc.resolve(range.to);
+            const tr = editor.state.tr
+              .setSelection(TextSelection.between($from, $to))
+              .setMeta("preventUpdate", true)
+              .scrollIntoView();
+            editor.view.dispatch(tr);
+            editor.view.focus();
+          } catch {
+            // ignore fallback
+          }
+        }
       }
     },
     [editor, onPersistDoc],
+  );
+
+  const clearHoverToggleTimer = useCallback(() => {
+    if (hoverClosedToggleTimerRef.current) {
+      clearTimeout(hoverClosedToggleTimerRef.current);
+      hoverClosedToggleTimerRef.current = null;
+    }
+    hoverClosedToggleIdRef.current = null;
+  }, []);
+
+  useEffect(() => clearHoverToggleTimer, [clearHoverToggleTimer]);
+
+  const autoOpenCollapsedToggle = useCallback(
+    (toggleBlockId) => {
+      if (!editor || editor.isDestroyed || !toggleBlockId) return;
+      const { state, view } = editor;
+      let targetPos = null;
+      let targetNode = null;
+      state.doc.descendants((node, pos) => {
+        if (targetNode) return false;
+        if (
+          node.attrs?.id === toggleBlockId &&
+          (node.type.name === "toggle" || node.type.name === "toggleHeading") &&
+          !node.attrs.isOpen
+        ) {
+          targetPos = pos;
+          targetNode = node;
+          return false;
+        }
+        return true;
+      });
+      if (targetNode && targetPos !== null) {
+        const tr = state.tr
+          .setNodeMarkup(targetPos, undefined, {
+            ...targetNode.attrs,
+            isOpen: true,
+          })
+          .setMeta("noshaSkipUndo", true);
+        view.dispatch(tr);
+      }
+    },
+    [editor],
   );
 
   const copyOrCutBlockIds = useCallback(
@@ -478,7 +636,7 @@ export default function BlockControls({
       }
 
       if (mode === "cut") {
-        await deleteBlockIds(targetIds);
+        await deleteBlockIds(targetIds, { cutIdForRescue: payload.cutId });
       }
       closeMenu();
     },
@@ -501,66 +659,186 @@ export default function BlockControls({
           }
         })();
 
-      if (!internalJson) return false;
+      if (internalJson) {
+        try {
+          const pasted = resolveClipboardPaste({
+            rawJson: internalJson,
+            targetPageId: documentId,
+            userId: user.id,
+            forceCloneIds: true,
+          });
+          if (!pasted.nodes.length) return false;
 
-      try {
-        const pasted = resolveClipboardPaste({
-          rawJson: internalJson,
-          targetPageId: documentId,
-          userId: user.id,
-        });
-        if (!pasted.nodes.length) return false;
+          const targetPopups = (pasted.popups || []).map((pop) => ({
+            ...pop,
+            sourceDocumentId: pop.parentPopupDocumentId
+              ? pop.sourceDocumentId
+              : documentId,
+            parentPopupDocumentId: pop.parentPopupDocumentId
+              ? pop.parentPopupDocumentId
+              : parentPopupId,
+          }));
 
-        const db = getLocalDb();
-        if (db && pasted.popups.length > 0) {
-          for (const pop of pasted.popups) {
-            const targetPop = {
-              ...pop,
-              sourceDocumentId: pop.parentPopupDocumentId
-                ? pop.sourceDocumentId
-                : documentId,
-            };
-            await db.popupDocuments.put(targetPop);
-            await syncEngine.enqueueOp(user.id, {
-              entityType: "popup_document",
-              entityId: targetPop.id,
-              opType: "upsert_popup",
-              baseVersion: 1,
-              payload: targetPop,
-            });
+          // Pre-create independent popupDocuments in IndexedDB BEFORE inserting nodes into TipTap
+          if (targetPopups.length > 0) {
+            await commitPopupEffectsLocal(
+              user.id,
+              { createdPopups: targetPopups },
+              { sourceDocumentId: documentId },
+            );
           }
+
+          let baseJson = editor.getJSON();
+          let activeSelection = [...selectedIdsRef.current];
+          let skipRescuePopupIds = [];
+          let extraRemovedPopups = [];
+          const cutRescue = pasted.cutId ? consumeCutRescue(pasted.cutId) : null;
+
+          if (cutRescue?.rescuedToggleIds?.length > 0) {
+            if (cutRescue.sourceDocumentId === documentId) {
+              skipRescuePopupIds = collectPopupIdsWithinBlockIds(
+                baseJson,
+                cutRescue.rescuedToggleIds,
+              );
+              if (skipRescuePopupIds.length > 0) {
+                const db = getLocalDb();
+                if (db) {
+                  const allPops = await db.popupDocuments
+                    .where("userId")
+                    .equals(user.id)
+                    .toArray();
+                  const skipSet = new Set(skipRescuePopupIds);
+                  extraRemovedPopups = allPops.filter((p) => skipSet.has(p.id));
+                  if (extraRemovedPopups.length > 0) {
+                    await commitPopupEffectsLocal(
+                      user.id,
+                      { removedPopups: extraRemovedPopups },
+                      { sourceDocumentId: documentId },
+                    );
+                  }
+                }
+              }
+              baseJson = removeBlockIdsFromDoc(
+                baseJson,
+                cutRescue.rescuedToggleIds,
+              );
+              activeSelection = activeSelection.filter(
+                (id) => !cutRescue.rescuedToggleIds.includes(id),
+              );
+            } else {
+              await cleanupCrossDocCutRescuedToggles(user.id, cutRescue);
+            }
+          }
+
+          const { doc: nextDoc, insertedIds } = pasteNodesIntoDoc(baseJson, {
+            selectedIds: activeSelection,
+            nodes: pasted.nodes,
+          });
+          editor.commands.setContent(nextDoc, { emitUpdate: false });
+          await onPersistDoc?.(nextDoc, {
+            atomic: true,
+            createdPopups: targetPopups,
+            extraRemovedPopups,
+            skipRescuePopupIds,
+          });
+
+          setSelectedIds(insertedIds);
+          return true;
+        } catch {
+          return false;
         }
+      }
 
-        const json = editor.getJSON();
-        const { doc: nextDoc, insertedIds } = pasteNodesIntoDoc(json, {
-          selectedIds: selectedIdsRef.current,
-          nodes: pasted.nodes,
-        });
+      // External paste while in Block Selection Mode (rich HTML, Markdown, or multi-line plain text)
+      const clipHtml = clipboardData?.getData?.("text/html") || "";
+      let externalNodes = null;
+      if (
+        clipHtml &&
+        clipHtml.trim().length > 0 &&
+        /<(h[1-6]|details|pre|ul|ol|table|blockquote|strong)/i.test(clipHtml)
+      ) {
+        const imported = importHtmlToTiptap(clipHtml);
+        if (imported.documentJson?.content?.length) {
+          externalNodes = imported.documentJson.content;
+        }
+      }
+      if (!externalNodes && clipPlain && clipPlain.trim().length > 0) {
+        externalNodes = parseExternalPasteToNodes(clipPlain, {
+          direction: "rtl",
+          alignment: "right",
+        }) || [
+          {
+            type: "paragraph",
+            attrs: {
+              id: crypto.randomUUID(),
+              direction: "rtl",
+              alignment: "right",
+              popupIds: [],
+            },
+            content: [{ type: "text", text: clipPlain }],
+          },
+        ];
+      }
+
+      if (externalNodes && externalNodes.length > 0) {
+        const { doc: nextDoc, insertedIds } = pasteNodesIntoDoc(
+          editor.getJSON(),
+          {
+            selectedIds: selectedIdsRef.current,
+            nodes: externalNodes,
+          },
+        );
         editor.commands.setContent(nextDoc, { emitUpdate: false });
-        await onPersistDoc?.(nextDoc);
-
+        await onPersistDoc?.(nextDoc, { atomic: true });
         setSelectedIds(insertedIds);
         return true;
-      } catch {
-        return false;
       }
+
+      return false;
     },
-    [documentId, editor, onPersistDoc, user],
+    [documentId, editor, onPersistDoc, parentPopupId, user],
+  );
+
+  const turnBlocksInto = useCallback(
+    (targetIds, targetType, extraAttrs = {}, keepSelection = false) => {
+      if (!editor) return;
+      const ids = Array.isArray(targetIds) ? targetIds : [targetIds];
+      if (!ids.length) return;
+      const json = editor.getJSON();
+      const { doc: nextDoc, convertedIds, changed } = turnBlockIdsInto(
+        json,
+        ids,
+        targetType,
+        extraAttrs,
+      );
+      if (!changed) {
+        closeMenu();
+        return;
+      }
+      editor.commands.setContent(nextDoc, { emitUpdate: false });
+      void onPersistDoc?.(nextDoc, { atomic: true });
+      if (keepSelection && convertedIds.length > 0) {
+        setSelectedIds(convertedIds);
+      }
+      closeMenu();
+    },
+    [closeMenu, editor, onPersistDoc],
   );
 
   // Shared Notion tree sweep collector (used by hover, margin marquee, and cross-block pointer drag)
   const collectBlocksInSweep = useCallback(
-    (dom, docJson, { top, bottom, left = -Infinity, right = Infinity }) => {
+    (
+      dom,
+      docJson,
+      { top, bottom, left = -Infinity, right = Infinity, strict2D = false },
+    ) => {
       const { byId } = buildBlockTreeIndex(docJson);
       const rawHits = [];
 
-      const overlaps = (r) =>
-        r.width > 0 &&
-        r.height > 0 &&
-        r.bottom >= top &&
-        r.top <= bottom &&
-        r.right >= left - 120 &&
-        r.left <= right + 120;
+      const box = strict2D
+        ? { left, right, top, bottom }
+        : { left: left - 120, right: right + 120, top, bottom };
+      const overlaps = (r) => doesRectIntersectBox(r, box);
 
       const blockEls = dom.querySelectorAll("[data-block-id]");
       blockEls.forEach((el) => {
@@ -809,11 +1087,11 @@ export default function BlockControls({
         );
       }
 
-      // While block-selection mode is active, Ctrl/Cmd+Click toggles any block (child or parent)
-      // and Shift+Click extends a range across any visible blocks (children & parents alike)
+      // Shift+Click selects block range from active block (typing mode) OR anchor block (block-selection mode);
+      // Ctrl/Cmd+Click toggles individual blocks while in block-selection mode.
       if (
-        selectedIdsRef.current.length > 0 &&
-        (e.ctrlKey || e.metaKey || e.shiftKey)
+        e.shiftKey ||
+        (selectedIdsRef.current.length > 0 && (e.ctrlKey || e.metaKey))
       ) {
         const targetEl = e.target instanceof Element ? e.target : null;
         if (
@@ -833,31 +1111,53 @@ export default function BlockControls({
           }
 
           if (clickedBid) {
-            e.preventDefault();
-            editor.commands.blur();
-            closeMenu();
             if (e.shiftKey) {
               const visibleIds = getSelectableOrderedBlockIds(docJson);
+              // Determine active typing block ID when starting Shift+Click from text mode
+              let activeBlockId = null;
+              const { $from } = editor.state.selection;
+              for (let d = $from.depth; d >= 1; d--) {
+                const candidate = $from.node(d);
+                if (candidate?.attrs?.id) {
+                  activeBlockId =
+                    resolveSelectableBlockId(docJson, candidate.attrs.id) ||
+                    candidate.attrs.id;
+                  break;
+                }
+              }
               const anchorId =
-                typeof selectionAnchorRef.current === "string" &&
-                visibleIds.includes(selectionAnchorRef.current)
+                typeof selectionAnchorRef.current === "string"
                   ? selectionAnchorRef.current
                   : selectedIdsRef.current.find((id) => visibleIds.includes(id)) ||
-                    clickedBid;
-              const anchorPos = visibleIds.indexOf(anchorId);
-              const curPos = visibleIds.indexOf(clickedBid);
-              if (anchorPos !== -1 && curPos !== -1) {
-                const range = getIndexRange(anchorPos, curPos, visibleIds.length);
-                setSelectedIds(
-                  normalizeFlexibleBlockSelection(
-                    docJson,
-                    range.map((i) => visibleIds[i]),
-                  ),
-                );
+                    activeBlockId;
+
+              const result = computeShiftClickSelection({
+                docJson,
+                visibleIds,
+                hasBlockSelection: selectedIdsRef.current.length > 0,
+                activeBlockId,
+                anchorId,
+                clickedBlockId: clickedBid,
+              });
+              if (result && result.selectedIds.length > 0) {
+                e.preventDefault();
+                window.getSelection()?.removeAllRanges();
+                editor.commands.blur();
+                closeMenu();
+                setSelectedIds(result.selectedIds);
+                setSelectionAnchorIdx(result.anchorId);
+                selectionFocusIdRef.current = result.focusId;
+                return;
+              }
+              // Returning without clearing when Shift+Clicking inside same block lets native text selection work
+              if (selectedIdsRef.current.length === 0) {
                 return;
               }
             }
-            if (e.ctrlKey || e.metaKey) {
+            if (selectedIdsRef.current.length > 0 && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              editor.commands.blur();
+              closeMenu();
               setSelectedIds((prev) => {
                 const nextRaw = prev.includes(clickedBid)
                   ? prev.filter((x) => x !== clickedBid)
@@ -865,6 +1165,7 @@ export default function BlockControls({
                 return normalizeFlexibleBlockSelection(docJson, nextRaw);
               });
               setSelectionAnchorIdx(clickedBid);
+              selectionFocusIdRef.current = clickedBid;
               return;
             }
           }
@@ -874,6 +1175,7 @@ export default function BlockControls({
       if (selectedIdsRef.current.length > 0) {
         setSelectedIds([]);
         setSelectionAnchorIdx(null);
+        selectionFocusIdRef.current = null;
       }
       if (menuStateRef.current) {
         closeMenu();
@@ -907,6 +1209,7 @@ export default function BlockControls({
       if (!alreadyCoveredBySelection) {
         setSelectedIds([bid]);
         setSelectionAnchorIdx(bid);
+        selectionFocusIdRef.current = bid;
       }
       openBlockMenuAt(bid, topIdx ?? 0, e.clientX, e.clientY);
     };
@@ -917,9 +1220,11 @@ export default function BlockControls({
         .map((b) => b.attrs?.id)
         .filter(Boolean);
       if (allIds.length > 0) {
+        window.getSelection()?.removeAllRanges();
         editor.commands.blur();
         setSelectedIds(allIds);
-        setSelectionAnchorIdx(0);
+        setSelectionAnchorIdx(allIds[0]);
+        selectionFocusIdRef.current = allIds[allIds.length - 1];
       }
     };
 
@@ -1008,22 +1313,6 @@ export default function BlockControls({
       return [];
     };
 
-    const getTopLevelIndices = () => {
-      const curBlocks = blocksRef.current;
-      const curSel = selectedIdsRef.current;
-      if (curSel.length > 0) {
-        return curSel
-          .map((id) => curBlocks.findIndex((b) => b.attrs?.id === id))
-          .filter((i) => i !== -1)
-          .sort((a, b) => a - b);
-      }
-      if (editor.isFocused && curBlocks.length > 0) {
-        const idx = Math.min(focusedIdxRef.current, curBlocks.length - 1);
-        return idx >= 0 ? [idx] : [];
-      }
-      return [];
-    };
-
     const onKeyDown = (e) => {
       if (menuStateRef.current) return;
       const activeTag = document.activeElement?.tagName?.toLowerCase();
@@ -1035,31 +1324,72 @@ export default function BlockControls({
       const hasBlockSelection = curSel.length > 0;
       const mod = e.ctrlKey || e.metaKey;
 
-      // Escape: Notion 3-stage nested -> parent -> clear block selection
+      // Escape: Notion 2-stage (typing in block -> select entire block; block selected -> clear selection)
       if (e.key === "Escape") {
-        if (hasBlockSelection) {
+        const activeBid = editor.isFocused ? getDeepestFocusedBlockId() : null;
+        const transition = resolveEscapeSelectionTransition({
+          hasBlockSelection,
+          isEditorFocused: editor.isFocused && curBlocks.length > 0,
+          activeBlockId: activeBid,
+        });
+        if (transition.action === "clear_selection") {
           e.preventDefault();
           e.stopPropagation();
-          if (curSel.length === 1) {
-            const parentId = getSelectableParentId(editor.getJSON(), curSel[0]);
-            if (parentId) {
-              setSelectedIds([parentId]);
-              return;
-            }
-          }
           setSelectedIds([]);
           setSelectionAnchorIdx(null);
+          selectionFocusIdRef.current = null;
           return;
         }
-        if (editor.isFocused && curBlocks.length > 0) {
-          const bid = getDeepestFocusedBlockId();
-          if (bid) {
-            e.preventDefault();
-            e.stopPropagation();
-            editor.commands.blur();
-            setSelectedIds([bid]);
-            setSelectionAnchorIdx(bid);
+        if (transition.action === "select_block") {
+          e.preventDefault();
+          e.stopPropagation();
+          window.getSelection()?.removeAllRanges();
+          editor.commands.blur();
+          setSelectedIds(transition.selectedIds);
+          setSelectionAnchorIdx(transition.anchorId);
+          selectionFocusIdRef.current = transition.focusId;
+        }
+        return;
+      }
+
+      // Ctrl/Cmd + A while already in Block Selection Mode selects all page blocks cleanly
+      if (hasBlockSelection && mod && e.code === "KeyA" && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        const allIds = curBlocks.map((b) => b.attrs?.id).filter(Boolean);
+        if (allIds.length > 0) {
+          setSelectedIds(allIds);
+          setSelectionAnchorIdx(allIds[0]);
+          selectionFocusIdRef.current = allIds[allIds.length - 1];
+        }
+        return;
+      }
+
+      // Enter while a single block is selected focuses that block for editing
+      if (hasBlockSelection && curSel.length === 1 && e.key === "Enter" && !mod && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        const targetId = curSel[0];
+        setSelectedIds([]);
+        setSelectionAnchorIdx(null);
+        selectionFocusIdRef.current = null;
+        let targetPos = null;
+        editor.state.doc.descendants((node, pos) => {
+          if (targetPos !== null) return false;
+          if (node.attrs?.id === targetId) {
+            if (node.isTextblock) {
+              targetPos = pos + node.nodeSize - 1;
+            } else {
+              const found = TextSelection.findFrom(editor.state.doc.resolve(pos + 1), 1);
+              if (found) targetPos = found.$from.end();
+            }
+            return false;
           }
+          return true;
+        });
+        if (targetPos !== null) {
+          editor.chain().focus(targetPos).run();
+        } else {
+          editor.commands.focus();
         }
         return;
       }
@@ -1097,12 +1427,8 @@ export default function BlockControls({
         return;
       }
 
-      if (hasBlockSelection && mod && e.code === "KeyV" && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        void pasteSelectedBlocks();
-        return;
-      }
-
+      // Let Ctrl/Cmd+V flow through to the native `paste` listener (`onNativePaste`) so
+      // `e.clipboardData` carries both internal Nosha MIME and external HTML/Markdown/plain text.
       if (mod && e.code === "KeyD" && !e.shiftKey && !e.altKey) {
         const ids = getSelectedOrFocusedBlockIds();
         if (ids.length > 0) {
@@ -1114,14 +1440,12 @@ export default function BlockControls({
 
       if (mod && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         if (hasBlockSelection || editor.isFocused) {
-          const indices = getTopLevelIndices();
-          if (indices.length > 0) {
+          const ids = getSelectedOrFocusedBlockIds();
+          if (ids.length > 0) {
             e.preventDefault();
-            const gap =
-              e.key === "ArrowUp"
-                ? Math.max(0, indices[0] - 1)
-                : Math.min(curBlocks.length, indices[indices.length - 1] + 2);
-            void moveSelectedBlocksToGap(indices, gap, hasBlockSelection);
+            e.stopPropagation();
+            const dir = e.key === "ArrowUp" ? -1 : 1;
+            void moveBlockIdsDirection(ids, dir, hasBlockSelection);
           }
         }
         return;
@@ -1138,32 +1462,24 @@ export default function BlockControls({
         const visibleIds = getSelectableOrderedBlockIds(docJson);
         if (!visibleIds.length) return;
 
-        const selectedPositions = curSel
-          .map((id) => visibleIds.indexOf(id))
-          .filter((i) => i !== -1)
-          .sort((a, b) => a - b);
-        if (!selectedPositions.length) return;
-
-        const anchorId =
-          typeof selectionAnchorRef.current === "string" &&
-          visibleIds.includes(selectionAnchorRef.current)
-            ? selectionAnchorRef.current
-            : visibleIds[selectedPositions[0]];
-        const anchorPos = visibleIds.indexOf(anchorId);
-        const edgePos =
-          e.key === "ArrowDown"
-            ? Math.min(
-                visibleIds.length - 1,
-                selectedPositions[selectedPositions.length - 1] + 1,
-              )
-            : Math.max(0, selectedPositions[0] - 1);
-        const range = getIndexRange(anchorPos, edgePos, visibleIds.length);
-        setSelectedIds(
-          normalizeFlexibleBlockSelection(
-            docJson,
-            range.map((i) => visibleIds[i]),
-          ),
-        );
+        const next = computeShiftArrowSelection({
+          docJson,
+          visibleIds,
+          selectedIds: curSel,
+          anchorId:
+            typeof selectionAnchorRef.current === "string"
+              ? selectionAnchorRef.current
+              : typeof selectionAnchorRef.current === "number"
+                ? curBlocks[selectionAnchorRef.current]?.attrs?.id || null
+                : null,
+          focusId: selectionFocusIdRef.current,
+          direction: e.key === "ArrowDown" ? 1 : -1,
+        });
+        if (next.selectedIds.length > 0) {
+          setSelectedIds(next.selectedIds);
+          setSelectionAnchorIdx(next.anchorId);
+          selectionFocusIdRef.current = next.focusId;
+        }
       }
     };
 
@@ -1209,7 +1525,7 @@ export default function BlockControls({
     deleteBlockIds,
     duplicateBlockIds,
     editor,
-    moveSelectedBlocksToGap,
+    moveBlockIdsDirection,
     onPersistDoc,
     pasteSelectedBlocks,
   ]);
@@ -1253,16 +1569,29 @@ export default function BlockControls({
       const startEl = target.closest("[data-block-id]");
       const rawStartId = startEl?.getAttribute("data-block-id") || null;
 
-      // Empty gap or blank canvas inside `.nosha-prosemirror`: fall back to rubber-band marquee sweep
+      // Empty gap or blank canvas inside `.nosha-prosemirror`: fall back to scroll-safe rubber-band marquee sweep
       if (!rawStartId) {
+        const popupScroller = dom.closest("[data-popup-body-id]");
         const startX = e.clientX;
         const startY = e.clientY;
+        const startScrollX = popupScroller ? popupScroller.scrollLeft : window.scrollX;
+        const startScrollY = popupScroller ? popupScroller.scrollTop : window.scrollY;
         let active = false;
 
         const onEmptyMove = (ev) => {
-          const dx = ev.clientX - startX;
-          const dy = ev.clientY - startY;
-          if (!active && Math.hypot(dx, dy) < 5) return;
+          const curScrollX = popupScroller ? popupScroller.scrollLeft : window.scrollX;
+          const curScrollY = popupScroller ? popupScroller.scrollTop : window.scrollY;
+          const rect = computeMarqueeRect({
+            startClientX: startX,
+            startClientY: startY,
+            startScrollX,
+            startScrollY,
+            currentClientX: ev.clientX,
+            currentClientY: ev.clientY,
+            currentScrollX: curScrollX,
+            currentScrollY: curScrollY,
+          });
+          if (!active && Math.hypot(rect.width, rect.height) < 5) return;
           if (!active) {
             active = true;
             dom.classList.add("nosha-selecting-blocks");
@@ -1272,20 +1601,23 @@ export default function BlockControls({
           ev.preventDefault();
           window.getSelection()?.removeAllRanges();
 
-          const left = Math.min(startX, ev.clientX);
-          const top = Math.min(startY, ev.clientY);
-          const width = Math.abs(dx);
-          const height = Math.abs(dy);
-          setMarquee({ left, top, width, height });
+          setMarquee({
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          });
 
           const normalized = collectBlocksInSweep(dom, editor.getJSON(), {
-            top,
-            bottom: top + height,
-            left,
-            right: left + width,
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rect.left,
+            right: rect.right,
+            strict2D: true,
           });
           setSelectedIds(normalized);
           setSelectionAnchorIdx(normalized[0] || null);
+          selectionFocusIdRef.current = normalized[normalized.length - 1] || null;
         };
 
         const onEmptyUp = () => {
@@ -1313,57 +1645,56 @@ export default function BlockControls({
       if (sweepStart.length === 1 && sweepStart[0] !== startBlockId) {
         startBlockId = sweepStart[0];
       }
-      const resolvedStartEl =
-        dom.querySelector(`[data-block-id="${startBlockId}"]`) || startEl;
 
       const startX = e.clientX;
       const startY = e.clientY;
-      const startHeaderEl =
-        resolvedStartEl.querySelector("summary, :scope > p, :scope > div > p") ||
-        resolvedStartEl;
-      const startRect = startHeaderEl.getBoundingClientRect();
       let crossBlockMode = false;
+      let lastHoverId = startBlockId;
 
       const onMove = (ev) => {
-        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+        const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+        if (dist < 4) return;
         const latestDoc = editor.getJSON();
+        const hoverId = findBlockIdAtPoint(latestDoc, ev.clientX, ev.clientY);
 
         if (!crossBlockMode) {
-          const outsideStartVertically =
-            ev.clientY < startRect.top - 2 || ev.clientY > startRect.bottom + 2;
-          const hoverId = findBlockIdAtPoint(latestDoc, ev.clientX, ev.clientY);
-
-          if (
-            (hoverId && hoverId !== startBlockId) ||
-            outsideStartVertically
-          ) {
-            crossBlockMode = true;
-            dom.classList.add("nosha-selecting-blocks");
-            window.getSelection()?.removeAllRanges();
-            editor.commands.blur();
-          } else {
+          const sweepCheck = collectBlocksInSweep(dom, latestDoc, {
+            top: Math.min(startY, ev.clientY),
+            bottom: Math.max(startY, ev.clientY),
+          });
+          const shouldSwitch = shouldEnterCrossBlockSelection({
+            startBlockId,
+            hoverBlockId: hoverId,
+            sweepIds: sweepCheck,
+            distancePx: dist,
+            thresholdPx: 4,
+          });
+          if (!shouldSwitch) {
             return;
           }
+          crossBlockMode = true;
+          dom.classList.add("nosha-selecting-blocks");
+          window.getSelection()?.removeAllRanges();
+          editor.commands.blur();
         }
 
         ev.preventDefault();
         window.getSelection()?.removeAllRanges();
 
-        const sweepTop = Math.min(startY, ev.clientY);
-        const sweepBottom = Math.max(startY, ev.clientY);
-        const normalized = collectBlocksInSweep(dom, latestDoc, {
-          top: sweepTop,
-          bottom: sweepBottom,
+        if (hoverId) {
+          lastHoverId = hoverId;
+        }
+        const visibleIds = getSelectableOrderedBlockIds(latestDoc);
+        const normalized = computeCrossBlockRange({
+          docJson: latestDoc,
+          visibleIds,
+          startBlockId,
+          currentBlockId: lastHoverId,
         });
         if (normalized.length > 0) {
           setSelectedIds(normalized);
-          setSelectionAnchorIdx(normalized[0]);
-        } else {
-          const fallbackId = findBlockIdAtPoint(latestDoc, ev.clientX, ev.clientY);
-          if (fallbackId) {
-            setSelectedIds([fallbackId]);
-            setSelectionAnchorIdx(fallbackId);
-          }
+          setSelectionAnchorIdx(startBlockId);
+          selectionFocusIdRef.current = lastHoverId;
         }
 
         const popupScroller = dom.closest("[data-popup-body-id]");
@@ -1444,14 +1775,27 @@ export default function BlockControls({
         return;
       }
 
+      const popupScroller = dom.closest("[data-popup-body-id]");
       const startX = e.clientX;
       const startY = e.clientY;
+      const startScrollX = popupScroller ? popupScroller.scrollLeft : window.scrollX;
+      const startScrollY = popupScroller ? popupScroller.scrollTop : window.scrollY;
       let active = false;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
-        if (!active && Math.hypot(dx, dy) < 6) return;
+        const curScrollX = popupScroller ? popupScroller.scrollLeft : window.scrollX;
+        const curScrollY = popupScroller ? popupScroller.scrollTop : window.scrollY;
+        const rect = computeMarqueeRect({
+          startClientX: startX,
+          startClientY: startY,
+          startScrollX,
+          startScrollY,
+          currentClientX: ev.clientX,
+          currentClientY: ev.clientY,
+          currentScrollX: curScrollX,
+          currentScrollY: curScrollY,
+        });
+        if (!active && Math.hypot(rect.width, rect.height) < 6) return;
         if (!active) {
           active = true;
           dom.classList.add("nosha-selecting-blocks");
@@ -1461,23 +1805,25 @@ export default function BlockControls({
         ev.preventDefault();
         window.getSelection()?.removeAllRanges();
 
-        const left = Math.min(startX, ev.clientX);
-        const top = Math.min(startY, ev.clientY);
-        const width = Math.abs(dx);
-        const height = Math.abs(dy);
-        setMarquee({ left, top, width, height });
+        setMarquee({
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        });
 
         const docJson = editor.getJSON();
         const normalized = collectBlocksInSweep(dom, docJson, {
-          top,
-          bottom: top + height,
-          left,
-          right: left + width,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          strict2D: true,
         });
         setSelectedIds(normalized);
         setSelectionAnchorIdx(normalized[0] || null);
+        selectionFocusIdRef.current = normalized[normalized.length - 1] || null;
 
-        const popupScroller = dom.closest("[data-popup-body-id]");
         if (popupScroller) {
           const scRect = popupScroller.getBoundingClientRect();
           if (ev.clientY < scRect.top + 36) {
@@ -1485,6 +1831,10 @@ export default function BlockControls({
           } else if (ev.clientY > scRect.bottom - 36) {
             popupScroller.scrollBy({ top: 10, behavior: "auto" });
           }
+        } else if (ev.clientY < 70) {
+          window.scrollBy({ top: -10, behavior: "auto" });
+        } else if (ev.clientY > window.innerHeight - 70) {
+          window.scrollBy({ top: 10, behavior: "auto" });
         }
       };
 
@@ -1496,6 +1846,7 @@ export default function BlockControls({
         if (!active && selectedIdsRef.current.length > 0) {
           setSelectedIds([]);
           setSelectionAnchorIdx(null);
+          selectionFocusIdRef.current = null;
         }
       };
 
@@ -1514,6 +1865,7 @@ export default function BlockControls({
         if (selectedIdsRef.current.length > 0) {
           setSelectedIds([]);
           setSelectionAnchorIdx(null);
+          selectionFocusIdRef.current = null;
         }
         if (menuStateRef.current) {
           closeMenu();
@@ -1757,71 +2109,157 @@ export default function BlockControls({
 
   if (!editor) return null;
 
-  // Pointer-based professional drag & click handler for the ⋮⋮ handle
+  // Unified tree-aware pointer drag & click handler for ⋮⋮ handle (top-level AND nested blocks!)
   function handleGripPointerDown(e, block, idx) {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
 
-    const bid = block.attrs?.id;
+    const bid = typeof block === "string" ? block : block?.attrs?.id;
     if (!bid) return;
 
     const btnRect = e.currentTarget.getBoundingClientRect();
     const startX = e.clientX;
     const startY = e.clientY;
+    const initialDoc = editor.getJSON();
+    const { byId: initialById } = buildBlockTreeIndex(initialDoc);
     const curBlocks = blocksRef.current;
     const curSel = selectedIdsRef.current;
 
-    const draggingMulti = curSel.includes(bid) && curSel.length > 1;
-    const sourceIndices = draggingMulti
-      ? curSel
-          .map((id) => curBlocks.findIndex((b) => b.attrs?.id === id))
-          .filter((i) => i !== -1)
-          .sort((a, b) => a - b)
-      : [idx];
-    const sourceIds = sourceIndices
-      .map((i) => curBlocks[i]?.attrs?.id)
-      .filter(Boolean);
+    const entry = initialById.get(bid);
+    const inMultiSel =
+      curSel.length > 1 &&
+      (curSel.includes(bid) ||
+        Boolean(entry?.ancestorIds?.some((a) => curSel.includes(a))));
 
-    const previewText = draggingMulti
-      ? `${sourceIndices.length} ${t.editor.multiSelected}`
-      : extractPlainTextFromDoc(block).slice(0, 32) || block.type;
+    const sourceIds = inMultiSel
+      ? normalizeFlexibleBlockSelection(initialDoc, curSel)
+      : [bid];
+    const sourceNode = entry?.node || block;
+
+    const previewText =
+      sourceIds.length > 1
+        ? `${sourceIds.length} ${t.editor.multiSelected}`
+        : extractPlainTextFromDoc(sourceNode).slice(0, 32) ||
+          sourceNode?.type ||
+          "block";
 
     let isDragging = false;
-    let latestGap = idx;
+    let latestDropTarget = null;
+    didDragRef.current = false;
+
+    const collectTargetEntries = (dom, docJson) => {
+      const visibleIds = getSelectableOrderedBlockIds(docJson);
+      const { byId } = buildBlockTreeIndex(docJson);
+      const entries = [];
+      for (const id of visibleIds) {
+        const treeEntry = byId.get(id);
+        if (!treeEntry) continue;
+        const escapedId =
+          typeof CSS !== "undefined" && typeof CSS.escape === "function"
+            ? CSS.escape(id)
+            : id;
+        const el = dom.querySelector(`[data-block-id="${escapedId}"]`);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (!rect.height && !rect.width) continue;
+        const isToggle =
+          treeEntry.type === "toggle" || treeEntry.type === "toggleHeading";
+        const headerEl = isToggle ? el.querySelector("summary") : null;
+        const headerRect = headerEl ? headerEl.getBoundingClientRect() : rect;
+        const effectiveDepth = treeEntry.ancestorIds.filter((ancId) => {
+          const ancType = byId.get(ancId)?.type;
+          return (
+            ancType !== "bulletList" &&
+            ancType !== "orderedList" &&
+            ancType !== "taskList"
+          );
+        }).length;
+        entries.push({
+          id,
+          rect,
+          headerRect,
+          type: treeEntry.type,
+          isOpen: Boolean(treeEntry.node?.attrs?.isOpen),
+          depth: effectiveDepth,
+        });
+      }
+      return entries;
+    };
 
     const onMove = (ev) => {
       const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
-      if (!isDragging && dist < 4) return;
+      if (!isDragging && dist < DRAG_ACTIVATION_THRESHOLD_PX) return;
       if (!isDragging) {
         isDragging = true;
+        didDragRef.current = true;
         closeMenu();
       }
 
       const dom = getSafeEditorDom(editor);
       if (!dom) return;
+      const latestDoc = editor.getJSON();
       const containerTop =
         containerRef.current?.parentElement?.getBoundingClientRect().top ??
         dom.getBoundingClientRect().top;
-      const rects = Array.from(dom.children).map((el) =>
-        el.getBoundingClientRect(),
-      );
-      const { gapIndex, lineTop } = resolveDropGapFromRects(
-        rects,
-        ev.clientY,
-        containerTop,
-      );
-      latestGap = gapIndex;
+      const isRtl =
+        typeof document !== "undefined" &&
+        document.documentElement.dir === "rtl";
 
-      setDragState({
-        sourceIndices,
-        sourceIds,
-        label: previewText,
+      const targetEntries = collectTargetEntries(dom, latestDoc);
+      const dropTarget = resolveTreeDropTarget({
+        docJson: latestDoc,
+        targetEntries,
         clientX: ev.clientX,
         clientY: ev.clientY,
-        gapIndex,
-        lineTop,
+        containerTop,
+        isRtl,
+        draggedIds: sourceIds,
       });
+      latestDropTarget = dropTarget;
+
+      // Auto-open collapsed Toggle after ~400ms continuous hover during drag
+      const hoverToggleId = dropTarget?.hoverClosedToggleId || null;
+      if (hoverToggleId !== hoverClosedToggleIdRef.current) {
+        clearHoverToggleTimer();
+        if (hoverToggleId) {
+          hoverClosedToggleIdRef.current = hoverToggleId;
+          hoverClosedToggleTimerRef.current = setTimeout(() => {
+            autoOpenCollapsedToggle(hoverToggleId);
+            hoverClosedToggleTimerRef.current = null;
+          }, TOGGLE_AUTO_OPEN_HOVER_MS);
+        }
+      }
+
+      if (dropTarget) {
+        setDragState({
+          sourceIndices: idx >= 0 ? [idx] : [],
+          sourceIds,
+          label: previewText,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          lineTop: dropTarget.lineTop,
+          indentPx: dropTarget.indentPx,
+          depth: dropTarget.depth,
+          placement: dropTarget.placement,
+          isInsideContainer: dropTarget.isInsideContainer,
+          targetBlockId: dropTarget.targetBlockId,
+        });
+      } else {
+        setDragState({
+          sourceIndices: idx >= 0 ? [idx] : [],
+          sourceIds,
+          label: previewText,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          lineTop: null,
+          indentPx: 0,
+          depth: 0,
+          placement: null,
+          isInsideContainer: false,
+          targetBlockId: null,
+        });
+      }
 
       const popupScroller = dom.closest("[data-popup-body-id]");
       if (popupScroller) {
@@ -1838,17 +2276,50 @@ export default function BlockControls({
       }
     };
 
-    const onUp = (ev) => {
+    const cleanupDragListeners = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      clearHoverToggleTimer();
+    };
+
+    const onCancel = () => {
+      cleanupDragListeners();
+      setDragState(null);
+      if (isDragging) {
+        didDragRef.current = true;
+        setTimeout(() => {
+          didDragRef.current = false;
+        }, 0);
+      }
+    };
+
+    const onUp = (ev) => {
+      cleanupDragListeners();
 
       if (isDragging) {
         setDragState(null);
-        void moveSelectedBlocksToGap(sourceIndices, latestGap, draggingMulti);
+        didDragRef.current = true;
+        setTimeout(() => {
+          didDragRef.current = false;
+        }, 0);
+        if (latestDropTarget) {
+          const latestDoc = editor.getJSON();
+          const res = moveBlockIdsInTree(latestDoc, sourceIds, latestDropTarget);
+          if (res.changed) {
+            editor.commands.setContent(res.doc, { emitUpdate: false });
+            void onPersistDoc?.(res.doc, { atomic: true });
+            if (inMultiSel && res.movedIds.length > 0) {
+              setSelectedIds(res.movedIds);
+              setSelectionAnchorIdx(res.movedIds[0]);
+              selectionFocusIdRef.current = res.movedIds[res.movedIds.length - 1];
+            }
+          }
+        }
         return;
       }
 
-      // Click (not drag) on ⋮⋮ handle
+      // Quick click (distance < 5px) on ⋮⋮ handle
       if (ev.shiftKey && selectionAnchorRef.current !== null) {
         const docJson = editor.getJSON();
         const visibleIds = getSelectableOrderedBlockIds(docJson);
@@ -1859,16 +2330,18 @@ export default function BlockControls({
             : typeof selectionAnchorRef.current === "number"
               ? curBlocks[selectionAnchorRef.current]?.attrs?.id || bid
               : selectedIdsRef.current.find((id) => visibleIds.includes(id)) || bid;
-        const anchorPos = visibleIds.indexOf(anchorId);
-        const curPos = visibleIds.indexOf(bid);
-        if (anchorPos !== -1 && curPos !== -1) {
-          const range = getIndexRange(anchorPos, curPos, visibleIds.length);
-          setSelectedIds(
-            normalizeFlexibleBlockSelection(
-              docJson,
-              range.map((i) => visibleIds[i]),
-            ),
-          );
+        const result = computeShiftClickSelection({
+          docJson,
+          visibleIds,
+          hasBlockSelection: true,
+          activeBlockId: anchorId,
+          anchorId,
+          clickedBlockId: bid,
+        });
+        if (result && result.selectedIds.length > 0) {
+          setSelectedIds(result.selectedIds);
+          setSelectionAnchorIdx(result.anchorId);
+          selectionFocusIdRef.current = result.focusId;
           closeMenu();
           return;
         }
@@ -1883,6 +2356,7 @@ export default function BlockControls({
           return normalizeFlexibleBlockSelection(docJson, nextRaw);
         });
         setSelectionAnchorIdx(bid);
+        selectionFocusIdRef.current = bid;
         closeMenu();
         return;
       }
@@ -1892,17 +2366,20 @@ export default function BlockControls({
       if (menuStateRef.current?.blockId === bid) {
         closeMenu();
         setSelectedIds([]);
+        setSelectionAnchorIdx(null);
+        selectionFocusIdRef.current = null;
       } else {
         const docJson = editor.getJSON();
         const { byId } = buildBlockTreeIndex(docJson);
-        const entry = byId.get(bid);
+        const curEntry = byId.get(bid);
         const curSelNow = selectedIdsRef.current;
         const alreadyCovered =
           curSelNow.includes(bid) ||
-          Boolean(entry?.ancestorIds?.some((a) => curSelNow.includes(a)));
+          Boolean(curEntry?.ancestorIds?.some((a) => curSelNow.includes(a)));
         if (!alreadyCovered) {
           setSelectedIds([bid]);
           setSelectionAnchorIdx(bid);
+          selectionFocusIdRef.current = bid;
         }
         openBlockMenuAt(bid, idx, btnRect.left, btnRect.bottom + 6);
       }
@@ -1910,6 +2387,7 @@ export default function BlockControls({
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
   }
 
   async function moveBlocksToPage(targetIndices, targetPageId) {
@@ -1947,18 +2425,41 @@ export default function BlockControls({
       searchText: extractPlainTextFromDoc(nextTargetDoc),
       updatedAt: new Date().toISOString(),
     });
+    const movingSubDoc = { type: "doc", content: movingNodes };
+    const movingBlockSet = collectAllBlockIdsFromDoc(movingSubDoc);
+    const movingPopupIdSet = new Set(collectAllPopupIdsFromDoc(movingSubDoc));
     const pops = await db.popupDocuments
       .where("[userId+sourceDocumentId]")
       .equals([user.id, documentId])
       .toArray();
     for (const p of pops) {
-      if (movingIds.includes(p.sourceBlockId)) {
-        await db.popupDocuments.put({ ...p, sourceDocumentId: targetPageId });
+      if (movingBlockSet.has(p.sourceBlockId) || movingPopupIdSet.has(p.id)) {
+        movingPopupIdSet.add(p.id);
+        const movedPop = {
+          ...p,
+          sourceDocumentId: targetPageId,
+          localRevision: (p.localRevision || 0) + 1,
+          updatedAt: new Date().toISOString(),
+        };
+        await db.popupDocuments.put(movedPop);
+        await syncEngine.enqueueOp(user.id, {
+          entityType: "popup_document",
+          entityId: movedPop.id,
+          opType: "upsert_popup",
+          baseVersion: p.serverVersion ?? 1,
+          baseDoc: p.contentJson || null,
+          baseMeta: { title: p.title || "" },
+          localRevision: movedPop.localRevision,
+          payload: movedPop,
+        });
       }
     }
 
     editor.commands.setContent(nextSourceDoc, { emitUpdate: false });
-    await onPersistDoc?.(nextSourceDoc);
+    await onPersistDoc?.(nextSourceDoc, {
+      atomic: true,
+      skipRescuePopupIds: Array.from(movingPopupIdSet),
+    });
 
     await syncEngine.enqueueOp(user.id, {
       entityType: "move_blocks",
@@ -1988,18 +2489,6 @@ export default function BlockControls({
     setBlocks(nextDoc.content || []);
     setMenuRefreshTick((tick) => tick + 1);
     onPersistDoc?.(nextDoc);
-  }
-
-  function turnBlockInto(blockId, targetType, extraAttrs = {}) {
-    const json = editor.getJSON();
-    const nextContent = (json.content || []).map((n) => {
-      if (n.attrs?.id !== blockId) return n;
-      return convertBlockNodeType(n, targetType, extraAttrs);
-    });
-    const nextDoc = { type: "doc", content: nextContent };
-    editor.commands.setContent(nextDoc, { emitUpdate: false });
-    onPersistDoc?.(nextDoc);
-    closeMenu();
   }
 
   const activeIdx =
@@ -2086,12 +2575,10 @@ export default function BlockControls({
     const showPaste = matches(`${t.contextMenu.paste} paste لصق`);
     const showSelect = matches(`${t.editor.selectBlock} select تحديد`);
     const showMoveUp =
-      isTopLevelBlock &&
-      menuIndices.length > 0 &&
+      menuBlockIds.length > 0 &&
       matches(`${t.editor.moveUp} move up أعلى تحريك`);
     const showMoveDown =
-      isTopLevelBlock &&
-      menuIndices.length > 0 &&
+      menuBlockIds.length > 0 &&
       matches(`${t.editor.moveDown} move down أسفل تحريك`);
     const showCopyLink = matches(`${t.editor.copyBlockLink} link رابط نسخ`);
     const showMoveTo =
@@ -2099,9 +2586,9 @@ export default function BlockControls({
       menuIndices.length > 0 &&
       matches(`${t.editor.moveBlockTo} move to page نقل صفحة`);
     const showTurnInto =
-      isTopLevelBlock &&
+      menuBlockIds.length > 0 &&
       matches(
-        `${t.editor.turnInto} turn into تحويل p h1 h2 h3 toggle code كود عنوان`,
+        `${t.editor.turnInto} turn into تحويل p h1 h2 h3 toggle list todo quote callout code كود عنوان قائمة اقتباس تنبيه`,
       );
     const showDirAlign = matches(
       `rtl ltr direction alignment اتجاه محاذاة يمين يسار وسط`,
@@ -2261,7 +2748,15 @@ export default function BlockControls({
                         try {
                           const txt = await navigator.clipboard?.readText?.();
                           if (txt) {
-                            editor.chain().focus().insertContent(txt).run();
+                            const parsed = parseExternalPasteToNodes(txt, {
+                              direction: "rtl",
+                              alignment: "right",
+                            });
+                            editor
+                              .chain()
+                              .focus()
+                              .insertContent(parsed || txt)
+                              .run();
                           }
                         } catch {
                           // ignore if clipboard permission blocked
@@ -2315,10 +2810,7 @@ export default function BlockControls({
                   <button
                     type="button"
                     onClick={() => {
-                      void moveSelectedBlocksToGap(
-                        menuIndices,
-                        Math.max(0, menuIndices[0] - 1),
-                      );
+                      void moveBlockIdsDirection(menuBlockIds, -1, selectedIds.length > 0);
                       closeMenu();
                     }}
                     className="w-full flex items-center justify-between gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] cursor-pointer"
@@ -2337,13 +2829,7 @@ export default function BlockControls({
                   <button
                     type="button"
                     onClick={() => {
-                      void moveSelectedBlocksToGap(
-                        menuIndices,
-                        Math.min(
-                          blocks.length,
-                          menuIndices[menuIndices.length - 1] + 2,
-                        ),
-                      );
+                      void moveBlockIdsDirection(menuBlockIds, 1, selectedIds.length > 0);
                       closeMenu();
                     }}
                     className="w-full flex items-center justify-between gap-2 rounded-[5px] px-2 py-1.5 hover:bg-[var(--surface-hover)] cursor-pointer"
@@ -2442,28 +2928,125 @@ export default function BlockControls({
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {[
-                    { label: "P", fn: () => turnBlockInto(bid, "paragraph") },
+                    {
+                      label: "P",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "paragraph",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
                     {
                       label: "H1",
-                      fn: () => turnBlockInto(bid, "heading", { level: 1 }),
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "heading",
+                          { level: 1 },
+                          selectedIds.length > 0,
+                        ),
                     },
                     {
                       label: "H2",
-                      fn: () => turnBlockInto(bid, "heading", { level: 2 }),
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "heading",
+                          { level: 2 },
+                          selectedIds.length > 0,
+                        ),
                     },
                     {
                       label: "H3",
-                      fn: () => turnBlockInto(bid, "heading", { level: 3 }),
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "heading",
+                          { level: 3 },
+                          selectedIds.length > 0,
+                        ),
                     },
-                    { label: "Toggle", fn: () => turnBlockInto(bid, "toggle") },
+                    {
+                      label: "• List",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "bulletList",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
+                    {
+                      label: "1. List",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "orderedList",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
+                    {
+                      label: "To-do",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "taskList",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
+                    {
+                      label: "Toggle",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "toggle",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
                     {
                       label: "Toggle H3",
                       fn: () =>
-                        turnBlockInto(bid, "toggleHeading", { level: 3 }),
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "toggleHeading",
+                          { level: 3 },
+                          selectedIds.length > 0,
+                        ),
+                    },
+                    {
+                      label: "Quote",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "blockquote",
+                          {},
+                          selectedIds.length > 0,
+                        ),
+                    },
+                    {
+                      label: "Callout",
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "callout",
+                          { icon: "💡", tone: "neutral" },
+                          selectedIds.length > 0,
+                        ),
                     },
                     {
                       label: "Code",
-                      fn: () => turnBlockInto(bid, "codeBlock"),
+                      fn: () =>
+                        turnBlocksInto(
+                          menuBlockIds,
+                          "codeBlock",
+                          {},
+                          selectedIds.length > 0,
+                        ),
                     },
                   ].map((item) => (
                     <button
@@ -2623,6 +3206,11 @@ export default function BlockControls({
           {`.nosha-prosemirror [data-block-id="${String(hoveredIndicatorBlockId).replace(/["\\]/g, "\\$&")}"] { outline: 1px solid var(--border-strong); outline-offset: 2px; border-radius: 5px; transition: outline-color 120ms ease; }`}
         </style>
       )}
+      {dragState?.isInsideContainer && dragState?.targetBlockId && (
+        <style>
+          {`.nosha-prosemirror [data-block-id="${String(dragState.targetBlockId).replace(/["\\]/g, "\\$&")}"] { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 6px; background-color: var(--accent-soft); }`}
+        </style>
+      )}
       {/* Top-layer Block Action Popup Portal (always renders above Explanation Popups) */}
       {renderBlockMenuPortal()}
 
@@ -2652,11 +3240,15 @@ export default function BlockControls({
           document.body,
         )}
 
-      {/* Notion 3px Blue Horizontal Drop Indicator Line */}
-      {dragState && (
+      {/* Notion 3px Blue Horizontal Drop Indicator Line (indented to target tree depth!) */}
+      {dragState && dragState.lineTop !== null && (
         <div
-          style={{ top: `${dragState.lineTop}px` }}
-          className="pointer-events-none absolute inset-x-0 z-40 flex items-center"
+          style={{
+            top: `${dragState.lineTop}px`,
+            insetInlineStart: `${dragState.indentPx || 0}px`,
+            insetInlineEnd: 0,
+          }}
+          className="pointer-events-none absolute z-40 flex items-center"
         >
           <span className="h-2 w-2 rounded-full bg-[var(--accent)] -ms-1 shrink-0" />
           <div className="h-[3px] flex-1 bg-[var(--accent)] rounded-full" />
@@ -2688,26 +3280,7 @@ export default function BlockControls({
           <button
             type="button"
             onClick={() => {
-              const view = getSafeEditorView(editor);
-              const dom = getSafeEditorDom(editor);
-              const targetChild =
-                dom &&
-                (desktopGutterIsChild
-                  ? dom.querySelector(`[data-block-id="${desktopGutterBid}"]`)
-                  : dom.children[desktopGutterIdx]);
-              if (targetChild && view) {
-                try {
-                  const pos = view.posAtDOM(targetChild, 0);
-                  const resolved = editor.state.doc.resolve(pos);
-                  const endPos = resolved.end(resolved.depth);
-                  editor.chain().focus(endPos).run();
-                } catch {
-                  editor.chain().focus().run();
-                }
-              } else {
-                editor.chain().focus().run();
-              }
-              onOpenSlash?.();
+              onOpenSlash?.(desktopGutterBid);
             }}
             aria-label={t.common.add}
             title="/ commands"
@@ -2718,81 +3291,13 @@ export default function BlockControls({
 
           <button
             type="button"
-            onPointerDown={(e) => {
-              if (desktopGutterIsChild) {
+            onClick={(e) => {
+              if (didDragRef.current) {
                 e.preventDefault();
                 e.stopPropagation();
-                editor.commands.blur();
-
-                if (e.shiftKey) {
-                  const docJson = editor.getJSON();
-                  const visibleIds = getSelectableOrderedBlockIds(docJson);
-                  const anchorId =
-                    typeof selectionAnchorRef.current === "string" &&
-                    visibleIds.includes(selectionAnchorRef.current)
-                      ? selectionAnchorRef.current
-                      : typeof selectionAnchorRef.current === "number"
-                        ? blocksRef.current[selectionAnchorRef.current]?.attrs?.id ||
-                          desktopGutterBid
-                        : selectedIdsRef.current.find((id) =>
-                            visibleIds.includes(id),
-                          ) || desktopGutterBid;
-                  const anchorPos = visibleIds.indexOf(anchorId);
-                  const curPos = visibleIds.indexOf(desktopGutterBid);
-                  if (anchorPos !== -1 && curPos !== -1) {
-                    const range = getIndexRange(
-                      anchorPos,
-                      curPos,
-                      visibleIds.length,
-                    );
-                    setSelectedIds(
-                      normalizeFlexibleBlockSelection(
-                        docJson,
-                        range.map((i) => visibleIds[i]),
-                      ),
-                    );
-                    closeMenu();
-                    return;
-                  }
-                }
-
-                if (e.ctrlKey || e.metaKey) {
-                  const docJson = editor.getJSON();
-                  const prev = selectedIdsRef.current;
-                  const nextRaw = prev.includes(desktopGutterBid)
-                    ? prev.filter((x) => x !== desktopGutterBid)
-                    : [...prev, desktopGutterBid];
-                  setSelectedIds(normalizeFlexibleBlockSelection(docJson, nextRaw));
-                  setSelectionAnchorIdx(desktopGutterBid);
-                  closeMenu();
-                  return;
-                }
-
-                if (menuStateRef.current?.blockId === desktopGutterBid) {
-                  closeMenu();
-                  setSelectedIds([]);
-                } else {
-                  const docJson = editor.getJSON();
-                  const { byId } = buildBlockTreeIndex(docJson);
-                  const entry = byId.get(desktopGutterBid);
-                  const curSel = selectedIdsRef.current;
-                  const alreadyCovered =
-                    curSel.includes(desktopGutterBid) ||
-                    Boolean(entry?.ancestorIds?.some((a) => curSel.includes(a)));
-                  if (!alreadyCovered) {
-                    setSelectedIds([desktopGutterBid]);
-                    setSelectionAnchorIdx(desktopGutterBid);
-                  }
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  openBlockMenuAt(
-                    desktopGutterBid,
-                    desktopGutterIdx,
-                    rect.left,
-                    rect.bottom + 6,
-                  );
-                }
-                return;
               }
+            }}
+            onPointerDown={(e) => {
               handleGripPointerDown(e, desktopGutterBlock, desktopGutterIdx);
             }}
             onContextMenu={(e) => {
@@ -2866,8 +3371,7 @@ export default function BlockControls({
             <button
               type="button"
               onClick={() => {
-                editor.chain().focus().run();
-                onOpenSlash?.();
+                onOpenSlash?.(activeBid);
               }}
               className="h-7 px-2 inline-flex items-center gap-1 rounded-[5px] border border-[var(--border)] bg-[var(--surface)]"
             >

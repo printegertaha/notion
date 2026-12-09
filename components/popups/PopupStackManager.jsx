@@ -8,7 +8,10 @@ import { getLocalDb } from "@/lib/local/db.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
 import { enqueueEntityWrite } from "@/lib/local/writeQueue.js";
 import { safeIdbWrite } from "@/lib/local/vault.js";
-import { deletePopupSubtreeLocal } from "@/lib/local/popupCleanup.js";
+import {
+  deletePopupSubtreeLocal,
+  markPopupManuallyDeleted,
+} from "@/lib/local/popupCleanup.js";
 import { pushUndoEntry } from "@/lib/local/undoManager.js";
 import { extractPlainTextFromDoc } from "@/lib/sync/mergeDocuments.js";
 import {
@@ -338,7 +341,10 @@ function PopupWindow({
     [onFocusWindow, rect],
   );
 
-  async function savePopup(nextContent, { recordUndo = true, beforeDoc = null } = {}) {
+  async function savePopup(
+    nextContent,
+    { recordUndo = true, beforeDoc = null, atomic = false, popupEffects = null } = {},
+  ) {
     if (!userId) return;
     const latestTitle = titleRef.current;
     let undoEntry = null;
@@ -365,9 +371,10 @@ function PopupWindow({
         undoEntry = {
           kind: "popup_document",
           entityId: popup.id,
-          groupKey: `popup:${popup.id}`,
+          groupKey: atomic || popupEffects ? null : `popup:${popup.id}`,
           before: { title: existing?.title || latestTitle, contentJson: beforeDoc },
           after: { title: latestTitle, contentJson: nextContent },
+          popupEffects: popupEffects || null,
         };
       }
       await syncEngine.enqueueOp(userId, {
@@ -435,6 +442,8 @@ function PopupWindow({
 
   async function deletePopup() {
     if (!userId) return;
+    // Explicitly mark as manual user deletion so the Info Popup rescue guard never converts it to a Toggle
+    markPopupManuallyDeleted(popup.id);
     const db = getLocalDb();
     if (db && popup.sourceDocumentId && popup.sourceBlockId) {
       const pageDoc = await db.pageDocuments.get(popup.sourceDocumentId);
@@ -444,11 +453,42 @@ function PopupWindow({
           popup.sourceBlockId,
           popup.id,
         );
+        const nextLocalRevision = (pageDoc.localRevision || 0) + 1;
+        const searchText = extractPlainTextFromDoc(updatedJson);
         await db.pageDocuments.put({
           ...pageDoc,
           contentJson: updatedJson,
+          searchText,
+          localRevision: nextLocalRevision,
           updatedAt: new Date().toISOString(),
         });
+        await syncEngine.enqueueOp(userId, {
+          entityType: "page_document",
+          entityId: popup.sourceDocumentId,
+          opType: "upsert_document",
+          baseVersion: pageDoc.serverVersion ?? 1,
+          baseDoc: pageDoc.contentJson || null,
+          localRevision: nextLocalRevision,
+          payload: {
+            id: pageDoc.id || popup.sourceDocumentId,
+            pageId: popup.sourceDocumentId,
+            contentJson: updatedJson,
+            searchText,
+            schemaVersion: pageDoc.schemaVersion ?? 1,
+          },
+        });
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("nosha:doc-merged", {
+              detail: {
+                entityType: "page_document",
+                entityId: popup.sourceDocumentId,
+                doc: updatedJson,
+                baseClientDoc: pageDoc.contentJson,
+              },
+            }),
+          );
+        }
       } else {
         const parentPop = await db.popupDocuments.get(popup.sourceDocumentId);
         if (parentPop?.contentJson) {
@@ -457,11 +497,38 @@ function PopupWindow({
             popup.sourceBlockId,
             popup.id,
           );
-          await db.popupDocuments.put({
+          const nextLocalRevision = (parentPop.localRevision || 0) + 1;
+          const searchText = extractPlainTextFromDoc(updatedJson);
+          const updatedParentPop = {
             ...parentPop,
             contentJson: updatedJson,
+            searchText,
+            localRevision: nextLocalRevision,
             updatedAt: new Date().toISOString(),
+          };
+          await db.popupDocuments.put(updatedParentPop);
+          await syncEngine.enqueueOp(userId, {
+            entityType: "popup_document",
+            entityId: parentPop.id,
+            opType: "upsert_popup",
+            baseVersion: parentPop.serverVersion ?? 1,
+            baseDoc: parentPop.contentJson || null,
+            baseMeta: { title: parentPop.title || "" },
+            localRevision: nextLocalRevision,
+            payload: updatedParentPop,
           });
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(
+              new CustomEvent("nosha:doc-merged", {
+                detail: {
+                  entityType: "popup_document",
+                  entityId: parentPop.id,
+                  doc: updatedJson,
+                  baseClientDoc: parentPop.contentJson,
+                },
+              }),
+            );
+          }
         }
       }
     }

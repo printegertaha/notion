@@ -403,7 +403,12 @@ export default function AppProviders({
           performUndo(user.id);
           return;
         }
-        if (e.code === "KeyY" && !e.shiftKey && !e.altKey && user?.id) {
+        if (
+          ((e.code === "KeyY" && !e.shiftKey) ||
+            (e.code === "KeyZ" && e.shiftKey)) &&
+          !e.altKey &&
+          user?.id
+        ) {
           e.preventDefault();
           performRedo(user.id);
         }
