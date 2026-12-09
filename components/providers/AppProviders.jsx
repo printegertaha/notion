@@ -18,6 +18,7 @@ import {
   saveVaultSession,
 } from "@/lib/local/vault.js";
 import { syncEngine } from "@/lib/local/syncEngine.js";
+import { matchesActiveColorShadeDigit } from "@/lib/editor/textColors.js";
 import { clearAssetUrlCaches } from "@/lib/storage/uploader.js";
 import { clearCommunityCache } from "@/lib/local/communityCache.js";
 import QueryProvider from "@/components/providers/QueryProvider.jsx";
@@ -311,6 +312,11 @@ export default function AppProviders({
   // NOTE: Ctrl+L is explicitly forbidden and NEVER bound.
   useEffect(() => {
     const onKeyDown = (e) => {
+      // Yield Alt+1..9 / Ctrl+Alt+1..9 while an editor color-shade chord is active
+      if (matchesActiveColorShadeDigit(e)) {
+        return;
+      }
+
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) {
         if (e.altKey && !e.shiftKey && !e.repeat) {

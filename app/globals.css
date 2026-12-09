@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
+@import "./nosha-color-shades.css";
 
 :root {
   color-scheme: light dark;
@@ -26,6 +27,26 @@
   --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 92%, var(--text) 8%);
   --skeleton-highlight: color-mix(in oklab, var(--surface) 98%, var(--text) 2%);
   --shadow-popover: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px, rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
+  --nosha-text-red: #d9383a;
+  --nosha-text-yellow: #9a6d00;
+  --nosha-text-pink: #d63384;
+  --nosha-text-black: #111111;
+  --nosha-text-blue: #1d6fd1;
+  --nosha-text-green: #2f7d4e;
+  --nosha-text-orange: #c05400;
+  --nosha-text-purple: #7e4bb8;
+  --nosha-text-white: #ffffff;
+  --nosha-text-gray: #6b7280;
+  --nosha-bg-red: #fde2e2;
+  --nosha-bg-yellow: #fef3c7;
+  --nosha-bg-pink: #fce7f3;
+  --nosha-bg-black: #18181b;
+  --nosha-bg-blue: #dbeafe;
+  --nosha-bg-green: #dcfce7;
+  --nosha-bg-orange: #ffedd5;
+  --nosha-bg-purple: #f3e8ff;
+  --nosha-bg-white: #ffffff;
+  --nosha-bg-gray: #e5e7eb;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -53,6 +74,26 @@
     --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 91%, var(--text) 9%);
     --skeleton-highlight: color-mix(in oklab, var(--surface) 74%, var(--text) 26%);
     --shadow-popover: rgba(15, 15, 15, 0.1) 0px 0px 0px 1px, rgba(15, 15, 15, 0.2) 0px 3px 6px, rgba(15, 15, 15, 0.4) 0px 9px 24px;
+    --nosha-text-red: #f87171;
+    --nosha-text-yellow: #facc15;
+    --nosha-text-pink: #f472b6;
+    --nosha-text-black: #111111;
+    --nosha-text-blue: #60a5fa;
+    --nosha-text-green: #4ade80;
+    --nosha-text-orange: #fb923c;
+    --nosha-text-purple: #c084fc;
+    --nosha-text-white: #ffffff;
+    --nosha-text-gray: #9ca3af;
+    --nosha-bg-red: rgba(239, 68, 68, 0.28);
+    --nosha-bg-yellow: rgba(234, 179, 8, 0.26);
+    --nosha-bg-pink: rgba(236, 72, 153, 0.28);
+    --nosha-bg-black: #09090b;
+    --nosha-bg-blue: rgba(59, 130, 246, 0.28);
+    --nosha-bg-green: rgba(34, 197, 94, 0.25);
+    --nosha-bg-orange: rgba(249, 115, 22, 0.28);
+    --nosha-bg-purple: rgba(168, 85, 247, 0.28);
+    --nosha-bg-white: #ffffff;
+    --nosha-bg-gray: rgba(156, 163, 175, 0.24);
   }
 }
 
@@ -81,6 +122,26 @@
   --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 92%, var(--text) 8%);
   --skeleton-highlight: color-mix(in oklab, var(--surface) 98%, var(--text) 2%);
   --shadow-popover: rgba(15, 15, 15, 0.05) 0px 0px 0px 1px, rgba(15, 15, 15, 0.1) 0px 3px 6px, rgba(15, 15, 15, 0.2) 0px 9px 24px;
+  --nosha-text-red: #d9383a;
+  --nosha-text-yellow: #9a6d00;
+  --nosha-text-pink: #d63384;
+  --nosha-text-black: #111111;
+  --nosha-text-blue: #1d6fd1;
+  --nosha-text-green: #2f7d4e;
+  --nosha-text-orange: #c05400;
+  --nosha-text-purple: #7e4bb8;
+  --nosha-text-white: #ffffff;
+  --nosha-text-gray: #6b7280;
+  --nosha-bg-red: #fde2e2;
+  --nosha-bg-yellow: #fef3c7;
+  --nosha-bg-pink: #fce7f3;
+  --nosha-bg-black: #18181b;
+  --nosha-bg-blue: #dbeafe;
+  --nosha-bg-green: #dcfce7;
+  --nosha-bg-orange: #ffedd5;
+  --nosha-bg-purple: #f3e8ff;
+  --nosha-bg-white: #ffffff;
+  --nosha-bg-gray: #e5e7eb;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -108,6 +169,26 @@
   --skeleton-tone-subtle: color-mix(in oklab, var(--surface) 91%, var(--text) 9%);
   --skeleton-highlight: color-mix(in oklab, var(--surface) 74%, var(--text) 26%);
   --shadow-popover: rgba(15, 15, 15, 0.1) 0px 0px 0px 1px, rgba(15, 15, 15, 0.2) 0px 3px 6px, rgba(15, 15, 15, 0.4) 0px 9px 24px;
+  --nosha-text-red: #f87171;
+  --nosha-text-yellow: #facc15;
+  --nosha-text-pink: #f472b6;
+  --nosha-text-black: #111111;
+  --nosha-text-blue: #60a5fa;
+  --nosha-text-green: #4ade80;
+  --nosha-text-orange: #fb923c;
+  --nosha-text-purple: #c084fc;
+  --nosha-text-white: #ffffff;
+  --nosha-text-gray: #9ca3af;
+  --nosha-bg-red: rgba(239, 68, 68, 0.28);
+  --nosha-bg-yellow: rgba(234, 179, 8, 0.26);
+  --nosha-bg-pink: rgba(236, 72, 153, 0.28);
+  --nosha-bg-black: #09090b;
+  --nosha-bg-blue: rgba(59, 130, 246, 0.28);
+  --nosha-bg-green: rgba(34, 197, 94, 0.25);
+  --nosha-bg-orange: rgba(249, 115, 22, 0.28);
+  --nosha-bg-purple: rgba(168, 85, 247, 0.28);
+  --nosha-bg-white: #ffffff;
+  --nosha-bg-gray: rgba(156, 163, 175, 0.24);
 }
 
 html,
@@ -304,6 +385,17 @@ body {
   unicode-bidi: isolate;
 }
 
+/* Soft rounded Badge / Pill styling for inline text background highlights */
+.nosha-prosemirror mark {
+  color: inherit;
+  border-radius: 4px;
+  padding: 1px 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
 .nosha-prosemirror pre {
   font-family: var(--font-nosha-mono), ui-monospace, monospace;
   background: var(--code-bg);
@@ -376,23 +468,85 @@ body {
   border-radius: 6px;
 }
 
-/* Notion-style whole-block selection tint & drag state (calm non-intrusive blue highlight) */
+/* Notion-style whole-block selection tint & inline text selection tokens */
 :root {
   --nosha-select-bg: rgba(35, 131, 226, 0.10);
+  --nosha-text-select-bg: rgba(35, 131, 226, 0.24);
+  --nosha-mark-select-bg-on-light: rgba(35, 131, 226, 0.15);
+  --nosha-mark-select-bg-on-dark: rgba(96, 165, 250, 0.18);
+  --nosha-mark-select-bg: var(--nosha-mark-select-bg-on-light);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --nosha-select-bg: rgba(35, 131, 226, 0.14);
+    --nosha-text-select-bg: rgba(35, 131, 226, 0.34);
+    --nosha-mark-select-bg: var(--nosha-mark-select-bg-on-dark);
   }
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   --nosha-select-bg: rgba(35, 131, 226, 0.14);
+  --nosha-text-select-bg: rgba(35, 131, 226, 0.34);
+  --nosha-mark-select-bg: var(--nosha-mark-select-bg-on-dark);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
   --nosha-select-bg: rgba(35, 131, 226, 0.10);
+  --nosha-text-select-bg: rgba(35, 131, 226, 0.24);
+  --nosha-mark-select-bg: var(--nosha-mark-select-bg-on-light);
+}
+
+/* Inline text selection inside editor: preserve actual text color & shades (1-9) over blue selection */
+.nosha-prosemirror::selection,
+.nosha-prosemirror *::selection {
+  background-color: var(--nosha-text-select-bg);
+  color: currentColor;
+}
+
+/* Highlighted text pills (<mark>): lighter translucent selection veil so highlight color & shades (1-9) remain clearly visible */
+.nosha-prosemirror mark::selection,
+.nosha-prosemirror mark *::selection {
+  background-color: var(--nosha-mark-select-bg);
+  color: currentColor;
+}
+
+/* Adaptive selection veil for dark highlight pills in light mode & light highlight pills in dark mode */
+.nosha-prosemirror mark[data-nosha-fg-light="light"]::selection,
+.nosha-prosemirror mark[data-nosha-fg-light="light"] *::selection {
+  background-color: var(--nosha-mark-select-bg-on-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  .nosha-prosemirror mark[data-nosha-fg-dark="light"]::selection,
+  .nosha-prosemirror mark[data-nosha-fg-dark="light"] *::selection {
+    background-color: var(--nosha-mark-select-bg-on-dark);
+  }
+
+  .nosha-prosemirror mark[data-nosha-fg-dark="dark"]::selection,
+  .nosha-prosemirror mark[data-nosha-fg-dark="dark"] *::selection {
+    background-color: var(--nosha-mark-select-bg-on-light);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nosha-prosemirror mark[data-nosha-fg-light="light"]::selection,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nosha-prosemirror mark[data-nosha-fg-light="light"] *::selection {
+  background-color: var(--nosha-mark-select-bg-on-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nosha-prosemirror mark[data-nosha-fg-light="dark"]::selection,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .nosha-prosemirror mark[data-nosha-fg-light="dark"] *::selection {
+  background-color: var(--nosha-mark-select-bg-on-light);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .nosha-prosemirror mark[data-nosha-fg-dark="light"]::selection,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .nosha-prosemirror mark[data-nosha-fg-dark="light"] *::selection {
+  background-color: var(--nosha-mark-select-bg-on-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .nosha-prosemirror mark[data-nosha-fg-dark="dark"]::selection,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .nosha-prosemirror mark[data-nosha-fg-dark="dark"] *::selection {
+  background-color: var(--nosha-mark-select-bg-on-light);
 }
 
 .nosha-prosemirror .nosha-block-selected {
@@ -583,6 +737,28 @@ body {
 }
 
 @media print {
+  :root {
+    --nosha-text-red: #d9383a;
+    --nosha-text-yellow: #9a6d00;
+    --nosha-text-pink: #d63384;
+    --nosha-text-black: #111111;
+    --nosha-text-blue: #1d6fd1;
+    --nosha-text-green: #2f7d4e;
+    --nosha-text-orange: #c05400;
+    --nosha-text-purple: #7e4bb8;
+    --nosha-text-white: #ffffff;
+    --nosha-text-gray: #6b7280;
+    --nosha-bg-red: #fde2e2;
+    --nosha-bg-yellow: #fef3c7;
+    --nosha-bg-pink: #fce7f3;
+    --nosha-bg-black: #18181b;
+    --nosha-bg-blue: #dbeafe;
+    --nosha-bg-green: #dcfce7;
+    --nosha-bg-orange: #ffedd5;
+    --nosha-bg-purple: #f3e8ff;
+    --nosha-bg-white: #ffffff;
+    --nosha-bg-gray: #e5e7eb;
+  }
   aside,
   header,
   nav,
@@ -1130,6 +1306,12 @@ dialog.nosha-dialog-focus::backdrop {
   .nosha-skeleton-btn[aria-busy="true"],
   .nosha-skeleton[aria-busy="true"] :is(p, h1, h2, h3, li, a, input, button, img, video, canvas) {
     forced-color-adjust: none;
+  }
+
+  .nosha-prosemirror::selection,
+  .nosha-prosemirror *::selection {
+    background-color: Highlight !important;
+    color: HighlightText !important;
   }
 }
 

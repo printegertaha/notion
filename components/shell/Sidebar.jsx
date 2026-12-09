@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -83,7 +83,7 @@ function readPersistedExpandedIds(userId) {
   }
 }
 
-function writePersistedExpandedIds(userId, nextSet) {
+function writePersistedExpandedIds(userId, nextSet, sourceId = null) {
   if (typeof window === "undefined" || !userId) return;
   try {
     window.localStorage.setItem(
@@ -92,7 +92,7 @@ function writePersistedExpandedIds(userId, nextSet) {
     );
     window.dispatchEvent(
       new CustomEvent("nosha:sidebar-expanded-changed", {
-        detail: { userId, ids: Array.from(nextSet) },
+        detail: { userId, ids: Array.from(nextSet), sourceId },
       }),
     );
   } catch {
@@ -409,9 +409,11 @@ export default function Sidebar({ onCloseMobile }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [showAllRootPages, setShowAllRootPages] = useState(false);
+  const sidebarInstanceId = useId();
   const [expandedIds, setExpandedIds] = useState(() =>
     readPersistedExpandedIds(user?.id),
   );
+  const expandedIdsRef = useRef(expandedIds);
   const [draggedPageId, setDraggedPageId] = useState(null);
   const [pageMenu, setPageMenu] = useState(null); // { node, x, y }
   const [workspaceMenuPos, setWorkspaceMenuPos] = useState(null); // { left, bottom }
@@ -759,26 +761,37 @@ export default function Sidebar({ onCloseMobile }) {
     return () => window.removeEventListener("keydown", onF2);
   }, [activeSelectedPages, hoveredPageId, pages, pathname]);
 
+  useEffect(() => {
+    expandedIdsRef.current = expandedIds;
+  }, [expandedIds]);
+
   const updateExpandedIds = useCallback(
     (updater) => {
-      setExpandedIds((prev) => {
-        const next = updater(prev);
-        writePersistedExpandedIds(user?.id, next);
-        return next;
-      });
+      const next = updater(expandedIdsRef.current);
+      expandedIdsRef.current = next;
+      setExpandedIds(next);
+      writePersistedExpandedIds(user?.id, next, sidebarInstanceId);
     },
-    [user?.id],
+    [sidebarInstanceId, user?.id],
   );
 
   useEffect(() => {
     const uid = user?.id;
     if (!uid) return;
     const tid = setTimeout(() => {
-      setExpandedIds(readPersistedExpandedIds(uid));
+      const persisted = readPersistedExpandedIds(uid);
+      expandedIdsRef.current = persisted;
+      setExpandedIds(persisted);
     }, 0);
     const onExpandedChanged = (e) => {
-      if (e?.detail?.userId === uid && Array.isArray(e.detail.ids)) {
-        setExpandedIds(new Set(e.detail.ids));
+      if (
+        e?.detail?.userId === uid &&
+        e?.detail?.sourceId !== sidebarInstanceId &&
+        Array.isArray(e.detail.ids)
+      ) {
+        const next = new Set(e.detail.ids);
+        expandedIdsRef.current = next;
+        setExpandedIds(next);
       }
     };
     window.addEventListener(
@@ -792,7 +805,7 @@ export default function Sidebar({ onCloseMobile }) {
         onExpandedChanged,
       );
     };
-  }, [user?.id]);
+  }, [sidebarInstanceId, user?.id]);
 
   function toggleExpand(id) {
     updateExpandedIds((prev) => {

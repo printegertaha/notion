@@ -1,10 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
 import { createNoshaExtensions } from "@/lib/editor/createExtensions.js";
 import { matchEditorShortcut } from "@/lib/editor/shortcuts.js";
+import {
+  applyEditorColorShade,
+  clearActiveColorShadeSession,
+  executeColorShortcutAction,
+  getActiveColorShadeSession,
+  isColorShortcutAction,
+  matchShadeDigitForSession,
+  parseColorShortcutAction,
+  setActiveColorShadeSession,
+  shouldEndShadeSessionOnKeyUp,
+} from "@/lib/editor/textColors.js";
 import {
   performRedo,
   performUndo,
@@ -83,6 +94,7 @@ export default function NoshaEditor({
   const lastIntervalSnapshotRef = useRef(0);
   const idleTimerRef = useRef(null);
   const editorRef = useRef(null);
+  const editorSessionId = useId();
   const isComposingRef = useRef(false);
   const pendingExternalContentRef = useRef(null);
   const pendingPersistAfterCompositionRef = useRef(false);
@@ -435,8 +447,63 @@ export default function NoshaEditor({
 
         const { userId } = latestRef.current;
         const ed = editorRef.current;
+        const sessionOwner = editorSessionId;
+
+        // 1. Active color-shade chord (while holding Alt or Ctrl+Alt after pressing a color letter)
+        const activeShade = getActiveColorShadeSession();
+        if (activeShade && activeShade.editorId === sessionOwner) {
+          const shadeHit = matchShadeDigitForSession(activeShade, event);
+          if (shadeHit) {
+            if (!ed || !ed.isEditable) {
+              clearActiveColorShadeSession(sessionOwner);
+              return false;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) {
+              applyEditorColorShade(ed, shadeHit);
+              setActiveColorShadeSession({
+                ...activeShade,
+                shade: shadeHit.shade,
+              });
+            }
+            return true;
+          }
+
+          const modHeld = Boolean(event.ctrlKey || event.metaKey);
+          const altHeld = Boolean(event.altKey);
+          if (
+            event.key === "Escape" ||
+            !altHeld ||
+            (activeShade.mode === "bg" && !modHeld) ||
+            (activeShade.mode === "text" && modHeld)
+          ) {
+            clearActiveColorShadeSession(sessionOwner);
+          }
+        }
+
         const action = matchEditorShortcut(event);
         if (action) {
+          if (isColorShortcutAction(action)) {
+            if (!ed || !ed.isEditable) return false;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) {
+              const applied = executeColorShortcutAction(ed, action);
+              const parsed = parseColorShortcutAction(action);
+              if (applied && parsed) {
+                setActiveColorShadeSession({
+                  mode: parsed.mode,
+                  colorId: parsed.colorId,
+                  editorId: sessionOwner,
+                  shade: null,
+                });
+              } else {
+                clearActiveColorShadeSession(sessionOwner);
+              }
+            }
+            return true;
+          }
           if (action === "undo" && userId) {
             event.preventDefault();
             performUndo(userId);
@@ -699,7 +766,7 @@ export default function NoshaEditor({
         return false;
       },
     }),
-    [applyExternalContent],
+    [applyExternalContent, editorSessionId],
   );
 
   const editor = useEditor({
@@ -728,6 +795,37 @@ export default function NoshaEditor({
   useEffect(() => {
     editorRef.current = editor;
   }, [editor]);
+
+  // Immediately terminate color-shade mode on modifier key release, focus loss, or unmount
+  useEffect(() => {
+    const owner = editorSessionId;
+    const onKeyUp = (e) => {
+      const session = getActiveColorShadeSession();
+      if (!session || session.editorId !== owner) return;
+      if (shouldEndShadeSessionOnKeyUp(session, e)) {
+        clearActiveColorShadeSession(owner);
+      }
+    };
+    const onClear = () => clearActiveColorShadeSession(owner);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        clearActiveColorShadeSession(owner);
+      }
+    };
+
+    window.addEventListener("keyup", onKeyUp, true);
+    window.addEventListener("blur", onClear);
+    document.addEventListener("visibilitychange", onVisibility);
+    editor?.on("blur", onClear);
+
+    return () => {
+      window.removeEventListener("keyup", onKeyUp, true);
+      window.removeEventListener("blur", onClear);
+      document.removeEventListener("visibilitychange", onVisibility);
+      editor?.off("blur", onClear);
+      clearActiveColorShadeSession(owner);
+    };
+  }, [editor, editorSessionId]);
 
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isEditable !== !readOnly) {

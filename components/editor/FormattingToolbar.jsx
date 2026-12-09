@@ -21,24 +21,48 @@ import {
   Underline,
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppProviders.jsx";
+import {
+  applyEditorHighlight,
+  applyEditorTextColor,
+  NOSHA_COLOR_PALETTE,
+  unsetEditorHighlight,
+  unsetEditorTextColor,
+} from "@/lib/editor/textColors.js";
 
 const TEXT_COLORS = [
-  { key: null, label: "Default", hex: "inherit" },
-  { key: "#787774", label: "Gray", hex: "#787774" },
-  { key: "#2383e2", label: "Blue", hex: "#2383e2" },
-  { key: "#448361", label: "Green", hex: "#448361" },
-  { key: "#d9730d", label: "Orange", hex: "#d9730d" },
-  { key: "#d44c47", label: "Red", hex: "#d44c47" },
-  { key: "#9065b0", label: "Purple", hex: "#9065b0" },
+  {
+    id: "default",
+    key: null,
+    labelEn: "Default",
+    labelAr: "افتراضي",
+    shortcut: "Alt+X",
+    hex: "inherit",
+  },
+  ...NOSHA_COLOR_PALETTE.map((c) => ({
+    id: c.id,
+    key: c.textColor,
+    labelEn: c.labelEn,
+    labelAr: c.labelAr,
+    shortcut: `Alt+${c.key.toUpperCase()}`,
+    hex: c.textColor,
+  })),
 ];
 
 const HIGHLIGHT_COLORS = [
-  { key: null, label: "None" },
-  { key: "rgba(251, 243, 219, 0.9)", label: "Yellow" },
-  { key: "rgba(231, 243, 248, 0.9)", label: "Blue" },
-  { key: "rgba(237, 243, 236, 0.9)", label: "Green" },
-  { key: "rgba(253, 235, 236, 0.9)", label: "Pink" },
-  { key: "rgba(244, 240, 247, 0.9)", label: "Purple" },
+  {
+    id: "none",
+    key: null,
+    labelEn: "None",
+    labelAr: "بدون خلفية",
+    shortcut: "Ctrl+Alt+X",
+  },
+  ...NOSHA_COLOR_PALETTE.map((c) => ({
+    id: c.id,
+    key: c.bgColor,
+    labelEn: c.labelEn,
+    labelAr: c.labelAr,
+    shortcut: `Ctrl+Alt+${c.key.toUpperCase()}`,
+  })),
 ];
 
 const LIST_ITEM_NAMES = new Set(["listItem", "taskItem"]);
@@ -194,7 +218,8 @@ export function getCurrentBlockAttrs(editor) {
 }
 
 export default function FormattingToolbar({ editor }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
+  const isAr = lang === "ar";
   const [coords, setCoords] = useState(null);
   const [colorMenu, setColorMenu] = useState(false);
   const [dirMenu, setDirMenu] = useState(false);
@@ -420,53 +445,65 @@ export default function FormattingToolbar({ editor }) {
           <ChevronDown className="h-3 w-3 text-[var(--text-subtle)]" />
         </button>
         {colorMenu && (
-          <div className="absolute top-9 end-0 z-50 w-48 rounded-[8px] bg-[var(--surface)] p-2.5 shadow-[var(--shadow-popover)] space-y-2 text-xs">
+          <div className="absolute top-9 end-0 z-50 w-56 rounded-[8px] bg-[var(--surface)] p-2.5 shadow-[var(--shadow-popover)] space-y-2 text-xs">
             <div className="font-medium text-[var(--text-muted)]">
               {t.editor.textColor}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {TEXT_COLORS.map((c) => (
-                <button
-                  key={c.label}
-                  type="button"
-                  onClick={() => {
-                    if (c.key) editor.chain().focus().setColor(c.key).run();
-                    else editor.chain().focus().unsetColor().run();
-                    setColorMenu(false);
-                  }}
-                  className="h-6 w-6 rounded-[4px] border border-[var(--border)] flex items-center justify-center cursor-pointer font-semibold hover:bg-[var(--surface-hover)]"
-                  style={{ color: c.hex }}
-                  title={c.label}
-                >
-                  A
-                </button>
-              ))}
+              {TEXT_COLORS.map((c) => {
+                const label = isAr ? c.labelAr : c.labelEn;
+                const chipBg =
+                  c.id === "white"
+                    ? "#27272a"
+                    : c.id === "black"
+                      ? "#f4f4f5"
+                      : undefined;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      if (c.key) applyEditorTextColor(editor, c.key);
+                      else unsetEditorTextColor(editor);
+                      setColorMenu(false);
+                    }}
+                    className="h-6 w-6 rounded-[4px] border border-[var(--border)] flex items-center justify-center cursor-pointer font-semibold hover:bg-[var(--surface-hover)]"
+                    style={{
+                      color: c.hex,
+                      ...(chipBg ? { backgroundColor: chipBg } : {}),
+                    }}
+                    title={`${label} (${c.shortcut})`}
+                    aria-label={`${label} (${c.shortcut})`}
+                  >
+                    A
+                  </button>
+                );
+              })}
             </div>
             <div className="font-medium text-[var(--text-muted)] pt-1">
               {t.editor.highlightColor}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {HIGHLIGHT_COLORS.map((h) => (
-                <button
-                  key={h.label}
-                  type="button"
-                  onClick={() => {
-                    if (h.key)
-                      editor
-                        .chain()
-                        .focus()
-                        .toggleHighlight({ color: h.key })
-                        .run();
-                    else editor.chain().focus().unsetHighlight().run();
-                    setColorMenu(false);
-                  }}
-                  className="h-6 w-6 rounded-[4px] border border-[var(--border)] flex items-center justify-center cursor-pointer"
-                  style={{ backgroundColor: h.key || "transparent" }}
-                  title={h.label}
-                >
-                  {!h.key && <Highlighter className="h-3 w-3" />}
-                </button>
-              ))}
+              {HIGHLIGHT_COLORS.map((h) => {
+                const label = isAr ? h.labelAr : h.labelEn;
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => {
+                      if (h.key) applyEditorHighlight(editor, h.key);
+                      else unsetEditorHighlight(editor);
+                      setColorMenu(false);
+                    }}
+                    className="h-6 w-6 rounded-[4px] border border-[var(--border)] flex items-center justify-center cursor-pointer"
+                    style={{ backgroundColor: h.key || "transparent" }}
+                    title={`${label} (${h.shortcut})`}
+                    aria-label={`${label} (${h.shortcut})`}
+                  >
+                    {!h.key && <Highlighter className="h-3 w-3" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
