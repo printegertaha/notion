@@ -647,6 +647,63 @@ test("All 180 light & dark highlight shades meet WCAG AA contrast (>= 4.5:1) and
   assert.ok(clip.jsonString.includes(blueText7));
 });
 
+test("Text color shades ramp monotonically from weakest (1) to full-saturation maximum intensity (9) in both light & dark modes", () => {
+  const hexToRgb = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const rgbToSat = ([r, g, b]) => {
+    const nr = r / 255;
+    const ng = g / 255;
+    const nb = b / 255;
+    const max = Math.max(nr, ng, nb);
+    const min = Math.min(nr, ng, nb);
+    if (max === min) return 0;
+    const l = (max + min) / 2;
+    const d = max - min;
+    return l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  };
+  const relLum = ([r, g, b]) => {
+    const f = (v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contrast = (a, b) => {
+    const l1 = relLum(hexToRgb(a));
+    const l2 = relLum(hexToRgb(b));
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  const chromaticIds = new Set(["red", "yellow", "pink", "blue", "green", "orange", "purple"]);
+  for (const color of NOSHA_COLOR_PALETTE) {
+    const s1 = color.textShades[0];
+    const s5 = color.textShades[4];
+    const s9 = color.textShades[8];
+
+    if (chromaticIds.has(color.id)) {
+      // Shade 9 must be full-chroma (100% saturation, never washed-out pastel!) in both light & dark
+      assert.ok(
+        rgbToSat(hexToRgb(s9.light)) >= 0.99,
+        `Light shade 9 of ${color.id} (${s9.light}) must be full saturation`,
+      );
+      assert.ok(
+        rgbToSat(hexToRgb(s9.dark)) >= 0.99,
+        `Dark shade 9 of ${color.id} (${s9.dark}) must be full saturation`,
+      );
+      // Monotonic visual intensity: shade 1 < shade 5 < shade 9 against respective canvas
+      assert.ok(contrast(s1.light, "#ffffff") < contrast(s5.light, "#ffffff"));
+      assert.ok(contrast(s5.light, "#ffffff") < contrast(s9.light, "#ffffff"));
+      assert.ok(contrast(s1.dark, "#191919") < contrast(s5.dark, "#191919"));
+      assert.ok(contrast(s5.dark, "#191919") < contrast(s9.dark, "#191919"));
+      // Shade 9 must remain strongly readable (>= 4.5:1) in both modes
+      assert.ok(contrast(s9.light, "#ffffff") >= 4.5, `Light shade 9 contrast low for ${color.id}`);
+      assert.ok(contrast(s9.dark, "#191919") >= 4.5, `Dark shade 9 contrast low for ${color.id}`);
+    }
+  }
+});
+
 test("Editor ::selection preserves live text colors/shades and translucent highlight visibility across Light, Dark, and Forced Colors modes", () => {
   const root = process.cwd();
   const css = fs.readFileSync(path.join(root, "app/globals.css"), "utf8");
