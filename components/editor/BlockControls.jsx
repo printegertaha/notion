@@ -34,8 +34,8 @@ import {
   consumeCutRescue,
   isSessionPayloadFresh,
   NOSHA_CLIPBOARD_MIME,
-  parseExternalPasteToNodes,
   resolveClipboardPaste,
+  resolveExternalPasteContent,
 } from "@/lib/editor/clipboard.js";
 import {
   findHoveredBlockIndex,
@@ -64,7 +64,6 @@ import {
   cleanupCrossDocCutRescuedToggles,
   commitPopupEffectsLocal,
 } from "@/lib/local/popupCleanup.js";
-import { importHtmlToTiptap } from "@/lib/importExport/markdownImporter.js";
 import {
   DRAG_ACTIVATION_THRESHOLD_PX,
   TOGGLE_AUTO_OPEN_HOVER_MS,
@@ -751,22 +750,16 @@ export default function BlockControls({
 
       // External paste while in Block Selection Mode (rich HTML, Markdown, or multi-line plain text)
       const clipHtml = clipboardData?.getData?.("text/html") || "";
-      let externalNodes = null;
-      if (
-        clipHtml &&
-        clipHtml.trim().length > 0 &&
-        /<(h[1-6]|details|pre|ul|ol|table|blockquote|strong)/i.test(clipHtml)
-      ) {
-        const imported = importHtmlToTiptap(clipHtml);
-        if (imported.documentJson?.content?.length) {
-          externalNodes = imported.documentJson.content;
-        }
-      }
+      const resolvedExternal = resolveExternalPasteContent({
+        html: clipHtml,
+        plain: clipPlain,
+        direction: "rtl",
+        alignment: "right",
+        isInsideNonEmptyTextblock: false,
+      });
+      let externalNodes = resolvedExternal?.content || null;
       if (!externalNodes && clipPlain && clipPlain.trim().length > 0) {
-        externalNodes = parseExternalPasteToNodes(clipPlain, {
-          direction: "rtl",
-          alignment: "right",
-        }) || [
+        externalNodes = [
           {
             type: "paragraph",
             attrs: {
@@ -2748,14 +2741,20 @@ export default function BlockControls({
                         try {
                           const txt = await navigator.clipboard?.readText?.();
                           if (txt) {
-                            const parsed = parseExternalPasteToNodes(txt, {
-                              direction: "rtl",
-                              alignment: "right",
+                            const parentNode = editor?.state?.selection?.$from?.parent;
+                            const parentAttrs = parentNode?.attrs || {};
+                            const resolved = resolveExternalPasteContent({
+                              plain: txt,
+                              direction: parentAttrs.direction || "rtl",
+                              alignment: parentAttrs.alignment || "right",
+                              isInsideNonEmptyTextblock: Boolean(
+                                parentNode?.isTextblock && parentNode?.content?.size > 0,
+                              ),
                             });
                             editor
                               .chain()
                               .focus()
-                              .insertContent(parsed || txt)
+                              .insertContent(resolved?.content || txt)
                               .run();
                           }
                         } catch {

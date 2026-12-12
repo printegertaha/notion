@@ -31,14 +31,13 @@ import {
   slashTriggerPluginKey,
 } from "@/lib/editor/extensions/slashTrigger.js";
 import { queueAndUploadAsset } from "@/lib/storage/uploader.js";
-import { importHtmlToTiptap } from "@/lib/importExport/markdownImporter.js";
 import {
   consumeCutRescue,
   isSessionPayloadFresh,
   NOSHA_CLIPBOARD_MIME,
-  parseExternalPasteToNodes,
   registerCutRescue,
   resolveClipboardPaste,
+  resolveExternalPasteContent,
 } from "@/lib/editor/clipboard.js";
 import {
   pasteNodesIntoDoc,
@@ -711,30 +710,25 @@ export default function NoshaEditor({
           return false;
         }
 
-        // 3. AI / External rich HTML paste
+        // 3. AI / External rich HTML, Markdown & multi-line plain-text paste
         const html = dt.getData("text/html");
         const plain = dt.getData("text/plain");
-        if (html && html.trim().length > 0 && /<(h[1-6]|details|pre|ul|ol|table|blockquote|strong)/i.test(html)) {
+        const parentNode = ed?.state?.selection?.$from?.parent;
+        const parentAttrs = parentNode?.attrs || {};
+        const isInsideNonEmptyTextblock = Boolean(
+          parentNode?.isTextblock && parentNode?.content?.size > 0,
+        );
+        const resolvedPaste = resolveExternalPasteContent({
+          html,
+          plain,
+          direction: parentAttrs.direction || "rtl",
+          alignment: parentAttrs.alignment || "right",
+          isInsideNonEmptyTextblock,
+        });
+        if (resolvedPaste?.content?.length) {
           event.preventDefault();
-          const imported = importHtmlToTiptap(html);
-          if (imported.documentJson?.content?.length) {
-            ed?.chain().focus().insertContent(imported.documentJson.content).run();
-            return true;
-          }
-        }
-
-        // 4. External Markdown & multi-line plain-text paste -> matching TipTap blocks
-        if (plain) {
-          const parentAttrs = ed?.state?.selection?.$from?.parent?.attrs || {};
-          const externalNodes = parseExternalPasteToNodes(plain, {
-            direction: parentAttrs.direction || "rtl",
-            alignment: parentAttrs.alignment || "right",
-          });
-          if (externalNodes && externalNodes.length > 0) {
-            event.preventDefault();
-            ed?.chain().focus().insertContent(externalNodes).run();
-            return true;
-          }
+          ed?.chain().focus().insertContent(resolvedPaste.content).run();
+          return true;
         }
 
         return false;
